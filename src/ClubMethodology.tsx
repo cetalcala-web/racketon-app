@@ -43,14 +43,24 @@ function SessionLibrary({club,sport,revision,onCopy}:{club:string;sport:string;r
    catch(e){CopyError(e instanceof Error?e.message:String(e));}
    finally{copyLock.current=false;Copying('');}
  }
- return <section style={{border:'1px solid #999',borderRadius:12,padding:16,margin:'16px 0'}}>
- <h2>Biblioteca de sesiones</h2>
- {editorId?<RacketonSessions clubId={club} sport={sport} initialId={editorId} onClose={()=>setEditorId('')}/>:<><nav className="rkm-tabs" aria-label="Bibliotecas"><button type="button" aria-pressed={tab==='global'} onClick={()=>changeTab('global')}>Biblioteca RACKETON</button><button type="button" aria-pressed={tab==='club'} onClick={()=>changeTab('club')}>Mi biblioteca</button></nav>
+ return <section className="rklib">
+ <style>{`
+ .rklib{container-type:inline-size;margin:22px 0;padding:16px;background:#f4f6fa;color:#192539;border-radius:18px}
+ .rklib>article{background:white;border:1px solid #dae1eb!important;border-radius:14px!important;padding:18px!important}
+ .rklib>article>strong{font-size:17px}.rklib>article p{color:#4a586d}
+ .rklib button{cursor:pointer;min-height:40px;border-radius:9px;padding:8px 13px;border:1px solid #ccd5e1;background:white;color:#1a293e;margin:3px;font-weight:600}
+ .rklib button:disabled{opacity:.48;cursor:default}
+ .rklib button[aria-pressed=true],.rklib button.rkgo{background:#b41332;color:white;border-color:#b41332}
+ .rklib button:focus-visible,.rklib input:focus-visible{outline:3px solid #2475bf;outline-offset:2px}
+ .rklib .rkref{display:block;color:#546476;font-size:12px;margin-bottom:6px;letter-spacing:.04em}
+ `}</style>
+ {!editorId&&<h2>Biblioteca de sesiones</h2>}
+ {editorId?<RacketonSessions clubId={club} sport={sport} initialId={editorId} level={str(data?.items.find(i=>i.id===editorId)?.level_name)} onClose={()=>setEditorId('')}/>:<><nav className="rkm-tabs" aria-label="Bibliotecas"><button type="button" aria-pressed={tab==='global'} onClick={()=>changeTab('global')}>Biblioteca RACKETON</button><button type="button" aria-pressed={tab==='club'} onClick={()=>changeTab('club')}>Mi biblioteca</button></nav>
  <p>{tab==='global'?'Sesiones oficiales publicadas. Los originales están protegidos.':'Sesiones privadas y adaptadas de tu escuela.'}</p>
  <label>Buscar en esta página<input value={search} onChange={e=>Search(e.target.value)} placeholder="Título, nivel o metodología"/></label>
  <p>Página {page+1} del catálogo <button type="button" disabled={!page||!!copying} onClick={()=>Page(p=>p-1)}>Anterior</button> <button type="button" disabled={!data?.has_more||!!copying} onClick={()=>Page(p=>p+1)}>Siguiente</button></p>
  {copyNotice&&<p role="status">{copyNotice}</p>}{copyError&&<p role="alert" className="rkm-error">{copyError}</p>}{error&&<p role="alert">{error}</p>}{!data&&!error&&<p>Cargando biblioteca…</p>}{data&&!items.length&&<p>Sin fichas de esta biblioteca en esta página.{data.has_more?' Consulta las páginas siguientes.':''}</p>}
- {items.map(i=><article key={i.id} style={{border:'1px solid #aaa',borderRadius:10,padding:12,margin:'10px 0'}}><strong>{str(i.title)}</strong><p>{i.scope==='global'?'RACKETON · Oficial':'Mi club · Privada'} · {str(i.level_name)} · {str(i.duration_minutes)} min · {i.assignment==='weekly'?'Semanal':i.assignment==='session'?'Por sesión':str(i.assignment)} · {i.status==='draft'?'Borrador':str(i.status)}</p><button type="button" onClick={()=>Selected(i)}>Consultar ficha</button> <button type="button" disabled={!!copying} onClick={()=>setEditorId(i.id)}>{i.status==='draft'?'Editar ejercicios':'Ver ejercicios'}</button>{i.scope==='global'&&<button type="button" disabled={!!copying} style={{background:'#b91c1c',color:'#fff',marginLeft:8}} onClick={()=>void copy(i)}>{copying===i.id?'Duplicando…':'Duplicar en mi escuela'}</button>}</article>)}
+ {items.map(i=><article key={i.id} style={{border:'1px solid #aaa',borderRadius:10,padding:12,margin:'10px 0'}}><small className="rkref">{str(i.methodology_name)} · Semana {str(i.week)||'—'} · Ref. {i.id.slice(0,8)}</small><strong>{str(i.title)}</strong><p>{i.scope==='global'?'RACKETON · Oficial':'Mi club · Privada'} · {str(i.level_name)} · {str(i.duration_minutes)} min · {i.assignment==='weekly'?'Semanal':i.assignment==='session'?'Por sesión':str(i.assignment)} · {i.status==='draft'?'Borrador':str(i.status)}</p><button type="button" onClick={()=>Selected(i)}>Consultar ficha</button> <button type="button" disabled={!!copying} className="rkgo" onClick={()=>setEditorId(i.id)}>{i.status==='draft'?'Editar ejercicios':'Ver ejercicios'}</button>{i.scope==='global'&&<button type="button" disabled={!!copying} style={{background:'#b91c1c',color:'#fff',marginLeft:8}} onClick={()=>void copy(i)}>{copying===i.id?'Duplicando…':'Duplicar en mi escuela'}</button>}</article>)}
  {loading&&<p>Cargando ficha…</p>}{session&&<div><button type="button" onClick={()=>{Selected(null);Session(null)}}>Cerrar ficha</button><h3>{str(session.title)}</h3><NativeSession item={session}/></div>}</>}</section>
 }
 const exerciseAreas=[['technical','Técnica'],['tactical','Táctica'],['physical','Física'],['psychological','Psicológica'],['educational','Educativa'],['competitive','Competitiva'],['general','General']];
@@ -117,13 +127,13 @@ export default function ClubMethodology(){
  return <section className="rkmethod"><p>Metodologías privadas y plantillas autorizadas. Edición exclusiva de borradores.</p><fieldset disabled={busy}><div className="rkm-controls"><label>Club<select value={club} onChange={e=>{const c=e.target.value;S(c);M([]);V('');D(null);E(false);resetNavigation();void run(()=>catalog(c))}}><option value="">Seleccionar club</option>{clubs.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Deporte<select value={sport} onChange={e=>{SP(e.target.value);V('');D(null);E(false);resetNavigation()}}>{sports.map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label><button onClick={()=>void run(()=>catalog(club))} disabled={!club}>Actualizar catálogo</button></div>{club&&<SessionLibrary key={club+sport} club={club} sport={sport} revision={revision} onCopy={copySession}/>}{club&&<div className="rk-general-bank"><ExerciseLibrary key={club+sport+"-exercises"} club={club} sport={sport} methods={methods} revision={revision} onChanged={async()=>{M(await rpc<Method[]>("list",{p_club:club}));Revision(r=>r+1)}}/></div>}<form className="rkm-controls" onSubmit={e=>{e.preventDefault();void run(async()=>{const r=await rpc<{version_id:string}>('create',{p_club:club,p_sport:sport,p_name:name});await catalog(club,r.version_id);await refresh(r.version_id);Name('');N('Metodología creada')})}}><label>Nueva metodología<input required maxLength={200} value={name} onChange={e=>Name(e.target.value)}/></label><button disabled={!club||!name.trim()}>Crear</button></form><label>Metodología y versión<select value={version} onChange={e=>{const v=e.target.value;V(v);D(null);E(false);resetNavigation();if(v)void run(()=>refresh(v))}}><option value="">Seleccionar versión</option>{methods.filter(m=>m.sport_id===sport).map(m=><option key={m.version_id} value={m.version_id}>{m.name} · V{m.version_number} · {m.status}</option>)}</select></label>{selected&&detail&&<><ClubMethodologyMediaImporter key={version+"-media"} version={version} club={club} sections={detail.sections} onDone={()=>refresh(version)}/><ClubMethodologyImporter key={version} version={version} club={club} onDone={()=>refresh(version)}/><div className="rkm-controls"><strong>{selected.name} · V{selected.version_number} · {selected.status}</strong><button disabled={!selected.can_manage} onClick={()=>void run(async()=>{const r=await rpc<{version_id:string}>('duplicate',{p_source_version:version});await catalog(club,r.version_id);await refresh(r.version_id);N('Borrador duplicado')})}>Duplicar versión</button><button disabled={!writable||!detail.has_contents} onClick={()=>{if(window.confirm('¿Publicar esta versión y archivar la anterior? Comprueba antes todos los recursos.'))void run(async()=>{await rpc('publish',{p_version:version});await catalog(club,version);await refresh(version);N('Versión publicada')})}}>Publicar</button></div><nav className="rkm-tabs">{kinds.map(k=><button key={k} aria-pressed={kind===k} onClick={()=>{if(k!==kind){K(k);Page(0);Remote(null);E(false)}}}>{labels[k]}{k==='stages'||k==='sections'?` (${detail[k].length})`:''}</button>)}</nav><div className="rkm-controls"><label>Nivel<select value={stage} onChange={e=>{Stage(e.target.value);Section('');Page(0);Remote(null);E(false)}}><option value="">Todos los niveles</option>{opts(detail.stages).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label><label>Apartado<select value={section} onChange={e=>{Section(e.target.value);Page(0);Remote(null);E(false)}}><option value="">Seleccionar apartado</option>{opts(filteredSections).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label></div><div className="rkm-layout"><div><button disabled={!writable} onClick={()=>start()}>Nuevo elemento</button><p>Página {page+1} {!paged&&`de ${Math.max(1,Math.ceil(rows.length/50))}`} <button type="button" disabled={page===0} onClick={()=>{Remote(null);Page(p=>p-1);E(false)}}>Anterior</button> <button type="button" disabled={!more} onClick={()=>{Remote(null);Page(p=>p+1);E(false)}}>Siguiente</button></p>{kind==='contents'&&!section?<p>Selecciona un apartado para consultar sus contenidos.</p>:remoteError&&paged?<p role="alert">{remoteError} <button onClick={()=>Revision(r=>r+1)}>Reintentar</button></p>:paged&&!remote?<p role="status">Cargando…</p>:!visible.length?<p>Sin elementos todavía.</p>:visible.map(i=><article key={i.id}><strong>{str(i.name??i.title)}</strong><NativeSession item={i}/><button disabled={!writable} onClick={()=>start(i)}>Editar</button>{kind==='contents'&&<button onClick={()=>selectResource(i.id,str(i.title))}>Ver recursos</button>}</article>)}</div>{editing&&writable&&<form onSubmit={e=>{e.preventDefault();void run(save)}}><h3>{form.id?'Editar':'Crear'} · {labels[kind]}</h3>{kind==='stages'?<>{field('code','Código',undefined,true)}{field('name','Nombre',undefined,true)}{field('stage_type','Tipo',[['stage','Etapa'],['level','Nivel'],['adult','Adultos'],['physical','Preparación física'],['general','General']],true)}{field('color','Color')}{field('age_min','Edad mínima')}{field('age_max','Edad máxima')}</>:<>{field('title','Título',undefined,true)}{kind!=='contents'&&field('stage_id','Etapa',opts(detail.stages))}{kind==='sections'&&field('section_type','Tipo de apartado')}{(kind==='objectives'||kind==='contents')&&field('section_id','Apartado',opts(detail.sections),kind==='contents')}{kind==='objectives'&&<>{field('objective_type','Tipo',[['general','General'],['specific','Específico']],true)}{field('area','Área',['technical','tactical','physical','psychological','competitive','educational','general'].map((v,i)=>[v,['Técnica','Táctica','Física','Psicológica','Competitiva','Educativa','General'][i]]),true)}{field('success_criteria','Criterios de éxito')}</>}{kind==='contents'&&<>{field('content_type','Tipo',['text','rich_text','table','image','video','diagram','exercise','document','link','interactive'].map(v=>[v,v]),true)}{field('body','Contenido')}</>}</>}{kind!=='contents'&&field('description','Descripción')}{field('sort_order','Orden')}<button>Guardar</button> <button type="button" onClick={()=>E(false)}>Cancelar</button></form>}</div><h3>Recursos multimedia · {resourceTitle||'Generales'}</h3><button onClick={()=>selectResource('','')}>Recursos generales</button><p>Página {mediaPage+1} <button disabled={mediaPage===0} onClick={()=>{Media(null);MediaPage(p=>p-1)}}>Anterior</button> <button disabled={!media?.has_more} onClick={()=>{Media(null);MediaPage(p=>p+1)}}>Siguiente</button></p>{mediaError?<p role="alert">{mediaError} <button onClick={()=>Revision(r=>r+1)}>Reintentar</button></p>:!media?<p role="status">Cargando recursos…</p>:!media.items.length?<p>Sin recursos.</p>:null}{(media?.items??[]).map(r=><article key={r.id}><strong>{str(r.name)}</strong> · {str(r.resource_type)} {r.storage_path?<button onClick={()=>void run(async()=>{if(!supabase)throw Error('Sin conexión');const a=await supabase.storage.from('racketon-methodology').createSignedUrl(str(r.storage_path),60);if(a.error)throw Error(a.error.message);window.open(a.data.signedUrl,'_blank','noopener,noreferrer')})}>Abrir archivo</button>: /^https:\/\//i.test(str(r.external_url))?<a href={str(r.external_url)} target="_blank" rel="noopener noreferrer">Abrir enlace</a>:null}</article>)}{writable&&<div className="rkm-controls"><p>Destino: {resourceTitle||'Recurso general'}. Para vincular un archivo a un contenido, pulsa «Ver recursos» en ese contenido.</p><label>Nombre<input value={resourceName} onChange={e=>RN(e.target.value)}/></label><label>Archivo<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/wav,application/pdf" onChange={e=>FileSet(e.target.files?.[0]??null)}/></label><button disabled={!file} onClick={()=>void run(upload)}>Subir archivo</button><label>Enlace HTTPS<input value={url} onChange={e=>U(e.target.value)}/></label><button disabled={!url||!resourceName.trim()} onClick={()=>void run(async()=>{await rpc('external_register',{p_version:version,p_content:resourceContent||null,p_name:resourceName,p_resource_type:'link',p_url:url});await refresh(version);U('');RN('');N('Enlace guardado')})}>Añadir enlace</button></div>}</>}</fieldset>{busy&&<p role="status">Procesando…</p>}{error&&<p role="alert" className="rkm-error">{error}</p>}{notice&&<p role="status">{notice}</p>}<p>Importación Genially, edición jerárquica avanzada y acceso de entrenadores pendientes.</p></section>
 }
 
-// RACKETON 5.8.5.3 · Editor y consulta de sesiones
+// RACKETON 5.8.5.5 · Editor y consulta de sesiones
 
-type Props={clubId:string;sport?:string;coach?:boolean;initialId?:string;onClose?:()=>void}
+type Props={level?:string;clubId:string;sport?:string;coach?:boolean;initialId?:string;onClose?:()=>void}
 type Entry={scope?:string;version_id?:string;can_copy?:boolean;id:string;title:string;methodology_name?:string;duration_minutes?:number;status?:string}
 type Page={items:Entry[];has_more:boolean}
 type Exercise={link_id?:string;title?:string;exercise_snapshot?:{title?:string};duration_minutes:number;adaptation_notes:string}
-type SessionViewData=Entry & {body?:string;can_edit:boolean;exercises:Exercise[];structured_data?:{objectives?:unknown};objectives?:unknown}
+type SessionViewData=Entry & {body?:string;can_edit:boolean;exercises:Exercise[];week?:number;structured_data?:{week?:number;objectives?:unknown};objectives?:unknown}
 function sessionRestriction(session:Entry,x:Entry){
  if(session.scope==='club'){
   if(x.scope==='club')return ''
@@ -138,9 +148,11 @@ const empty:Page={items:[],has_more:false}
 export function RacketonSessions(p:Props){
  return p.clubId?<Panel key={JSON.stringify([p.clubId,p.sport,p.coach,p.initialId])} {...p}/>:<p>Selecciona un club.</p>
 }
-function Panel({clubId,sport='tennis',coach=false,initialId,onClose}:Props){
+function Panel({level,clubId,sport='tennis',coach=false,initialId,onClose}:Props){
  const [page,P]=useState(empty),[offset,O]=useState(0),[detail,D]=useState<SessionViewData>(),[busy,B]=useState(true),[error,E]=useState('')
  const [bank,K]=useState(empty),[query,Q]=useState(''),[start,S]=useState(0),[rev,R]=useState(0)
+ const [court,setCourt]=useState(false),[scope,setScope]=useState('all'),[searched,setSearched]=useState(false)
+ const palette=['#ed4964','#1cc8b0','#ffb54e','#70a9ff','#b99bff']
  const [dirty,mark]=useState<number[]>([])
  const discard=(except=-1)=>!dirty.some(i=>i!==except)||window.confirm('Se perderán los cambios sin guardar de otros campos. ¿Continuar?')
  const base={p_sport:sport}, list=coach?'coach_sessions':'methodology_session_library'
@@ -167,7 +179,7 @@ function Panel({clubId,sport='tennis',coach=false,initialId,onClose}:Props){
   if(!v)throw Error('Sesión no disponible')
   D(v);mark([]);R(x=>x+1)
  }
- const rows=detail?.exercises||[], edit=!coach&&detail?.can_edit===true
+ const rows=detail?.exercises||[], edit=!court&&!coach&&detail?.can_edit===true
  const used=rows.reduce((s,x)=>s+Number(x.duration_minutes||0),0),total=Number(detail?.duration_minutes||0),left=total-used
  function save(action:string,args:Record<string,unknown>){
   if(!edit||!detail||busy)return
@@ -185,7 +197,7 @@ function Panel({clubId,sport='tennis',coach=false,initialId,onClose}:Props){
   ids.splice(j,0,...ids.splice(i,1));save('reorder',{p_links:ids})
  }
  function search(n:number){void run(async()=>{
-  K(await call<Page>('methodology_exercise_library',{...base,p_search:query,p_limit:8,p_offset:n}));S(n)
+  K(await call<Page>('methodology_exercise_library',{...base,p_search:query,p_scope:scope,p_limit:8,p_offset:n}));S(n);setSearched(true)
  })}
  const objectives=detail?.objectives??detail?.structured_data?.objectives
  return <section className="rks" aria-busy={busy}>
@@ -196,6 +208,27 @@ function Panel({clubId,sport='tennis',coach=false,initialId,onClose}:Props){
  .rks button,.rks input{background:white;color:#182133;border:1px solid #bac4d0;padding:9px;border-radius:8px;font:inherit;max-width:100%;margin:3px;box-sizing:border-box}
  .rks button{cursor:pointer}.rks button:disabled{opacity:.5;cursor:default}.rks button.primary{background:#ae1830;color:white;border-color:#ae1830}
  .rks progress{width:100%;accent-color:#ae1830}.rks summary{cursor:pointer}.rks h2{line-height:1.2}.rks .line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.rks strong{flex:1 1 180px}
+
+ .rks{padding:0;background:transparent}.rks *{box-sizing:border-box}
+ .rks .hero{margin:14px 0;background:#142236;color:white;padding:clamp(16px,3cqw,30px);border-radius:16px}
+ .rks .hero h2{color:white;margin:10px 0 18px;font-size:clamp(21px,3cqw,32px)}
+ .rks .hero small{color:#d2dfef;font-weight:600;letter-spacing:.06em}
+ .rks .track{display:flex;height:13px;border-radius:9px;overflow:hidden;background:#435269;margin:12px 0}
+ .rks .track span{border-right:2px solid #142236}
+ .rks .plan{display:grid;gap:14px;align-items:start;grid-template-columns:minmax(0,1fr)}
+ .rks .plan>div,.rks .plan>aside{min-width:0}
+ .rks .plan aside{background:#e8edf4;padding:14px;border-radius:14px}
+ .rks h3{margin:4px 0 12px;color:#192539;font-size:18px}
+ .rks form label{display:block;font-size:14px;font-weight:600;color:#445469}
+ .rks form input{display:block;width:100%;margin:5px 0 12px;min-height:42px}
+ .rks .step{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:17px}
+ .rks .step b{background:#192539;color:white;padding:5px 9px;border-radius:9px}
+ .rks .step em{font-size:14px;font-style:normal;white-space:nowrap}
+ .rks .step strong{min-width:0}.rks .court .step{font-size:21px}.rks .court article{font-size:18px}
+ .rks .fields{display:grid;gap:12px;grid-template-columns:90px minmax(0,1fr)}
+ .rks .plan button{min-height:42px}.rks .plan aside article{padding:12px}
+ @container(min-width:800px){.rks .plan.edit{grid-template-columns:minmax(0,1fr) minmax(300px,36%)}}
+ @container(max-width:450px){.rks .fields{display:block}.rks .step{flex-wrap:wrap}.rks article{padding:10px}}
  `}</style>
  <small>RACKETON · {coach?'ENTRENADOR':'PLANIFICACIÓN'}</small>
  {error&&<p role="alert" style={{background:"#ffe5e5",color:"#951628",padding:12}}>{error}</p>}{busy&&<p role="status">Actualizando…</p>}
@@ -208,26 +241,34 @@ function Panel({clubId,sport='tennis',coach=false,initialId,onClose}:Props){
  <button type="button" onClick={()=>run(()=>load(offset))}>Actualizar</button>
  <button type="button" disabled={!page.has_more} onClick={()=>run(()=>load(offset+12))}>Siguiente</button></>:<>
  {!initialId&&<button type="button" onClick={()=>{if(discard())void run(()=>load(offset))}}>← Sesiones</button>} {edit?'Borrador editable':'Solo lectura'}
+ {!coach&&<button type="button" aria-pressed={court} onClick={()=>setCourt(!court)}>{court?'Volver al editor':'Vista de pista'}</button>}
+ <div className="hero"><small>{level||sport.toUpperCase()} · Semana {detail.structured_data?.week??detail.week??'—'} · {rows.length} ejercicios</small>
  <h2>{detail.title}</h2>
- <b>{used} de {total} min · {left>=0?left+' disponibles':-left+' de exceso'}</b>
- <progress aria-label="Minutos planificados" max={total||1} value={used}/>
+ <div className="line"><strong>{used} de {total} min</strong><b>{left>=0?left+' min disponibles':-left+' min de exceso'}</b></div>
+ <div className="track" role="img" aria-label={used+' minutos planificados de '+total}>{rows.map((x,i)=><span key={i} title={(x.exercise_snapshot?.title||x.title||'Ejercicio')+' · '+x.duration_minutes+' min'} style={{width:100*x.duration_minutes/Math.max(1,total,used)+'%',background:palette[i%5]}}/>)}</div>
+ <small>{total?Math.round(100*used/total):0}% planificado</small></div>
  {typeof objectives==='string'&&<p>{objectives}</p>}
- {detail.body&&<details><summary>Ficha original</summary><div style={{whiteSpace:'pre-wrap'}}>{detail.body}</div></details>}
- {!rows.length&&<p>Sin ejercicios vinculados.</p>}
+ {Array.isArray(objectives)&&<ul>{objectives.map((o,i)=>typeof o==='string'?<li key={i}>{o}</li>:null)}</ul>}
+ {detail.structured_data?<NativeSession item={{...detail}}/>:detail.body&&<details><summary>Ficha original</summary><div style={{whiteSpace:'pre-wrap'}}>{detail.body}</div></details>}
+ <div className={'plan '+(edit?'edit':'court')}><div><h3>Secuencia de ejercicios</h3>
+ {dirty.length>0&&<p role="status">Hay cambios sin guardar. El tiempo refleja la última versión guardada.</p>}
+ {!rows.length&&<article>{edit?'Busca un ejercicio en el banco e indica los minutos para comenzar.':'Sin ejercicios vinculados.'}</article>}
  {rows.map((x,i)=><article key={rev+'-'+i} draggable={edit&&!busy}
  onDragStart={e=>e.dataTransfer.setData('application/x-racketon',String(i))}
  onDragOver={e=>{if(edit)e.preventDefault()}} onDrop={e=>{e.preventDefault();const n=e.dataTransfer.getData('application/x-racketon');if(n)move(Number(n),i)}}>
- <strong>{i+1}. {x.exercise_snapshot?.title||x.title||'Ejercicio'} · {x.duration_minutes} min</strong>
- {edit?<form onChange={()=>mark(d=>d.includes(i)?d:[...d,i])} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);save('edit',{p_link:x.link_id,p_duration:Number(f.get('min')),p_adaptation_notes:String(f.get('notes')??'')})}}>
- <label>Minutos<input name="min" type="number" min={1} max={left+x.duration_minutes} defaultValue={x.duration_minutes} required/></label>
- <label>Adaptación<input name="notes" defaultValue={x.adaptation_notes}/></label>
+ <div className="step"><b style={{borderBottom:'4px solid '+palette[i%5]}}>{i+1}</b><strong>{x.exercise_snapshot?.title||x.title||'Ejercicio'}</strong><em>{x.duration_minutes} min</em></div>
+ <div hidden={!edit}>{!coach&&detail.can_edit&&<form onChange={()=>mark(d=>d.includes(i)?d:[...d,i])} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);save('edit',{p_link:x.link_id,p_duration:Number(f.get('min')),p_adaptation_notes:String(f.get('notes')??'')})}}>
+ <div className="fields"><label>Minutos<input name="min" type="number" min={1} max={left+x.duration_minutes} defaultValue={x.duration_minutes} required/></label>
+ <label>Adaptación<input name="notes" defaultValue={x.adaptation_notes}/></label></div>
  <button className="primary">Guardar</button>
  <button type="button" disabled={!i} onClick={()=>move(i,i-1)}>Subir</button>
  <button type="button" disabled={i===rows.length-1} onClick={()=>move(i,i+1)}>Bajar</button>
  <button type="button" onClick={()=>{if(window.confirm('¿Retirar este ejercicio de la sesión?'))save('remove',{p_link:x.link_id})}}>Retirar</button>
- </form>:<p>{x.adaptation_notes}</p>}</article>)}
- {edit&&<details><summary>Buscar en el banco de ejercicios</summary>
- <form onSubmit={e=>{e.preventDefault();search(0)}}><input aria-label="Buscar ejercicios" value={query} onChange={e=>{Q(e.target.value);K(empty);S(0)}}/><button>Buscar</button></form>
+ </form>}</div>{!edit&&<p>{x.adaptation_notes}</p>}</article>)}
+ </div>{edit&&<aside><h3>Banco de ejercicios</h3>
+ <label>Biblioteca<select style={{width:'100%',padding:9,marginBottom:10}} value={scope} onChange={e=>{setScope(e.target.value);S(0);K(empty);setSearched(false)}}><option value="all">Todas</option><option value="club">Mi club</option><option value="global">RACKETON</option></select></label>
+ <form onSubmit={e=>{e.preventDefault();search(0)}}><input placeholder="Nombre del ejercicio" aria-label="Buscar ejercicios" value={query} onChange={e=>{Q(e.target.value);setSearched(false);K(empty);S(0)}}/><button>Buscar</button></form>
+ {searched&&!bank.items.length&&<p>Sin resultados. Prueba otra biblioteca o cambia el texto.</p>}
  {bank.items.map(x=>{
  const reason=sessionRestriction(detail,x)
  return <article key={x.id}><small>{x.scope==='club'?'MI CLUB':'RACKETON'} · {x.status==='draft'?'Borrador':'Publicado'}</small>
@@ -237,7 +278,7 @@ function Panel({clubId,sport='tennis',coach=false,initialId,onClose}:Props){
  <label>Minutos<input type="number" style={{width:95}} name="min" min={1} max={left} required defaultValue={x.duration_minutes||1}/></label>
  <button className="primary" disabled={left<1}>Añadir</button></form>}</article>})}
  {!!start&&<button type="button" onClick={()=>search(start-8)}>Anterior</button>}
- {bank.has_more&&<button type="button" onClick={()=>search(start+8)}>Más ejercicios</button>}</details>}
+ {bank.has_more&&<button type="button" onClick={()=>search(start+8)}>Más ejercicios</button>}</aside>}</div>
  </>}
  </fieldset></section>
 }
