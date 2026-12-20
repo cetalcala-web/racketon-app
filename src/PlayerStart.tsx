@@ -79,7 +79,7 @@ export default function PlayerStart({id,children}:{id:string;children:React.Reac
  function answer(v:number){
  const a=answers.slice();a[index]=v;A(a)
  try{sessionStorage.setItem(keyFor(id,game),JSON.stringify(a))}catch{}
- if(editing||index===19){edit(false);move('review')}else I(index+1)
+ if(editing||index===19){edit(false);move('review')}else {I(index+1);document.querySelector('.rkw-meter')?.scrollIntoView({block:'nearest'})}
  }
  async function finish(){
  const db=supabase
@@ -100,9 +100,11 @@ export default function PlayerStart({id,children}:{id:string;children:React.Reac
  if(step==='panel'&&error==='unavailable')return <><button onClick={check}>Reintentar carga del perfil deportivo</button>{children}</>
  if(step==='panel')return <><div className="rkw-entry"><div><strong>Ranking RACKETON</strong><small>{selected.map(g=>g+' · '+(ranking(g)|| (saved.includes(g)?'Pendiente':'Sin evaluar'))).join('   /   ')||'Activa tus deportes'}</small></div><button onClick={()=>move(name.trim()&&selected.length?'sports':'profile')}>{pending.length?'Continuar test':'Mi perfil deportivo'} →</button></div>{children}</>
  const testing=step==='test'||step==='review'
+ const percent=step==='profile'?((name.trim()?10:0)+(selected.length?10:0)):step==='sports'?20:step==='result'?100:20+Math.floor(75*answers.length/20)
  return <section className="rkw">
  <aside><span>RACKET<span style={{color:'#ff536a'}}>ON</span></span><div><small>{testing||step==='result'?game:'BIENVENIDA'}</small><h2>{step==='profile'?'Tu juego empieza aquí.':testing?'Cada punto cuenta.':step==='result'?'Tu nivel, tu próximo reto.':'Encuentra tu nivel.'}</h2></div><div className="rkw-track">{['Ficha','Deportes','Test','Nivel'].map((v,i)=><b key={v} data-on={i<=(step==='profile'?0:testing?2:step==='result'?3:1)}>{v}</b>)}</div></aside>
  <article aria-live="polite">
+ {step!=='failed'&&<div className="rkw-meter"><div><strong>{testing||step==='result'?'Perfil de '+game:'Tu perfil deportivo'}</strong><b>{percent} %</b></div><div role="progressbar" aria-label="Progreso del perfil" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><i style={{width:percent+'%'}}/></div></div>}
  {step==='failed'?<><h2>No se pudo leer tu ficha</h2><p>Puedes volver al panel sin modificar tus datos.</p><button onClick={check}>Reintentar</button></>:step==='profile'?<form onSubmit={e=>{e.preventDefault();if(!name.trim()||!selected.length){E('Escribe tu nombre y elige al menos un deporte.');return}void profile()}}>
  <small>01 / TU PERFIL</small><h2>¿Cómo te llamas?</h2>
  <label>Nombre visible<input required maxLength={70} value={name} onChange={e=>N(e.target.value)} placeholder="Nombre o alias"/></label>
@@ -113,11 +115,12 @@ export default function PlayerStart({id,children}:{id:string;children:React.Reac
  :step==='sports'?<><small>02 / TUS DEPORTES</small><h2>Elige tu prueba</h2><p>20 preguntas por deporte. Responde según tu juego habitual. Puedes hacer una prueba ahora y dejar las demás para después.</p>
  {selected.map(g=><button key={g} className="rkw-row" onClick={()=>ratings[g]||saved.includes(g)?(G(g),move('result')):start(g)}><strong>{g}</strong><span>{ranking(g)|| (saved.includes(g)?'Pendiente':readDraft(id,g).length?'Continuar →':'Empezar →')}</span></button>)}
  <button onClick={()=>move('profile')}>Editar ficha y deportes</button></>:step==='test'?<>
- <small>{q.block} · {index+1} / 20</small><progress max={20} value={index+1}/><h2>{q.question}</h2>
- {q.options.map((o,j)=><button key={index+'-'+j} className="rkw-row" aria-pressed={answers[index]===j} onClick={()=>answer(j)}><b>{'ABCD'[j]}</b>{o}</button>)}
- <button onClick={()=>index?I(index-1):move('sports')}>← Anterior</button><button onClick={()=>move('sports')}>Pausar</button><p>El borrador se conserva en esta pestaña hasta que la cierres.</p></>:step==='review'?<>
+ <div className="rkw-card" key={game+index+String(editing)}>
+ <small>{editing?'Revisión · ':''}{q.block} · {index+1} de 20</small><h2>{q.question}</h2>
+ {q.options.map((o,j)=><button type="button" key={j} className="rkw-row" aria-pressed={answers[index]===j} onClick={()=>answer(j)}><b>{'ABCD'[j]}</b><span>{o}</span></button>)}</div>
+ {editing?<><button disabled={index===0} onClick={()=>I(index-1)}>← Anterior</button><button disabled={index===19} onClick={()=>I(index+1)}>Siguiente →</button><button onClick={()=>{edit(false);move('review')}}>Terminar revisión</button></>:<><button onClick={()=>index?I(index-1):move('sports')}>← Anterior</button><button onClick={()=>move('sports')}>Pausar</button><p>Elige una respuesta para avanzar. Puedes continuar en esta pestaña.</p></>}</>:step==='review'?<>
  <small>20 / 20 · {game}</small><h2>Revisa tus respuestas</h2><p>Una vez enviada, la evaluación inicial queda registrada. Tu nivel podrá evolucionar con los resultados de tus partidos.</p>
- <details><summary>Ver y corregir respuestas</summary>{qs.map((x,j)=><button className="rkw-row" key={j} onClick={()=>{edit(true);I(j);move('test')}}>{j+1}. {x.question} · {x.options[answers[j]]}</button>)}</details>
+ <button onClick={()=>{edit(true);I(0);move('test')}}>Revisar tarjeta a tarjeta →</button>
  <button className="rkw-main" disabled={busy} onClick={finish}>{busy?'Guardando…':'Confirmar y obtener mi nivel →'}</button>{error&&<button onClick={check}>Consultar estado</button>}</>:<>
  <small>RANKING RACKETON · {game}</small><h2>{ratings[game]?'Tu nivel de '+game:'Evaluación registrada'}</h2>
  {ratings[game]?<><strong className="rkw-score">{ranking(game)}</strong><p>{ratings[game]?.status==='provisional'?'Nivel provisional · ':''}Referencia para encontrar rivales de tu nivel. La clasificación de una competición se calcula por separado.</p></>:<><p>Tu nivel está pendiente de confirmación. No necesitas repetir la prueba.</p><button onClick={check} disabled={busy}>Actualizar nivel</button></>}
