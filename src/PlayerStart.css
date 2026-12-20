@@ -9,3 +9,4 @@
 @keyframes rk-slide{from{transform:translateX(12px);opacity:.65}to{transform:none;opacity:1}}
 @media(max-width:600px){.rkw-card{padding:14px;margin:0 -6px}.rkw .rkw-card h2{font-size:21px;margin:10px 0 16px}.rkw-meter{margin-bottom:16px}.rkw-card .rkw-row{font-size:14px;min-height:50px}}
 @media(prefers-reduced-motion:reduce){.rkw-card{animation:none}.rkw-meter i{transition:none}}
+.rkw details summary{cursor:pointer;padding:12px 0;color:#475569;font-weight:600}.rkw button:focus-visible,.rk240-form button:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
