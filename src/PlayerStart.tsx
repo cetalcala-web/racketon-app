@@ -28,7 +28,7 @@ function readDraft(id:string,g:Game):number[]{
  try{const x=JSON.parse(sessionStorage.getItem(keyFor(id,g))||'[]');if(Array.isArray(x)&&x.length<=20&&x.every(v=>Number.isInteger(v)&&v>=0&&v<4))return x}catch{}
  return []
 }
-export default function PlayerStart({id,children}:{id:string;children:React.ReactNode}){
+export default function PlayerStart({id,children,target,onExit}:{id:string;children?:React.ReactNode;target?:string;onExit?:()=>void}){
  const [step,set]=useState('loading'),[name,N]=useState(''),[city,C]=useState(''),[year,Y]=useState('')
  const [sports,S]=useState<Record<string,Entry>>({}),[game,G]=useState<Game>('Tenis')
  const [ratings,R]=useState<Partial<Record<Game,Result>>>({}),[saved,D]=useState<string[]>([])
@@ -37,7 +37,7 @@ export default function PlayerStart({id,children}:{id:string;children:React.Reac
  const [answers,A]=useState<number[]>([]),[index,I]=useState(0)
  const [blocked,setBlocked]=useState<Game[]>([])
  const selected=games.filter(g=>sports[g]?.enabled)
- const pending=selected.filter(g=>!blocked.includes(g)&&!saved.includes(g)&&!ratings[g])
+ const pending=[...selected].sort((a,b)=>Number(b===target)-Number(a===target)).filter(g=>!blocked.includes(g)&&!saved.includes(g)&&!ratings[g])
  const qs=testFor(game),q=qs[index]
  function move(s:string){set(s);E('');window.scrollTo(0,0)}
  function check(){E('');set('loading');L(v=>v+1)}
@@ -64,14 +64,26 @@ export default function PlayerStart({id,children}:{id:string;children:React.Reac
  const enabled=games.filter(g=>sp[g]?.enabled)
  const next=enabled.find(g=>!unavailable.includes(g)&&!res[g]&&!done.includes(g))
  const evaluated=done.length>0||Object.keys(res).length>0
- if(!evaluated&&(!p?.display_name?.trim()||!enabled.length))move('profile')
+ const requested=games.find(g=>g===target)
+ if(requested&&!reload){
+  if(!enabled.includes(requested)){
+   S({...sp,[requested]:{level:'Sin evaluar',...sp[requested],enabled:true}})
+   move('profile')
+  }else if(res[requested]||done.includes(requested)){G(requested);move('result')}
+  else if(unavailable.includes(requested))move('sports')
+  else if(!p?.display_name?.trim())move('profile')
+  else start(requested)
+  return
+ }
+ if(target!==undefined&&!enabled.length)move('profile')
+ else if(!evaluated&&(!p?.display_name?.trim()||!enabled.length))move('profile')
  else if(next)start(next)
- else if(reload||enabled.some(g=>unavailable.includes(g)&&!res[g]&&!done.includes(g)))move('sports')
+ else if(target!==undefined||reload||enabled.some(g=>unavailable.includes(g)&&!res[g]&&!done.includes(g)))move('sports')
  else set('panel')
  }
  void load().catch(()=>{if(alive)set('failed')})
  return()=>{alive=false}
- },[id,reload])
+ },[id,reload,target])
  async function profile(){
  if(!supabase||busy)return
  B(true);E('')
@@ -113,14 +125,14 @@ export default function PlayerStart({id,children}:{id:string;children:React.Reac
  <aside><span>RACKET<span style={{color:'#ff536a'}}>ON</span></span><div><small>{testing||step==='result'?game:'BIENVENIDA'}</small><h2>{step==='profile'?'Tu juego empieza aquí.':testing?'Cada punto cuenta.':step==='result'?'Tu nivel, tu próximo reto.':'Encuentra tu nivel.'}</h2></div><div className="rkw-track">{['Ficha','Deportes','Test','Nivel'].map((v,i)=><b key={v} data-on={i<=(step==='profile'?0:testing?2:step==='result'?3:1)}>{v}</b>)}</div></aside>
  <article aria-live="polite">
  {step!=='failed'&&<div className="rkw-meter"><div><strong>{testing||step==='result'?'Perfil de '+game:'Tu perfil deportivo'}</strong><b>{percent} %</b></div><div role="progressbar" aria-label="Progreso del perfil" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><i style={{width:percent+'%'}}/></div></div>}
- {step==='failed'?<><h2>No se pudo leer tu ficha</h2><p>Puedes volver al panel sin modificar tus datos.</p><button onClick={check}>Reintentar</button></>:step==='profile'?<form onSubmit={e=>{e.preventDefault();if(!name.trim()||!selected.length){E('Escribe tu nombre y elige al menos un deporte.');return}void profile()}}>
+ {step==='failed'?<><h2>No se pudo leer tu ficha</h2><p>Puedes volver sin modificar tus datos.</p><button onClick={check}>Reintentar</button></>:step==='profile'?<form onSubmit={e=>{e.preventDefault();if(!name.trim()||!selected.length){E('Escribe tu nombre y elige al menos un deporte.');return}void profile()}}>
  <small>01 / TU PERFIL</small><h2>¿Cómo te llamas?</h2>
  <label>Nombre visible<input autoComplete="nickname" required maxLength={70} value={name} onChange={e=>N(e.target.value)} placeholder="Nombre o alias"/></label>
  <details><summary>Más datos opcionales</summary><div className="rkw-fields"><label>Localidad · Opcional<input value={city} maxLength={80} onChange={e=>C(e.target.value)}/></label><label>Año de nacimiento<input type="number" placeholder="Opcional" min="1900" max={new Date().getFullYear()} value={year} onChange={e=>Y(e.target.value)}/></label></div></details>
  <h3>¿Qué deportes practicas?</h3><div className="rkw-games">{games.map(g=><button type="button" aria-pressed={!!sports[g]?.enabled} key={g} onClick={()=>S({...sports,[g]:{level:'Sin evaluar',...sports[g],enabled:!sports[g]?.enabled}})}>{sports[g]?.enabled?'✓ ':''}{g}</button>)}</div>
  <p>Tu nombre puede aparecer en búsquedas. En Mis datos puedes ajustar la privacidad y añadir una foto si tu perfil lo permite.</p>
  <button className="rkw-main" disabled={busy}>{busy?'Guardando…':pending.length?'Empezar test de '+pending[0]+' →':'Guardar y continuar →'}</button></form>
- :step==='sports'?<><small>02 / TUS DEPORTES</small><h2>Elige tu prueba</h2><p>20 preguntas por deporte. Responde según tu juego habitual. Puedes hacer una prueba ahora y dejar las demás para después.</p>
+ :step==='sports'?<><small>02 / TUS DEPORTES</small><h2>Tus deportes y niveles</h2><p>Selecciona un deporte para consultar tu nivel o hacer su test de 20 preguntas.</p>
   {selected.some(g=>blocked.includes(g))&&<p>No hemos podido comprobar todos tus niveles. <button onClick={check}>Reintentar</button></p>}
  {selected.map(g=><button disabled={blocked.includes(g)&&!ratings[g]&&!saved.includes(g)} key={g} className="rkw-row"  onClick={()=>ratings[g]||saved.includes(g)?(G(g),move('result')):start(g)}><strong>{g}</strong><span>{ranking(g)|| (saved.includes(g)?'Pendiente':blocked.includes(g)?'Sin conexión':readDraft(id,g).length?'Continuar →':'Empezar →')}</span></button>)}
  <button onClick={()=>move('profile')}>Editar ficha y deportes</button></>:step==='test'?<>
@@ -135,6 +147,6 @@ export default function PlayerStart({id,children}:{id:string;children:React.Reac
  {ratings[game]?<><strong className="rkw-score">{ranking(game)}</strong><p>{ratings[game]?.status==='provisional'?'Nivel provisional · ':''}Referencia para encontrar rivales de tu nivel. La clasificación de una competición se calcula por separado.</p></>:<><p>Tu nivel está pendiente de confirmación. No necesitas repetir la prueba.</p><button onClick={check} disabled={busy}>Actualizar nivel</button></>}
  {pending.length>0&&<button onClick={()=>start(pending[0])}>Evaluar {pending[0]} →</button>}</>}
  {error&&<p role="alert">{error}</p>}
- <button type="button" className={step==='result'?'rkw-main':'rkw-exit'} disabled={busy} onClick={()=>{if(step==='profile')S(profileSports);move('panel');if(step==='failed')E('unavailable')}}>{step==='result'?'Entrar en mi panel →':'Ir a mi panel'}</button>
+ <button type="button" className={step==='result'?'rkw-main':'rkw-exit'} disabled={busy} onClick={()=>{if(onExit){onExit();return}if(step==='profile')S(profileSports);move('panel');if(step==='failed')E('unavailable')}}>{onExit?'Volver a mis datos':step==='result'?'Entrar en mi panel →':'Ir a mi panel'}</button>
  </article></section>
 }

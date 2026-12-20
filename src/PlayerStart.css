@@ -10,3 +10,9 @@
 @media(max-width:600px){.rkw-card{padding:14px;margin:0 -6px}.rkw .rkw-card h2{font-size:21px;margin:10px 0 16px}.rkw-meter{margin-bottom:16px}.rkw-card .rkw-row{font-size:14px;min-height:50px}}
 @media(prefers-reduced-motion:reduce){.rkw-card{animation:none}.rkw-meter i{transition:none}}
 .rkw details summary{cursor:pointer;padding:12px 0;color:#475569;font-weight:600}.rkw button:focus-visible,.rk240-form button:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+.rkw-profile-link{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;margin:14px 0;padding:clamp(18px,3vw,30px);border-radius:20px;background:linear-gradient(120deg,#101524 45%,#65142b);color:white;box-shadow:0 6px 18px #13182b17}
+.rkw-profile-link small{font-size:11px;letter-spacing:1.6px;color:#ffafbb;font-weight:800}
+.rkw-profile-link h3{margin:6px 0;font-size:23px;color:white}
+.rkw-profile-link span{font-size:14px;color:#edeff7}
+.rkw-profile-link button{background:white;color:#93112b;border:0;border-radius:12px;padding:14px 18px;font-weight:800;cursor:pointer}
+@media(max-width:600px){.rkw-profile-link button{width:100%}}
