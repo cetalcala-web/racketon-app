@@ -193,9 +193,9 @@ function formatTennisSets116(raw:unknown, challengerId:string|undefined, current
   return Number.isFinite(a)&&Number.isFinite(b)?`${a}-${b}`:'';
  }).filter(Boolean).join(' / ');
 }
-type PlayerHomeSport = 'Tenis' | 'Pádel' | 'Pickleball';
-const launchSports:PlayerHomeSport[]=['Tenis','Pádel','Pickleball'];
-const playSports=[...launchSports,'Bádminton','Tenis de mesa','Tenis playa','Squash']
+type PlayerHomeSport = 'Tenis' | 'Pádel' | 'Pickleball' | 'Bádminton' | 'Tenis de mesa' | 'Tenis playa' | 'Squash';
+const playSports:string[]=['Tenis','Pádel','Pickleball','Bádminton','Tenis de mesa','Tenis playa','Squash']
+const launchSports=playSports as PlayerHomeSport[]
 function preferredPlay(id:string,active:string[]){
  try{const saved=localStorage.getItem('rk-play-'+id);if(saved&&active.includes(saved))return saved}catch{}
  return active[0]||'Tenis'
@@ -228,12 +228,12 @@ function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory
    if(!supabase)return;
    setLoading(true);setError('');
    const client=supabase;
-   const [profileResult,ratingResult,incomingResult,historyResult,otherResult]=await Promise.all([
+   const [profileResult,ratingResult,incomingResult,historyResult,otherResult,extraResult]=await Promise.all([
     client.from('player_details').select('display_name,sports,photo_url,city').eq('user_id',user.id).maybeSingle(),
     client.from('tennis_ratings').select('rating,status,matches_played').eq('user_id',user.id).maybeSingle(),
     client.from('tennis_challenges').select('id',{count:'exact',head:true}).eq('challenged_id',user.id).eq('status','pending'),
     client.rpc('my_tennis_rating_history_072'),
-    client.from('racket_sport_ratings').select('sport,rating,status,matches_played').eq('user_id',user.id)
+    client.from('racket_sport_ratings').select('sport,rating,status,matches_played').eq('user_id',user.id),client.rpc('rk_levels07')
    ]);
    if(!active)return;
    if(profileResult.error||ratingResult.error||otherResult.error||!profileResult.data?.display_name?.trim()){
@@ -251,7 +251,8 @@ function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory
    setEnabled(Object.fromEntries(playSports.map(x=>[x,sports?.[x]?.enabled===true])));
    if(ratingResult.error)setError('No se pudo cargar el rating de tenis.');
    setRating(ratingResult.data?{rating:Number(ratingResult.data.rating),status:String(ratingResult.data.status),matches_played:Number(ratingResult.data.matches_played)}:null);
-   if(!otherResult.error)setOtherRatings(Object.fromEntries((otherResult.data??[]).map((x:{sport:string;rating:number;status:string;matches_played:number})=>[x.sport,{rating:Number(x.rating),status:x.status,matches_played:Number(x.matches_played)}])));
+   if(extraResult.error)setError('No se pudieron leer los cuatro niveles nuevos. Comprueba la instalación de RACKETON 07.')
+   if(!otherResult.error)setOtherRatings(Object.fromEntries([...(otherResult.data??[]),...(extraResult.data??[])].map((x:{sport:string;rating:number;status:string;matches_played:number})=>[x.sport,{rating:Number(x.rating),status:x.status,matches_played:Number(x.matches_played)}])));
    if(incomingResult.error)setError('No se pudieron consultar todos los desafíos.');
    setHomePhoto(typeof profileResult.data?.photo_url==='string'?profileResult.data.photo_url:'');
    setPending(incomingResult.error?null:incomingResult.count??0);
@@ -307,7 +308,7 @@ function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory
  <div className="r31-line"><small>RACKET<span>ON</span>　/　JUGADOR</small><button onClick={()=>onNavigate('Perfil')} aria-label="Editar mis datos"><UserPen size={17}/> Editar</button></div>
  <div className="r31-id">{homePhoto?<img src={homePhoto} alt="Mi foto"/>:<b>{name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase()||<UserRound/>}</b>}<div><h2>{name||'Jugador RACKETON'}</h2><p>{city||'Mi ficha deportiva'}</p></div></div>
  <div className="r31-line"><small>RANKING RACKETON</small><button onClick={()=>onTest('')}>Mis tests y niveles <ArrowRight size={14}/></button></div>
- <div className="r31-sports">{launchSports.map(x=>{
+ <div className="r31-sports" style={{gridTemplateColumns:"repeat(auto-fit,minmax(min(120px,100%),1fr))"}}>{launchSports.filter(x=>!myGames.length||enabled[x]||otherRatings[x]||(x==="Tenis"&&rating)).map(x=>{
  const level=x==='Tenis'?rating:otherRatings[x]
  return <button key={x} aria-pressed={x===sport} onClick={()=>{if(!level?.rating){onTest(x);return}if(options.includes(x))pickPlay(x);else setSport(x)}}>{x}<strong>{level?.rating?fmt(level.rating):'—'}</strong><em>{level?.rating?(level.status==='provisional'?'Provisional':'Nivel'):enabled[x]?'Abrir test →':'Activar →'}</em></button>
  })}</div>
