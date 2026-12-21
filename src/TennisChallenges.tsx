@@ -1,3 +1,5 @@
+import PlayerChat185 from './PlayerChat185';
+import {MessageCircle} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 
@@ -8,6 +10,7 @@ const card:React.CSSProperties={padding:18,border:'1px solid #e5e5ea',borderRadi
 const statusNames:Record<string,string>={pending:'Pendiente',accepted:'Aceptado',declined:'Rechazado',cancelled:'Cancelado'};
 function localTime(d:Date){return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
 export default function TennisChallenges({userId,opponent,onClose}:{userId:string;opponent?:{id:string;name:string}|null;onClose?:()=>void}){
+ const [chat,setChat]=useState<{peer:string;scroll:number}|null>(null)
  const [items,setItems]=useState<Challenge[]>([]),[rankings,setRankings]=useState<Ranking[]>([]);
  const [kind,setKind]=useState<'friendly'|'ranking'>('friendly'),[ranking,setRanking]=useState('');
  const [date,setDate]=useState(''),[location,setLocation]=useState(''),[message,setMessage]=useState('');
@@ -24,6 +27,7 @@ export default function TennisChallenges({userId,opponent,onClose}:{userId:strin
  }catch{setNotice('No se pudo confirmar el envío. Actualiza Mis desafíos antes de volver a intentarlo.')}finally{setBusy(false)}
  }
  async function respond(id:string,action:'accepted'|'declined'|'cancelled'){if(!supabase)return;setBusy(true);setNotice('');const {error}=await supabase.rpc('respond_tennis_challenge',{p_challenge_id:id,p_action:action});setBusy(false);if(error)setNotice(error.message);else await load()}
+ if(chat)return <PlayerChat185 key={chat.peer} initialPeer={chat.peer} onReturn={()=>{setChat(null);void load();requestAnimationFrame(()=>window.scrollTo(0,chat.scroll))}}/>
  return <div style={{display:'grid',gap:18,maxWidth:950,margin:'20px auto 50px'}}>
   {notice&&<p role="status" style={{color:notice.startsWith('¡')?'#137442':'#a33',fontWeight:600}}>{notice}</p>}
   {opponent&&<form onSubmit={e=>void send(e)} style={{...card,borderTop:"4px solid #c8102e"}}>
@@ -43,10 +47,11 @@ export default function TennisChallenges({userId,opponent,onClose}:{userId:strin
    <button type="submit" className="primary" disabled={busy}>{busy?'Enviando…':'Enviar desafío'}</button>
   </form>}
   <div style={card}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><h2 style={{margin:0}}>Mis desafíos de tenis</h2><button type="button" className="outline" onClick={()=>void load()} disabled={loading}>Actualizar</button></div>
-   {loading?<p>Cargando desafíos…</p>:items.length===0?<p style={{color:'#666'}}>Todavía no tienes desafíos.</p>:items.map(c=>{const incoming=c.challenged_id===userId;const other=incoming?c.challenger_name:c.challenged_name;return <article key={c.id} style={{border:'1px solid #eee',borderRadius:10,padding:14,display:'grid',gap:8}}>
+   {loading?<p>Cargando desafíos…</p>:items.length===0?<p style={{color:'#666'}}>Todavía no tienes desafíos.</p>:items.map(c=>{const incoming=c.challenged_id===userId;const peer=incoming?c.challenger_id:c.challenger_id===userId?c.challenged_id:null;const other=incoming?c.challenger_name:c.challenged_name;return <article key={c.id} style={{border:'1px solid #eee',borderRadius:10,padding:14,display:'grid',gap:8}}>
     <div style={{display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:8}}><strong>{incoming?'De: ':'Para: '}{other}</strong><span>{statusNames[c.status]??c.status}</span></div>
     <div style={{fontSize:14,color:'#555'}}>{c.kind==='ranking'?`Ranking: ${c.ranking_name??'Ranking'}`:'Amistoso'}{c.proposed_at?` · ${new Date(c.proposed_at).toLocaleString('es-ES')}`:''}{c.location?` · ${c.location}`:''}</div>
     {c.message&&<p style={{margin:0,fontSize:14}}>{c.message}</p>}
+    {peer&&peer!==userId&&(c.status==='pending'||c.status==='accepted')&&<button type="button" className="outline" disabled={busy} style={{display:'flex',gap:8,alignItems:'center',justifyContent:'center',minHeight:46,color:'#b30a2e',background:'#fff5f7',border:'1px solid #f5cad2',borderRadius:12}} onClick={()=>{setChat({peer,scroll:window.scrollY});window.scrollTo(0,0)}}><MessageCircle size={18}/>Chatear con {other||'mi rival'}</button>}
     {c.status==='pending'&&<div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{incoming?<><button className="primary" type="button" disabled={busy} onClick={()=>void respond(c.id,'accepted')}>Aceptar</button><button className="outline" type="button" disabled={busy} onClick={()=>void respond(c.id,'declined')}>Rechazar</button></>:<button className="outline" type="button" disabled={busy} onClick={()=>void respond(c.id,'cancelled')}>Cancelar desafío</button>}</div>}
    </article>})}
   </div>
