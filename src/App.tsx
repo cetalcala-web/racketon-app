@@ -74,15 +74,17 @@ function PlayerProfile({user,mode='personal'}:{user:User;mode?:'personal'|'priva
   const [nationality,setNationality] = useState('');
   const [showNationality,setShowNationality] = useState(false);
   const [photoUrl,setPhotoUrl] = useState('');
+  const [loadFailed,failed]=useState(false)
+  const [retry,reload]=useState(0)
   const [photoBusy,setPhotoBusy] = useState(false);
   useEffect(()=>{
     let active=true;
     async function load(){
       if(!supabase)return;
-      setLoading(true);setMessage('');
+      setLoading(true);failed(false);setMessage('');
       const {data,error}=await supabase.from('player_details').select('display_name,city,birth_year,preferred_format,availability,sports,photo_url,ranking_sex').eq('user_id',user.id).maybeSingle();
       if(!active)return;
-      if(error){setMessage('No se pudo cargar el perfil: '+error.message)}
+      if(error){failed(true);setLoading(false);return}
       else if(data){
         const savedSports=data.sports && typeof data.sports==='object' ? data.sports as Record<string, Partial<SportChoice>> : {};
         const sports=defaultSports();
@@ -93,12 +95,12 @@ function PlayerProfile({user,mode='personal'}:{user:User;mode?:'personal'|'priva
       }
       const {data:visibility,error:visibilityError}=await supabase.from('player_discovery_preferences').select('discoverable,country,nationality,show_nationality').eq('user_id',user.id).maybeSingle();
       if(!active)return;
-      if(visibilityError)setMessage('No se pudo cargar la visibilidad: '+visibilityError.message);
+      if(visibilityError)failed(true);
       else {setDiscoverable(visibility?.discoverable!==false);setCountry(visibility?.country??'');setNationality(visibility?.nationality??'');setShowNationality(visibility?.show_nationality===true);}
       setLoading(false);
     }
-    void load();return()=>{active=false};
-  },[user.id]);
+    void load().catch(()=>{if(active){failed(true);setLoading(false)}});return()=>{active=false};
+  },[user.id,retry]);
   async function uploadPhoto(file:File){
     if(!supabase)return;
     if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setMessage('Selecciona JPG, PNG o WebP.');return;}
@@ -127,15 +129,27 @@ function PlayerProfile({user,mode='personal'}:{user:User;mode?:'personal'|'priva
   }
   function change<K extends Exclude<keyof PlayerDetails,'sports'>>(key:K,value:PlayerDetails[K]){setDetails(old=>({...old,[key]:value}));setMessage('')}
   async function save(e:React.FormEvent){
-    e.preventDefault();if(!supabase)return;
-    const year=details.birth_year.trim()?Number(details.birth_year):null;
-    if(year!==null && (!Number.isInteger(year)||year<1900||year>new Date().getFullYear())){setMessage('Introduce un año de nacimiento válido.');return}
-    setSaving(true);setMessage('');
-    const {error}=await supabase.from('player_details').upsert({user_id:user.id,display_name:details.display_name.trim(),city:details.city.trim(),birth_year:year,preferred_format:details.preferred_format,availability:details.availability.trim(),sports:details.sports,ranking_sex:rankingSex||null},{onConflict:'user_id'});
-    if(error){setSaving(false);setMessage('No se pudo guardar: '+error.message);return;}
-    const {error:privacyError}=await supabase.from('player_discovery_preferences').upsert({user_id:user.id,discoverable,country:country.trim(),nationality:nationality.trim(),show_nationality:showNationality},{onConflict:'user_id'});
-    setSaving(false);setMessage(privacyError?'Datos guardados, pero no se pudo guardar la privacidad: '+privacyError.message:'¡Cambios guardados correctamente!');
+    e.preventDefault()
+    if(!supabase||loading||loadFailed||saving)return
+    const year=details.birth_year.trim()?Number(details.birth_year):null
+    if(mode==='personal'&&!details.display_name.trim()){setMessage('Indica tu nombre visible.');return}
+    if(mode==='personal'&&year!==null&&(!Number.isInteger(year)||year<1900||year>new Date().getFullYear())){setMessage('Introduce un año de nacimiento válido.');return}
+    setSaving(true);setMessage('')
+    let partial=false
+    try{
+      if(mode==='personal'){
+        const {error}=await supabase.from('player_details').upsert({user_id:user.id,display_name:details.display_name.trim(),city:details.city.trim(),birth_year:year,ranking_sex:rankingSex||null},{onConflict:'user_id'}).select('user_id').single()
+        if(error)throw error
+        partial=true
+      }
+      const fields=mode==='privacy'?{discoverable,show_nationality:showNationality}:{country:country.trim(),nationality:nationality.trim()}
+      const result=await supabase.from('player_discovery_preferences').upsert({user_id:user.id,...fields},{onConflict:'user_id'}).select('user_id').single()
+      if(result.error)throw result.error
+      setMessage('¡Cambios guardados correctamente!')
+    }catch{setMessage(partial?'Ficha guardada. No pudimos confirmar el país y la nacionalidad.':'No se pudo confirmar el guardado. Comprueba tu conexión e inténtalo de nuevo.')}
+    finally{setSaving(false)}
   }
+  if(loadFailed)return <section className="rkt-personal-card"><p role="alert">No hemos podido leer tu ficha completa. La edición está pausada para proteger tus datos.</p><button className="primary" onClick={()=>reload(v=>v+1)}>Reintentar</button></section>
   return <div className="rkt-personal-wrap">
     <div className="rkt-personal-account"><div className="rkt-personal-account-icon"><ShieldCheck size={21}/></div><div><strong>Cuenta RACKETON</strong><span>{user.email}</span></div><span className="rkt-personal-account-state">Cuenta activa</span></div>
     {loading?<div className="rkt-personal-card" style={{padding:28}}>Cargando información...</div>:<form onSubmit={save} className="rkt-personal-form">
@@ -189,6 +203,8 @@ function PlayerHome102({user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{onW
  const [city,setCity]=useState('');
  const [homePhoto,setHomePhoto]=useState('');
  const [enabled,setEnabled]=useState<Record<string,boolean>>({});
+ const [missing,setMissing]=useState(false)
+ const [again,setAgain]=useState(0)
  const [weekly,setWeekly]=useState<number|null>(null)
  const [form,setForm]=useState<{before:number;after:number;won:boolean}[]>([])
  const [pending,setPending]=useState<number|null>(null);
@@ -209,7 +225,10 @@ function PlayerHome102({user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{onW
     client.from('racket_sport_ratings').select('sport,rating,status,matches_played').eq('user_id',user.id)
    ]);
    if(!active)return;
-   if(profileResult.error)setError('No se pudo cargar el perfil deportivo.');
+   if(profileResult.error||ratingResult.error||otherResult.error||!profileResult.data?.display_name?.trim()){
+    setMissing(true);setLoading(false);return
+   }
+   setMissing(false)
    const details=profileResult.data;
    setName(typeof details?.display_name==='string'?details.display_name:'');
    setCity(typeof details?.city==='string'?details.city:'');
@@ -243,8 +262,8 @@ function PlayerHome102({user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{onW
    }));
    setLoading(false);
   }
-  void load();return()=>{active=false};
- },[user.id]);
+  void load().catch(()=>{if(active){setMissing(true);setLoading(false)}});return()=>{active=false};
+ },[user.id,again]);
  const selectedEnabled=enabled[sport]===true;
  const activeRating=sport==='Tenis'?rating:otherRatings[sport]??null;
  const count=form.length, wins=form.filter(x=>x.won).length
@@ -259,6 +278,7 @@ function PlayerHome102({user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{onW
   ['Buscar jugadores',Search,()=>onNavigate('Jugadores')],['Crear partido',Swords,()=>onNavigate('Desafíos')],
   ['Reservar pista',MapPin,()=>onNavigate('Reservas')],['Competiciones',Trophy,()=>onNavigate('Torneos')]]
  if(loading)return <p role="status">Cargando tu panel…</p>
+ if(missing)return <div className="rkt-personal-card"><h2>Comprueba tu ficha</h2><p role="alert">No se han podido verificar todos tus datos. Si ya tenías nivel, comprueba la cuenta y no repitas el test.</p><button className="primary" onClick={()=>setAgain(v=>v+1)}>Reintentar</button> <button className="outline" onClick={()=>onNavigate('Perfil')}>Consultar mi cuenta</button></div>
  return <section className="r31">
  {error&&<p role="status">{error}</p>}
  <div className="r31-top">
@@ -269,7 +289,7 @@ function PlayerHome102({user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{onW
  <div className="r31-line"><small>RANKING RACKETON</small><button onClick={()=>onTest('')}>Perfil deportivo <ArrowRight size={14}/></button></div>
  <div className="r31-sports">{launchSports.map(x=>{
  const level=x==='Tenis'?rating:otherRatings[x]
- return <button key={x} aria-pressed={x===sport} onClick={()=>setSport(x)}>{x}<strong>{level?.rating?fmt(level.rating):'—'}</strong><em>{level?.rating?(level.status==='provisional'?'Provisional':'Nivel'):enabled[x]?'Ver test':'Activar'}</em></button>
+ return <button key={x} aria-pressed={x===sport} onClick={()=>{setSport(x);if(!level&&!enabled[x])onTest(x)}}>{x}<strong>{level?.rating?fmt(level.rating):'—'}</strong><em>{level?.rating?(level.status==='provisional'?'Provisional':'Nivel'):enabled[x]?'Ver test':'Activar'}</em></button>
  })}</div>
  <div className="r31-foot"><button onClick={onWallet}><Wallet size={16}/> Monedero</button><span>Racketitos</span><em>Próximamente</em></div>
  </article>
@@ -281,7 +301,7 @@ function PlayerHome102({user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{onW
  <div className="r31-stats"><div><strong>{activeRating&&Number.isFinite(activeRating.matches_played)?activeRating.matches_played:'—'}</strong>Partidos de ranking</div>
  {tennis&&count>0&&<><div><strong>{wins} / {count-wins}</strong>Victorias / derrotas</div><div><strong>{percent} %</strong>Victorias</div></>}</div>
  {tennis&&points.length>1?<><svg className="r31-plot" viewBox="0 0 300 68" role="img" aria-label={'Evolución del nivel desde '+fmt(points[0])+' hasta '+fmt(points[points.length-1])}><path d="M0 9H300M0 34H300M0 60H300" stroke="#e6e9ef" strokeDasharray="3 4"/><polyline points={curve} stroke="#c81036" strokeWidth="2.8" fill="none" strokeLinejoin="round"/><circle cx={296} cy={curve.split(' ').pop()?.split(',')[1]} r="4" fill="#c81036"/></svg><p>Balance y evolución · últimos {count} partidos del historial</p></>:<p>{tennis?'La evolución aparecerá cuando haya resultados confirmados.':'El historial detallado de este deporte aún no está disponible.'}</p>}
- <button className="r31-link" onClick={()=>onTest(sport)}>{!selectedEnabled?'Activar '+sport+' y hacer el test':activeRating?'Ver mi perfil deportivo':'Consultar mi test de '+sport} <ArrowRight size={16}/></button>
+ <button className="r31-link" onClick={()=>onTest(sport)}>{activeRating?'Ver mi perfil deportivo':!selectedEnabled?'Activar '+sport+' y hacer el test':'Consultar mi test de '+sport} <ArrowRight size={16}/></button>
  </article>
  <article><div className="r31-line"><h3>Retos de la semana</h3><Trophy size={21}/></div>
  <p>Tenis · Del lunes al domingo</p>

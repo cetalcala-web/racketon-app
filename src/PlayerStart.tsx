@@ -6,6 +6,7 @@ type Game=typeof games[number]
 type Entry={enabled:boolean;level?:string}
 type Result={rating:number;status:string}
 export default function PlayerStart({id,children,target,onExit}:{id:string;children?:React.ReactNode;target?:string;onExit?:()=>void}){
+ const [original,remember]=useState<Record<string,unknown>|null>(null)
  const [step,set]=useState('loading'),[name,N]=useState(''),[city,C]=useState(''),[year,Y]=useState('')
  const [sports,S]=useState<Record<string,Entry>>({}),[game,G]=useState<Game>('Tenis')
  const [ratings,R]=useState<Partial<Record<Game,Result>>>({}),[saved,D]=useState<string[]>([])
@@ -32,10 +33,11 @@ export default function PlayerStart({id,children,target,onExit}:{id:string;child
  db.from('player_assessments').select('sport').eq('user_id',id).eq('sport','Tenis'),
  db.from('racket_sport_assessments').select('sport').eq('user_id',id)])
  if(!alive)return
- if(a.error){set('failed');return}
+ if(a.error||b.error||c.error||d.error||e.error){set('failed');return}
  const p=a.data,sp=p?.sports||{},res:Partial<Record<Game,Result>>={}
  for(const r of [...(c.data||[]),...(b.data?[{...b.data,sport:'Tenis'}]:[])])if(games.includes(r.sport)&&Number(r.rating)>0)res[r.sport as Game]={rating:Number(r.rating),status:r.status}
  const done=[...(d.data||[]),...(e.data||[])].map(r=>String(r.sport))
+ remember(p||null)
  N(p?.display_name||'');C(p?.city||'');Y(String(p?.birth_year||''));S(sp);storeSports(sp);R(res);D(done)
  const unavailable=games.filter(g=>g==='Tenis'?(b.error||d.error):(c.error||e.error))
  setBlocked(unavailable)
@@ -66,8 +68,21 @@ export default function PlayerStart({id,children,target,onExit}:{id:string;child
  if(!supabase||busy)return
  B(true);E('')
  try{
- const {error}=await supabase.from('player_details').upsert({user_id:id,display_name:name.trim(),city:city.trim(),birth_year:year?Number(year):null,sports},{onConflict:'user_id'})
- if(error)throw error
+ const values={display_name:name.trim(),city:city.trim(),birth_year:year?Number(year):null,sports}
+ const table=supabase.from('player_details')
+ const updates=original?{
+  ...(name.trim()!==String(original.display_name||'').trim()?{display_name:values.display_name}:{}),
+  ...(city.trim()!==String(original.city||'').trim()?{city:values.city}:{}),
+  ...(values.birth_year!==(original.birth_year??null)?{birth_year:values.birth_year}:{}),
+  sports
+ }:values
+ let write=original?table.update(updates).eq('user_id',id):table.insert({user_id:id,...values})
+ if(original){
+  write=original.sports==null?write.is('sports',null):write.eq('sports',JSON.stringify(original.sports))
+ }
+ const {error,data}=await write.select('display_name,city,birth_year,sports').single()
+ if(error||!data){E('No se pudo confirmar la ficha. Si ha cambiado en otra pestaña, recarga antes de continuar.');return}
+ remember(data)
  storeSports(sports);pending.length?start(pending[0]):move('sports')
  }catch{E('No se pudo guardar tu ficha. Revisa la conexión y vuelve a intentarlo.')}finally{B(false)}
  }
@@ -111,7 +126,7 @@ export default function PlayerStart({id,children,target,onExit}:{id:string;child
  <aside><span>RACKET<span style={{color:'#ff536a'}}>ON</span></span><div><small>{testing||step==='result'?game:'BIENVENIDA'}</small><h2>{step==='profile'?'Tu juego empieza aquí.':testing?'Cada punto cuenta.':step==='result'?'Tu nivel, tu próximo reto.':'Encuentra tu nivel.'}</h2></div><div className="rkw-track">{['Ficha','Deportes','Test','Nivel'].map((v,i)=><b key={v} data-on={i<=(step==='profile'?0:testing?2:step==='result'?3:1)}>{v}</b>)}</div></aside>
  <article aria-live="polite">
  {step!=='failed'&&<div className="rkw-meter"><div><strong>{testing||step==='result'?'Perfil de '+game:'Tu perfil deportivo'}</strong><b>{percent} %</b></div><div role="progressbar" aria-label="Progreso del perfil" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><i style={{width:percent+'%'}}/></div></div>}
- {step==='failed'?<><h2>No se pudo leer tu ficha</h2><p>Puedes volver sin modificar tus datos.</p><button onClick={check}>Reintentar</button></>:step==='profile'?<form onSubmit={e=>{e.preventDefault();if(!name.trim()||!selected.length){E('Escribe tu nombre y elige al menos un deporte.');return}void profile()}}>
+ {step==='failed'?<><h2>No se pudo comprobar tu ficha y tus niveles</h2><p>Puedes volver sin modificar tus datos.</p><button onClick={check}>Reintentar</button></>:step==='profile'?<form onSubmit={e=>{e.preventDefault();if(!name.trim()||!selected.length){E('Escribe tu nombre y elige al menos un deporte.');return}void profile()}}>
  <small>01 / TU PERFIL</small><h2>¿Cómo te llamas?</h2>
  <label>Nombre visible<input autoComplete="nickname" required maxLength={70} value={name} onChange={e=>N(e.target.value)} placeholder="Nombre o alias"/></label>
  <details><summary>Más datos opcionales</summary><div className="rkw-fields"><label>Localidad · Opcional<input value={city} maxLength={80} onChange={e=>C(e.target.value)}/></label><label>Año de nacimiento<input type="number" placeholder="Opcional" min="1900" max={new Date().getFullYear()} value={year} onChange={e=>Y(e.target.value)}/></label></div></details>
