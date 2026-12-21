@@ -1,3 +1,4 @@
+import './PlayerPanel.css';
 import PlayerStart from './PlayerStart';
 import ClubNavigation from './ClubNavigation';
 import Family202 from './Family202';
@@ -6,7 +7,7 @@ import PlayerChat185 from './PlayerChat185';
 import SchoolManager090 from './SchoolManager091';
 import {PlayerEnrollments084} from './RankingEnrollments084';
 import { useEffect, useState } from 'react';
-import { Home, Trophy, CalendarDays, Users, UserRound, LogIn, LogOut, Menu, X, ChartNoAxesColumnIncreasing, ShieldCheck, ArrowRight, MapPin, Wallet, Bell, Dumbbell, CheckCircle2, RotateCcw, Search, Swords, ListChecks, Layers3, UserPen, History } from 'lucide-react';
+import { Home, Trophy, CalendarDays, Users, UserRound, LogIn, LogOut, Menu, X, ChartNoAxesColumnIncreasing, ShieldCheck, ArrowRight, MapPin, Wallet, Bell, Dumbbell, CheckCircle2, RotateCcw, Search, Swords, ListChecks, UserPen, History } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { configured, supabase } from './supabase';
@@ -180,7 +181,7 @@ function formatTennisSets116(raw:unknown, challengerId:string|undefined, current
 }
 type PlayerHomeSport = 'Tenis' | 'Pádel' | 'Pickleball';
 const launchSports:PlayerHomeSport[]=['Tenis','Pádel','Pickleball'];
-function PlayerHome102({user,onNavigate,onAgenda,onTest}:{user:User;onTest:(game:string)=>void;onNavigate:(tab:Tab)=>void;onAgenda:()=>void}){
+function PlayerHome102({user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{onWallet:()=>void;onHistory:()=>void;user:User;onTest:(game:string)=>void;onNavigate:(tab:Tab)=>void;onAgenda:()=>void}){
  const [sport,setSport]=useState<PlayerHomeSport>('Tenis');
  const [rating,setRating]=useState<{rating:number;status:string;matches_played:number}|null>(null);
  const [otherRatings,setOtherRatings]=useState<Record<string,{rating:number;status:string;matches_played:number}>>({});
@@ -188,6 +189,8 @@ function PlayerHome102({user,onNavigate,onAgenda,onTest}:{user:User;onTest:(game
  const [city,setCity]=useState('');
  const [homePhoto,setHomePhoto]=useState('');
  const [enabled,setEnabled]=useState<Record<string,boolean>>({});
+ const [weekly,setWeekly]=useState<number|null>(null)
+ const [form,setForm]=useState<{before:number;after:number;won:boolean}[]>([])
  const [pending,setPending]=useState<number|null>(null);
  const [recent,setRecent]=useState<{opponent_name:string;won:boolean;rating_delta:number;played_at:string;score:string;venue:string}[]>([]);
  const [loading,setLoading]=useState(true);
@@ -211,6 +214,7 @@ function PlayerHome102({user,onNavigate,onAgenda,onTest}:{user:User;onTest:(game
    setName(typeof details?.display_name==='string'?details.display_name:'');
    setCity(typeof details?.city==='string'?details.city:'');
    const sports=details?.sports as Record<string,{enabled?:boolean}>|null|undefined;
+   setSport(launchSports.find(x=>sports?.[x]?.enabled)||'Tenis')
    setEnabled(Object.fromEntries(launchSports.map(x=>[x,sports?.[x]?.enabled===true])));
    if(ratingResult.error)setError('No se pudo cargar el rating de tenis.');
    setRating(ratingResult.data?{rating:Number(ratingResult.data.rating),status:String(ratingResult.data.status),matches_played:Number(ratingResult.data.matches_played)}:null);
@@ -219,7 +223,13 @@ function PlayerHome102({user,onNavigate,onAgenda,onTest}:{user:User;onTest:(game
    setHomePhoto(typeof profileResult.data?.photo_url==='string'?profileResult.data.photo_url:'');
    setPending(incomingResult.error?null:incomingResult.count??0);
    if(historyResult.error)setError('Algunos datos del historial no están disponibles.');
-   const recentRows=Array.isArray(historyResult.data)?historyResult.data.slice(0,3) as Record<string,unknown>[]:[];
+   const rows:Record<string,unknown>[]=Array.isArray(historyResult.data)?historyResult.data.slice():[]
+   const stamp=(r:Record<string,unknown>)=>Date.parse(String(r.played_at))
+   rows.sort((a,b)=>stamp(b)-stamp(a))
+   const monday=new Date();monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-(monday.getDay()+6)%7)
+   if(!historyResult.error)setWeekly(rows.filter(x=>stamp(x)>=monday.getTime()&&stamp(x)<=Date.now()).length)
+   setForm(rows.slice(0,10).reverse().map(x=>({before:Number(x.rating_before??NaN),after:Number(x.rating_after??NaN),won:x.won===true})))
+   const recentRows=rows.slice(0,4)
    // La consulta histórica ya trae el marcador real en `sets`. Consultamos el retador
    // para mostrar los juegos desde la perspectiva del usuario conectado.
    const ids=recentRows.map(x=>String(x.challenge_id??'')).filter(Boolean);
@@ -229,7 +239,7 @@ function PlayerHome102({user,onNavigate,onAgenda,onTest}:{user:User;onTest:(game
    setRecent(recentRows.map(x=>{const firstText=(...values:unknown[])=>values.find(v=>typeof v==='string'&&v.trim().length>0) as string|undefined;
     const challenger=challengerById.get(String(x.challenge_id??''));
     const score=challenger?formatTennisSets116(x.sets,challenger,user.id):'';
-    return {opponent_name:String(x.opponent_name??''),won:x.won===true,rating_delta:Number(x.rating_delta??0),played_at:String(x.played_at??''),score:score||(!challenger&&Array.isArray(x.sets)?'Marcador disponible en resultados':firstText(x.score,x.match_score,x.final_score,x.result_score,x.sets_score)??''),venue:firstText(x.venue_name,x.club_name,x.facility_name,x.location_name,x.venue,x.club)??''};
+    return {opponent_name:String(x.opponent_name??''),won:x.won===true,rating_delta:Number(x.rating_delta??NaN),played_at:String(x.played_at??''),score:score||(!challenger&&Array.isArray(x.sets)?'Marcador disponible en resultados':firstText(x.score,x.match_score,x.final_score,x.result_score,x.sets_score)??''),venue:firstText(x.venue_name,x.club_name,x.facility_name,x.location_name,x.venue,x.club)??''};
    }));
    setLoading(false);
   }
@@ -237,54 +247,58 @@ function PlayerHome102({user,onNavigate,onAgenda,onTest}:{user:User;onTest:(game
  },[user.id]);
  const selectedEnabled=enabled[sport]===true;
  const activeRating=sport==='Tenis'?rating:otherRatings[sport]??null;
- const card:React.CSSProperties={background:'#fff',border:'1px solid #e2e8f0',borderRadius:18,padding:22,boxShadow:'0 4px 18px #0f172a08'};
- const action:React.CSSProperties={padding:'12px 16px',background:'#c8102e',border:0,borderRadius:10,color:'#fff',fontWeight:700,cursor:'pointer'};
- return <section className="content interior rk233-home" style={{maxWidth:1160,margin:'24px auto 60px'}}>
-  <span className="eyebrow red">RACKETON · ESPACIO JUGADOR</span>
-  <div className="rk233-profile" style={{display:'flex',alignItems:'center',gap:15,margin:'10px 0'}}> {homePhoto?<img src={homePhoto} alt="Mi foto" style={{width:64,height:64,borderRadius:'50%',objectFit:'cover'}}/>:<div style={{width:64,height:64,borderRadius:'50%',background:'#e2e8f0',display:'grid',placeItems:'center'}}><UserRound size={34}/></div>}<div style={{minWidth:0}}><div style={{fontSize:11,fontWeight:850,letterSpacing:1.5,color:'#fff'}}>MI PERFIL DEPORTIVO</div><h1 style={{fontSize:'clamp(25px,3.2vw,36px)',margin:'3px 0 4px',overflowWrap:'anywhere'}}>{name||'Jugador RACKETON'}</h1><div style={{color:'#fff',fontSize:13}}>{city||'Mi perfil deportivo'}</div></div></div>
-  <p className="rk234-edit" style={{color:'#64748b',margin:'0 0 24px'}}>  <button type="button" onClick={()=>onNavigate('Perfil')} className="rkt-inline-action"><UserPen size={15}/> Editar mis datos</button></p>
-  <div className="rk233-sports" style={{display:'flex',gap:9,flexWrap:'wrap',marginBottom:22}}> {launchSports.map(x=><button key={x} type="button" onClick={()=>setSport(x)} aria-pressed={sport===x} style={{padding:'11px 20px',borderRadius:99,border:sport===x?'2px solid #c8102e':'1px solid #d7dce4',background:sport===x?'#c8102e':'#fff',color:sport===x?'#fff':'#172033',fontWeight:700,cursor:'pointer'}}>{x}</button>)}</div>
-  {error&&<p role="status" style={{background:'#fff1f2',color:'#9f1239',padding:12,borderRadius:9}}>{error}</p>}
-  {loading?<p>Cargando tus datos deportivos…</p>:<>
-   <div className="rk233-metrics" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:15}}>
-    <div className="rk233-rating" style={card}><div style={{color:'#64748b',fontSize:13,fontWeight:700}}>RACKETON RATING · {sport.toUpperCase()}</div><div style={{fontSize:38,fontWeight:850,margin:'10px 0 4px',color:'#c8102e'}}>{activeRating?activeRating.rating.toFixed(2):'—'}</div><div style={{color:'#64748b',fontSize:13}}>{activeRating?({provisional:'Provisional',calibrating:'En calibración',consolidated:'Consolidado'}[activeRating.status]??activeRating.status):'Sin rating disponible'}</div><ChartNoAxesColumnIncreasing className="rk234-rating-icon" size={38}/></div>
-    <div style={card}><div style={{color:'#64748b',fontSize:13,fontWeight:700}}>PARTIDOS DE RANKING · {sport.toUpperCase()}</div><div style={{fontSize:38,fontWeight:850,margin:'10px 0 4px'}}>{activeRating?activeRating.matches_played:'—'}</div><div style={{color:'#64748b',fontSize:13}}>{sport==='Tenis'?'Partidos computados en el rating':'Partidos competitivos: integración pendiente'}</div></div>
-    <div style={card}><div style={{color:'#64748b',fontSize:13,fontWeight:700}}>DESAFÍOS RECIBIDOS · TENIS</div><div style={{fontSize:38,fontWeight:850,margin:'10px 0 4px'}}>{pending??'—'}</div><button type="button" onClick={()=>onNavigate('Desafíos')} className="rkt-inline-action"><Swords size={15}/> Gestionar desafíos</button></div>
-   </div>
-   <div className="rk233-shortcuts">{([{label:'Desafiar',icon:Swords,run:()=>onNavigate('Desafíos')},{label:'Competiciones',icon:Trophy,run:()=>onNavigate('Torneos')},{label:'Mi agenda',icon:CalendarDays,run:onAgenda},{label:'Reservas',icon:MapPin,run:()=>onNavigate('Reservas')}]).map(x=>{const I=x.icon;return <button key={x.label} type="button" onClick={x.run}><I size={25}/><strong>{x.label}</strong></button>})}</div>
-   <div className="rk234-detail-grid" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,300px),1fr))',gap:16,marginTop:20}}>
-    <div style={card}><h2 style={{margin:'0 0 10px',fontSize:22}}>Tu deporte: {sport}</h2><p style={{color:'#64748b',lineHeight:1.6}}>{!selectedEnabled?'Todavía no has activado este deporte en tu perfil.':sport==='Tenis'?(rating?'Tu rating de tenis está conectado con tus resultados confirmados.':'Completa la evaluación inicial para obtener tu rating provisional de tenis.'):(activeRating?'Tu rating inicial de '+sport+' ya está disponible. Puedes buscar rivales de un nivel similar.':'Completa el cuestionario específico de '+sport+' para obtener tu rating provisional.')}</p><button type="button" onClick={()=>onTest(sport)} style={action}>{!selectedEnabled?'Activar '+sport+' y hacer el test':activeRating?'Ver mi perfil deportivo':'Ir a mi test de '+sport}</button></div>
-    <div style={{...card,padding:24}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:17,gap:10}}><h2 style={{margin:0,fontSize:21,letterSpacing:'-.5px'}}>Accesos rápidos</h2><span style={{fontSize:11,fontWeight:800,letterSpacing:1,color:'#9ca3af'}}>EXPLORAR</span></div><div className="rkt-quick-grid">{([{label:'Buscar rivales',hint:'Encuentra jugadores',dest:'Jugadores',icon:Search},{label:'Clasificaciones',hint:'Consulta tu posición',dest:'Rankings',icon:ListChecks},{label:'Desafíos',hint:'Organiza un partido',dest:'Desafíos',icon:Swords},{label:'Mis ligas',hint:'Sigue tus ligas',dest:'Mis ligas',icon:Layers3},{label:'Competiciones',hint:'Descubre torneos',dest:'Torneos',icon:Trophy},{label:'Mis datos',hint:'Gestiona tu cuenta',dest:'Perfil',icon:UserPen}] as {label:string;hint:string;dest:Tab;icon:LucideIcon}[]).map(x=>{const QuickIcon=x.icon;return <button className="rkt-quick-action" key={x.dest} type="button" onClick={()=>onNavigate(x.dest)}><span className="rkt-quick-icon"><QuickIcon size={19} strokeWidth={2.1}/></span><span className="rkt-quick-copy"><strong>{x.label}</strong><small>{x.hint}</small></span></button>})}</div></div>
-   </div>
-   <div style={{...card,marginTop:20,padding:'25px 26px'}}>
-    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap',marginBottom:20}}>
-     <div><div style={{display:'flex',alignItems:'center',gap:10,marginBottom:5}}><span style={{display:'grid',placeItems:'center',width:38,height:38,borderRadius:12,background:'#fff1f2',color:'#be123c'}}><History size={21}/></span><h2 style={{margin:0,fontSize:23,letterSpacing:'-.5px'}}>Últimos partidos disputados</h2></div><p style={{margin:'0 0 0 48px',color:'#64748b',fontSize:13}}>Tus resultados confirmados más recientes · Tenis</p></div>
-     <span style={{border:'1px solid #e2e8f0',borderRadius:99,padding:'7px 12px',fontSize:12,fontWeight:750,color:'#475569',background:'#f8fafc'}}>{recent.length} {recent.length===1?'partido reciente':'partidos recientes'}</span>
-    </div>
-    {recent.length?<div style={{display:'grid',gap:12}}>{recent.map((x,i)=><div key={i} style={{padding:'18px 20px',border:'1px solid #e7eaf0',borderLeft:x.won?'4px solid #16a34a':'4px solid #dc2626',borderRadius:14,background:'linear-gradient(105deg,#f8fafc 0%,#fff 80%)'}}>
-     <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:14,flexWrap:'wrap'}}>
-      <div style={{display:'flex',alignItems:'center',gap:12,minWidth:0}}><span style={{width:42,height:42,flexShrink:0,display:'grid',placeItems:'center',borderRadius:12,background:x.won?'#dcfce7':'#fee2e2',color:x.won?'#15803d':'#b91c1c'}}><Trophy size={20}/></span><div><div style={{fontSize:11,color:'#64748b',fontWeight:750,marginBottom:4}}>RIVAL</div><strong style={{fontSize:17,color:'#0f172a'}}>{x.opponent_name||'Rival no disponible'}</strong></div></div>
-      <span style={{fontSize:12,fontWeight:850,borderRadius:8,padding:'8px 12px',background:x.won?'#dcfce7':'#fee2e2',color:x.won?'#166534':'#991b1b'}}>{x.won?'VICTORIA':'DERROTA'}</span>
-     </div>
-     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:14,marginTop:17,paddingTop:15,borderTop:'1px solid #e7eaf0'}}>
-      <div><div style={{fontSize:11,color:'#64748b',fontWeight:750,marginBottom:6}}>FECHA</div><div style={{display:'flex',alignItems:'center',gap:6,fontSize:13,fontWeight:650,color:'#334155'}}><CalendarDays size={15}/>{x.played_at?new Date(x.played_at).toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'}):'No registrada'}</div></div>
-      <div><div style={{fontSize:11,color:'#64748b',fontWeight:750,marginBottom:6}}>RESULTADO · MARCADOR</div><div style={{fontSize:15,fontWeight:800,color:'#0f172a'}}>{x.score||'Marcador no registrado'}</div></div>
-      <div><div style={{fontSize:11,color:'#64748b',fontWeight:750,marginBottom:6}}>CLUB / INSTALACIÓN</div><div style={{fontSize:13,fontWeight:650,color:'#334155'}}>{x.venue||'No registrado'}</div></div>
-      <div><div style={{fontSize:11,color:'#64748b',fontWeight:750,marginBottom:6}}>CAMBIO DE RATING</div><div style={{fontSize:20,fontWeight:850,color:x.rating_delta>0?'#15803d':x.rating_delta<0?'#dc2626':'#475569',fontVariantNumeric:'tabular-nums'}}>{x.rating_delta>0?'+':''}{x.rating_delta.toFixed(2)}</div></div>
-     </div>
-    </div>)}</div>:<div style={{textAlign:'center',padding:'32px 20px',border:'1px dashed #cbd5e1',borderRadius:14,background:'#f8fafc'}}><Trophy size={28} color="#94a3b8"/><p style={{margin:'10px 0 3px',fontWeight:750,color:'#334155'}}>Todavía no hay partidos confirmados</p><p style={{margin:0,fontSize:13,color:'#64748b'}}>Tus próximos resultados aparecerán aquí automáticamente.</p></div>}
-    <div style={{display:'flex',justifyContent:'flex-end',marginTop:17}}><button type="button" onClick={()=>onNavigate('Rankings')} className="rkt-inline-action" style={{display:'inline-flex',alignItems:'center',gap:7,fontWeight:750}}><ChartNoAxesColumnIncreasing size={17}/> Consultar clasificaciones</button></div>
-   </div>
-   <p style={{fontSize:12,color:'#64748b',marginTop:15}}>Tenis: rating competitivo existente. Pádel (escala 0–7) y pickleball (2–8): rating inicial RACKETON, no oficial de Playtomic ni DUPR. Los resultados competitivos de estos dos deportes se incorporarán después.</p>
-  </>}
- </section>;
+ const count=form.length, wins=form.filter(x=>x.won).length
+ const percent=count?Math.round(100*wins/count):0
+ const points=form.length?[form[0].before,...form.map(x=>x.after)].filter(Number.isFinite):[]
+ const low=Math.min(...points), span=Math.max(...points)-low
+ const curve=points.map((v,i)=>[4+292*i/Math.max(1,points.length-1),span?60-52*(v-low)/span:34].join(',')).join(' ')
+ const fmt=(n:number)=>n.toLocaleString('es-ES',{maximumFractionDigits:2,minimumFractionDigits:1})
+ const date=(v:string)=>new Date(v).toLocaleDateString('es-ES',{day:'numeric',month:'short'})
+ const tennis=sport==='Tenis'
+ const actions:[string,LucideIcon,()=>void][]=[
+  ['Buscar jugadores',Search,()=>onNavigate('Jugadores')],['Crear partido',Swords,()=>onNavigate('Desafíos')],
+  ['Reservar pista',MapPin,()=>onNavigate('Reservas')],['Competiciones',Trophy,()=>onNavigate('Torneos')]]
+ if(loading)return <p role="status">Cargando tu panel…</p>
+ return <section className="r31">
+ {error&&<p role="status">{error}</p>}
+ <div className="r31-top">
+ <article className="r31-pass">
+ <svg className="r31-court" viewBox="0 0 200 400" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="2" y="2" width="196" height="396"/><path d="M25 2V398M175 2V398M2 200H198M25 95H175M25 305H175M100 95V305"/></svg>
+ <div className="r31-line"><small>RACKET<span>ON</span>　/　JUGADOR</small><button onClick={()=>onNavigate('Perfil')} aria-label="Editar mis datos"><UserPen size={17}/> Editar</button></div>
+ <div className="r31-id">{homePhoto?<img src={homePhoto} alt="Mi foto"/>:<b>{name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase()||<UserRound/>}</b>}<div><h2>{name||'Jugador RACKETON'}</h2><p>{city||'Mi ficha deportiva'}</p></div></div>
+ <div className="r31-line"><small>RANKING RACKETON</small><button onClick={()=>onTest('')}>Perfil deportivo <ArrowRight size={14}/></button></div>
+ <div className="r31-sports">{launchSports.map(x=>{
+ const level=x==='Tenis'?rating:otherRatings[x]
+ return <button key={x} aria-pressed={x===sport} onClick={()=>setSport(x)}>{x}<strong>{level?.rating?fmt(level.rating):'—'}</strong><em>{level?.rating?(level.status==='provisional'?'Provisional':'Nivel'):enabled[x]?'Ver test':'Activar'}</em></button>
+ })}</div>
+ <div className="r31-foot"><button onClick={onWallet}><Wallet size={16}/> Monedero</button><span>Racketitos</span><em>Próximamente</em></div>
+ </article>
+ <PlayerAgenda121 userId={user.id} compact={onAgenda}/>
+ </div>
+ <div className="r31-actions">{actions.map(([label,Icon,act])=><button key={label} onClick={act}><Icon size={20}/><span>{label}{label==='Reservar pista'&&<em>Próximamente</em>}</span></button>)}</div>
+ <div className="r31-grid">
+ <article><div className="r31-line"><h3>Mi actividad</h3><small>{sport}</small></div>
+ <div className="r31-stats"><div><strong>{activeRating&&Number.isFinite(activeRating.matches_played)?activeRating.matches_played:'—'}</strong>Partidos de ranking</div>
+ {tennis&&count>0&&<><div><strong>{wins} / {count-wins}</strong>Victorias / derrotas</div><div><strong>{percent} %</strong>Victorias</div></>}</div>
+ {tennis&&points.length>1?<><svg className="r31-plot" viewBox="0 0 300 68" role="img" aria-label={'Evolución del nivel desde '+fmt(points[0])+' hasta '+fmt(points[points.length-1])}><path d="M0 9H300M0 34H300M0 60H300" stroke="#e6e9ef" strokeDasharray="3 4"/><polyline points={curve} stroke="#c81036" strokeWidth="2.8" fill="none" strokeLinejoin="round"/><circle cx={296} cy={curve.split(' ').pop()?.split(',')[1]} r="4" fill="#c81036"/></svg><p>Balance y evolución · últimos {count} partidos del historial</p></>:<p>{tennis?'La evolución aparecerá cuando haya resultados confirmados.':'El historial detallado de este deporte aún no está disponible.'}</p>}
+ <button className="r31-link" onClick={()=>onTest(sport)}>{!selectedEnabled?'Activar '+sport+' y hacer el test':activeRating?'Ver mi perfil deportivo':'Consultar mi test de '+sport} <ArrowRight size={16}/></button>
+ </article>
+ <article><div className="r31-line"><h3>Retos de la semana</h3><Trophy size={21}/></div>
+ <p>Tenis · Del lunes al domingo</p>
+ {[1,3].map(goal=><div className="r31-goal" key={goal}><div className="r31-line"><b>{goal===1?'Jugar un partido':'Jugar tres partidos'}</b><b>{weekly===null?'—':Math.min(goal,weekly)+' / '+goal}</b></div>{weekly!==null&&<progress value={Math.min(goal,weekly)} max={goal}/>}</div>)}
+ <p>Partidos de tu historial de tenis. Premios en Racketitos próximamente.</p>
+ <button className="r31-link" onClick={()=>onNavigate('Desafíos')}>Desafíos recibidos · {pending??'—'} <ArrowRight size={16}/></button>
+ </article>
+ </div>
+ <article><div className="r31-line"><h3>Últimos resultados · Tenis</h3><button className="r31-link" onClick={onHistory}>Historial <ArrowRight size={15}/></button></div>
+ {recent.length?recent.map((r,i)=><div className="r31-result" key={i}><b data-win={r.won}>{r.won?'V':'D'}</b><div><strong>{r.opponent_name||'Rival'}</strong><p>{Number.isFinite(Date.parse(r.played_at))?date(r.played_at):''} {r.venue}</p></div><b>{r.score}</b><strong>{Number.isFinite(r.rating_delta)?(r.rating_delta>0?'+':'')+fmt(r.rating_delta):'—'}</strong></div>):<p>{weekly===null?'Historial no disponible.':'Aquí verás el marcador y el cambio de nivel de cada partido confirmado.'}</p>}
+ </article></section>
 }
-
 
 type PlayerArea = 'Inicio'|'Competir'|'Clasificaciones'|'Reservas';
 const playerArchitecture: {name:PlayerArea;children:string[]}[] = [
  {name:'Inicio',children:['Mi panel','Mis datos','Mi agenda','Avisos','Mensajes']},
- {name:'Competir',children:['Mis competiciones','Explorar competiciones','Desafíos']},
+ {name:'Competir',children:['Mis competiciones','Explorar competiciones','Buscar jugadores','Desafíos']},
  {name:'Clasificaciones',children:['Clasificaciones RACKETON','Mis ligas','Mi rating','Historial']},
  {name:'Reservas',children:['Buscar pistas','Mis reservas','Mis clubes']}
 ];
@@ -453,14 +467,14 @@ function TrainingPlanner122({userId}:{userId:string}){
 type AgendaEvent121={id:string;date:string;title:string;category:'Desafíos'|'Competiciones'|'Reservas'|'Entrenamientos';subtitle:string;status:string;venue:string};
 function trainingDate126(date:Date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
 function trainingMonday126(date:Date){const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());d.setDate(d.getDate()-(d.getDay()+6)%7);return d}
-function PlayerAgenda121({userId}:{userId:string}){
+function PlayerAgenda121({userId,compact}:{userId:string;compact?:()=>void}){
  const [month,setMonth]=useState(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)});
  const [selected,setSelected]=useState(()=>new Date().getDate());
  const [filter,setFilter]=useState('Todos');
  const [view,setView]=useState<'calendario'|'lista'>('calendario');
  const [events,setEvents]=useState<AgendaEvent121[]>([]);
  const [chatEvents,setChatEvents]=useState<AgendaEvent121[]>([]);
- useEffect(()=>{let live=true;const load=async()=>{if(!supabase)return;try{const r=await supabase.rpc('racketon_chat_agenda_187').abortSignal(AbortSignal.timeout(10000));if(live&&!r.error)setChatEvents((r.data||[]).map((a:{id:number;starts_at:string;venue:string;name:string})=>{const d=new Date(a.starts_at);return {id:'chat-'+a.id,date:trainingDate126(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),title:'Encuentro acordado',category:'Desafíos',subtitle:a.name,status:'Aceptado · sin reserva',venue:a.venue}}))}catch{}};void load();const t=setInterval(load,15000);return()=>{live=false;clearInterval(t)}},[userId]);
+ useEffect(()=>{let live=true;const load=async()=>{if(!supabase)return;try{const r=await supabase.rpc('racketon_chat_agenda_187').abortSignal(AbortSignal.timeout(10000));if(live&&r.error)markPartial(true);if(live&&!r.error)setChatEvents((r.data||[]).map((a:{id:number;starts_at:string;venue:string;name:string})=>{const d=new Date(a.starts_at);return {id:'chat-'+a.id,date:trainingDate126(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),title:'Encuentro acordado',category:'Desafíos',subtitle:a.name,status:'Aceptado · sin reserva',venue:a.venue}}))}catch{}};void load();const t=setInterval(load,15000);return()=>{live=false;clearInterval(t)}},[userId]);
  const [loading,setLoading]=useState(true);
  const [warning,setWarning]=useState('');
  const [training,setTraining]=useState<TrainingConfig122|null>(null);
@@ -476,7 +490,7 @@ function PlayerAgenda121({userId}:{userId:string}){
   supabase.from('player_training_settings').select('sport,level,days,duration,goal,weekdays,equipment,start_date').eq('user_id',userId).maybeSingle(),
   supabase.from('player_training_sessions').select('session_date').eq('user_id',userId).limit(1000),
   supabase.from('player_training_reschedules').select('original_date,new_date').eq('user_id',userId).limit(1000)
- ]).then(([a,b,c])=>{if(!alive)return;if(!a.error&&a.data)setTraining(a.data as TrainingConfig122);else setTraining(null);if(!b.error&&b.data){const map:Record<string,boolean>={};for(const row of b.data)map[String(row.session_date)]=true;setTrainingCompleted(map)}if(!c.error&&c.data){const next:Record<string,string>={};for(const row of c.data)next[String(row.original_date)]=String(row.new_date);setMoved(next)}});return()=>{alive=false}},[userId,trainingRevision]);
+ ]).then(([a,b,c])=>{if(!alive)return;if(a.error||b.error||c.error)markPartial(true);if(!a.error&&a.data)setTraining(a.data as TrainingConfig122);else setTraining(null);if(!b.error&&b.data){const map:Record<string,boolean>={};for(const row of b.data)map[String(row.session_date)]=true;setTrainingCompleted(map)}if(!c.error&&c.data){const next:Record<string,string>={};for(const row of c.data)next[String(row.original_date)]=String(row.new_date);setMoved(next)}});return()=>{alive=false}},[userId,trainingRevision]);
  const trainingEvents:AgendaEvent121[]=(()=>{
   if(!training?.start_date||!Array.isArray(training.weekdays))return [];
   const start=new Date(training.start_date+'T12:00:00');if(Number.isNaN(start.getTime()))return [];
@@ -492,7 +506,34 @@ function PlayerAgenda121({userId}:{userId:string}){
   }
   return result;
  })();
- const calendarEvents=[...events,...chatEvents,...trainingEvents];
+ const [tournaments,setTournaments]=useState<AgendaEvent121[]>([])
+ const [partial,markPartial]=useState(false)
+ useEffect(()=>{
+  let active=true
+  const db=supabase
+  async function fetchEvents(){
+   if(!db)return
+   const entries=await db.from('racketon_event_entries').select('event_id').or('player_id.eq.'+userId+',partner_id.eq.'+userId).eq('status','confirmed')
+   if(entries.error)throw entries.error
+   if(!entries.data.length)return
+   const tests=await db.from('racketon_competition_events').select('id,competition_id,category,discipline,starts_on,status,is_active').in('id',entries.data.map(x=>x.event_id))
+   if(tests.error)throw tests.error
+   if(!tests.data.length)return
+   const cups=await db.from('racketon_competitions').select('id,title,sport,venue_name,city,starts_on,status').in('id',tests.data.map(x=>x.competition_id))
+   if(cups.error)throw cups.error
+   const items:AgendaEvent121[]=[]
+   for(const event of tests.data){
+    const cup=cups.data.find(c=>c.id===event.competition_id)
+    if(!cup||event.is_active===false||/cancel/i.test(event.status+' '+cup.status))continue
+    const date=event.starts_on||cup.starts_on
+    if(date)items.push({id:'cup-'+event.id,date:date.slice(0,10),title:cup.title,category:'Competiciones',subtitle:[cup.sport,event.category,event.discipline].filter(Boolean).join(' · '),status:'Inscripción confirmada',venue:cup.venue_name||cup.city||'Sede pendiente'})
+   }
+   if(active)setTournaments(items)
+  }
+  void fetchEvents().catch(()=>{if(active)markPartial(true)})
+  return()=>{active=false}
+ },[userId])
+ const calendarEvents=[...events,...chatEvents,...trainingEvents,...tournaments];
  const trainingStats={planned:trainingEvents.filter(e=>e.date.slice(0,7)===trainingDate126(month).slice(0,7)).length,done:trainingEvents.filter(e=>e.date.slice(0,7)===trainingDate126(month).slice(0,7)&&e.status==='Realizado').length};
  const saveMove=async()=>{if(!supabase||!moving||!targetDate)return;const original=moving.replace('training-','');if(targetDate===original){setMoving(null);return;}if(!training?.start_date||targetDate<training.start_date){setMoveError('Selecciona una fecha dentro de la temporada.');return;}const end=new Date(training.start_date+'T12:00:00');end.setDate(end.getDate()+364);if(targetDate>trainingDate126(end)){setMoveError('La fecha debe estar dentro de las 52 semanas.');return;}if(trainingEvents.some(e=>e.id!==moving&&e.date===targetDate)){setMoveError('Ya tienes otro entrenamiento ese día.');return;}if(events.some(e=>e.date.slice(0,10)===targetDate)){setMoveError('Hay un desafío programado ese día. Selecciona otro.');return;}setMoveBusy(true);const r=await supabase.from('player_training_reschedules').upsert({user_id:userId,original_date:original,new_date:targetDate,updated_at:new Date().toISOString()},{onConflict:'user_id,original_date'});setMoveBusy(false);if(r.error){setMoveError('No se pudo reprogramar: '+r.error.message);return;}setMoved(v=>({...v,[original]:targetDate}));setMoving(null);setMoveError('')};
 
@@ -502,10 +543,10 @@ function PlayerAgenda121({userId}:{userId:string}){
   if(res.error){setWarning('No se pudieron consultar los desafíos. Comprueba los permisos de lectura de Supabase.');setEvents([])}else{
    setWarning('');const rows=(res.data||[]) as Record<string,unknown>[];
    const mapped=rows.flatMap((r):AgendaEvent121[]=>{
-    const raw=r.scheduled_at??r.match_date??r.played_at??r.scheduled_date??r.date;
+    const raw=r.scheduled_at??r.match_date??r.played_at??r.scheduled_date??r.proposed_at??r.date;
     if(typeof raw!=='string'||!/^\d{4}-\d{2}-\d{2}/.test(raw))return [];
     const status=String(r.status??'Sin confirmar');
-    const venue=String(r.venue_name??r.club_name??r.location_name??r.venue??'Instalación no indicada');
+    const venue=String(r.venue_name??r.club_name??r.location_name??r.venue??r.location??'Instalación no indicada');
     const other=String(r.challenger_id===userId?(r.challenged_name??r.opponent_name??'Rival por confirmar'):(r.challenger_name??r.opponent_name??'Rival por confirmar'));
     return [{id:String(r.id??raw),date:raw,title:'Desafío de tenis',category:'Desafíos',subtitle:other,status,venue}];
    });setEvents(mapped.sort((a,b)=>a.date.localeCompare(b.date)));
@@ -518,6 +559,15 @@ function PlayerAgenda121({userId}:{userId:string}){
  const monthEvents=calendarEvents.filter(e=>e.date.slice(0,7)===dateKey(1).slice(0,7)&&matches(e));
  const shift=(delta:number)=>{setMonth(new Date(y,m+delta,1));setSelected(1)};
  const displayTime=(date:string)=>date.includes('T')?date.slice(11,16):'Hora pendiente';
+ if(compact){
+  const time=(e:AgendaEvent121)=>new Date(e.date.length===10?e.date+'T23:59:59':e.date).getTime()
+  const next=calendarEvents.filter(e=>time(e)>=Date.now()&&!/cancel|declin|rechaz|realizado|pending|completed|expired/i.test(e.status)).sort((a,b)=>time(a)-time(b))[0]
+  const when=next?new Date(time(next)):null
+  return <article className="r31-next"><div className="r31-line"><small>PRÓXIMA ACTIVIDAD</small><CalendarDays size={21}/></div>
+  {when&&next?<><div className="r31-day">{when.getDate()} <b>{when.toLocaleDateString('es-ES',{month:'short',weekday:'short'})}</b></div>
+  <h3>{next.title}</h3><p>{next.subtitle}</p><p>{next.date.length>10?when.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):next.category==='Competiciones'?'Inicio de competición':'Hora pendiente'} · {next.venue}</p></>:<><h3>{loading?'Consultando agenda…':warning||partial?'Agenda incompleta':'Tu agenda está libre'}</h3><p>Consulta tus entrenamientos y encuentros acordados.</p></>}
+  <button onClick={compact}>Abrir mi agenda <ArrowRight size={16}/></button></article>
+ }
  return <div className="rkt-agenda">
   <div className="rkt-agenda-intro"><div><span className="rkt-agenda-kicker">TU ACTIVIDAD</span><h2>Calendario personal</h2><p>Tus entrenamientos de la temporada y tus partidos, juntos en un calendario.</p></div><CalendarDays size={29}/></div>
   <div className="rkt-agenda-toolbar"><div className="rkt-agenda-month"><button type="button" onClick={()=>shift(-1)} aria-label="Mes anterior">‹</button><strong>{month.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</strong><button type="button" onClick={()=>shift(1)} aria-label="Mes siguiente">›</button></div><div className="rkt-agenda-view"><button type="button" className={view==='calendario'?'active':''} onClick={()=>setView('calendario')}>Calendario</button><button type="button" className={view==='lista'?'active':''} onClick={()=>setView('lista')}>Lista</button></div></div>
@@ -1148,9 +1198,10 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   <div className={'rkt-screen-body'+(sub==='Mi panel'?'':' rk236-interior')}>
   {sub!=='Mi panel'&&sub!=='Mis ligas'&&(()=>{const I=area==='Competir'?Trophy:area==='Clasificaciones'?ChartNoAxesColumnIncreasing:area==='Reservas'?MapPin:sub==='Mi agenda'?CalendarDays:sub==='Avisos'?Bell:sub==='Mensajes'?Users:UserRound;const descriptions:Record<string,string>={'Mis datos':'Gestiona tu cuenta y tus preferencias.','Mi agenda':'Organiza tu actividad deportiva.','Avisos':'Consulta las novedades y acciones pendientes.','Mensajes':'Conecta con otros jugadores.','Mis competiciones':'Consulta tu actividad competitiva.','Explorar competiciones':'Encuentra nuevas oportunidades para competir.','Desafíos':'Encuentra rivales y organiza tus partidos.','Clasificaciones RACKETON':'Consulta la clasificación por deporte.','Mi rating':'Conoce tu nivel competitivo.','Historial':'Consulta tu evolución deportiva.','Mis ligas':'Consulta tus ligas y rankings.'};return <header className="rk236-hero"><div><small>RACKETON / {area.toUpperCase()}</small><h2>{sub}</h2><p>{descriptions[sub]|| (area==='Reservas'?'Espacio de pistas, reservas y clubes.':'Tu espacio deportivo.')}</p></div><I aria-hidden="true" size={28}/></header>})()}
   <div className={sub==='Mi panel'?undefined:'rk236-module'} style={sub==='Mi panel'?{display:'contents'}:undefined}>
-  {area==='Inicio'&&sub==='Mi panel'?<PlayerStart key={user.id} id={user.id}><PlayerHome102 onTest={openTest} user={user} onAgenda={()=>go('Inicio','Mi agenda')} onNavigate={(old:Tab)=>{if(old==='Desafíos'||old==='Jugadores')go('Competir','Desafíos');else if(old==='Rankings'||old==='Mis ligas')go('Clasificaciones',old==='Mis ligas'?'Mis ligas':'Clasificaciones RACKETON');else if(old==='Perfil'){setDataTab('Datos personales');go('Inicio','Mis datos')}else if(old==='Reservas')go('Reservas');else if(old==='Torneos')go('Competir','Explorar competiciones');}}/></PlayerStart>:
+  {area==='Inicio'&&sub==='Mi panel'?<PlayerStart key={user.id} id={user.id}><PlayerHome102 onWallet={()=>{setDataTab('Mi monedero');go('Inicio','Mis datos')}} onHistory={()=>go('Clasificaciones','Historial')} onTest={openTest} user={user} onAgenda={()=>go('Inicio','Mi agenda')} onNavigate={(old:Tab)=>{if(old==='Jugadores')go('Competir','Buscar jugadores');else if(old==='Desafíos')go('Competir','Desafíos');else if(old==='Rankings'||old==='Mis ligas')go('Clasificaciones',old==='Mis ligas'?'Mis ligas':'Clasificaciones RACKETON');else if(old==='Perfil'){setDataTab('Datos personales');go('Inicio','Mis datos')}else if(old==='Reservas')go('Reservas');else if(old==='Torneos')go('Competir','Explorar competiciones');}}/></PlayerStart>:
   area==='Competir'&&sub==='Mis competiciones'?<PlayerCompetitions136 userId={user.id}/>:
   area==='Competir'&&sub==='Explorar competiciones'?<CompetitionExplorer130 userId={user.id}/>:
+  area==='Competir'&&sub==='Buscar jugadores'?<div style={navCard}><PlayerSearch userId={user.id} onChallenge={p=>{onChallenge(p);go('Competir','Desafíos')}}/></div>:
   area==='Competir'&&sub==='Desafíos'?<><div style={navCard}><h2>Buscar rivales y organizar partidos libres</h2><p>Los desafíos son partidos individuales o de dobles fuera de las competiciones organizadas.</p><PlayerSearch userId={user.id} onChallenge={p=>{onChallenge(p);go('Competir','Desafíos')}}/></div><div style={navCard}><h2>Desafíos individuales</h2><TennisChallenges userId={user.id} opponent={opponent} onClose={onClearOpponent}/></div><div style={navCard}><h2>Resultados y confirmaciones</h2><TennisResults userId={user.id}/></div><div style={navCard}><h2>Desafíos de dobles</h2><RacketonDoubles107 userId={user.id}/></div></>:
   area==='Clasificaciones'&&sub==='Clasificaciones RACKETON'?<RacketonNationalRanking108 userId={user.id} onChallenge={(p:{id:string;name:string})=>{onChallenge(p);go('Competir','Desafíos')}}/>:
   area==='Clasificaciones'&&sub==='Mis ligas'?<PlayerLeagues userId={user.id}/>:
@@ -1308,7 +1359,7 @@ function PublicApp(){
 
 .rk240-access .rk240-form{padding:30px 34px!important;background:#fff!important;min-width:0}.rk240-access .rk240-form h2{font-size:clamp(25px,3vw,36px);letter-spacing:-1px;margin:10px 0}.rk240-access .rk240-roles{gap:12px!important;margin:14px 0!important}.rk240-access .rk240-roles .rk242-role{display:flex!important;flex-direction:column;align-items:flex-start;gap:7px;padding:15px!important;min-height:0!important;height:auto!important;border:1px solid #e1e4e9!important;border-radius:16px!important;background:#fff!important;text-align:left;box-shadow:0 3px 12px #1720330a;cursor:pointer;color:#171923!important;transition:background .15s,border-color .15s}.rk240-access .rk242-role:not(:disabled):hover{border-color:#c8102e!important;background:#fff5f7!important}.rk240-access .rk242-role-icon{display:grid;place-items:center;width:43px;height:43px;border-radius:12px;background:#c8102e;color:white}.rk240-access .rk242-role strong{font-size:19px;color:#171923}.rk240-access .rk242-role small{font-size:12px;line-height:1.4;color:#596273}.rk240-access .rk242-role-action{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#c8102e;margin-top:auto;padding-top:7px}.rk240-access .rk242-role:disabled{opacity:1!important;cursor:default;background:#f5f6f8!important;box-shadow:none}.rk240-access .rk242-role:disabled .rk242-role-icon{background:#e4e7ec;color:#697386}.rk240-access .rk242-role:disabled .rk242-role-action{color:#697386}.rk240-access .rk240-art{background:linear-gradient(145deg,#171923 30%,#810b24 100%)!important}.rk240-access .rk240-form>div:first-of-type>button{flex:1 1 110px;min-height:42px}.rk240-access .rk240-form>div:first-of-type>button[style*="2px solid"]{background:#c8102e!important;color:#fff!important}.rk240-access .rk240-form>p{font-size:13px;line-height:1.5}.rk240-access .rk240-roles button:focus-visible{outline:3px solid #c8102e;outline-offset:2px}@media(max-width:700px){.rk240-access .rk240-form{padding:20px 16px!important}.rk240-access .rk240-roles .rk242-role{padding:12px!important}.rk240-access .rk242-role strong{font-size:16px}.rk240-access .rk242-role-icon{width:36px;height:36px}}
 `}</style>
- {user&&mode!=='choose'&&<div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12,padding:'10px 16px',background:'#171717',color:'#fff',flexWrap:'wrap'}}>
+ {user&&mode!=='choose'&&<div className="r31-switch" style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12,padding:'10px 16px',background:'#171717',color:'#fff',flexWrap:'wrap'}}>
  <strong style={{fontSize:13}}>Espacio activo: {mode==='global'?'Gestor de RACKETON':mode==='club'?'Club':'Jugador'}</strong>
  <button type="button" onClick={()=>{setMode('choose');setTab('Inicio');setNotice('')}} style={{padding:'7px 14px',borderRadius:8,border:'1px solid #aaa',background:'transparent',color:'#fff',cursor:'pointer'}}>Cambiar de espacio</button>
  </div>}
