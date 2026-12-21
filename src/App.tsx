@@ -195,7 +195,7 @@ function formatTennisSets116(raw:unknown, challengerId:string|undefined, current
 }
 type PlayerHomeSport = 'Tenis' | 'Pádel' | 'Pickleball';
 const launchSports:PlayerHomeSport[]=['Tenis','Pádel','Pickleball'];
-function PlayerHome102({user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{onWallet:()=>void;onHistory:()=>void;user:User;onTest:(game:string)=>void;onNavigate:(tab:Tab)=>void;onAgenda:()=>void}){
+function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{quick:(city:string,level:number)=>void;onWallet:()=>void;onHistory:()=>void;user:User;onTest:(game:string)=>void;onNavigate:(tab:Tab)=>void;onAgenda:()=>void}){
  const [sport,setSport]=useState<PlayerHomeSport>('Tenis');
  const [rating,setRating]=useState<{rating:number;status:string;matches_played:number}|null>(null);
  const [otherRatings,setOtherRatings]=useState<Record<string,{rating:number;status:string;matches_played:number}>>({});
@@ -275,12 +275,14 @@ function PlayerHome102({user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{onW
  const date=(v:string)=>new Date(v).toLocaleDateString('es-ES',{day:'numeric',month:'short'})
  const tennis=sport==='Tenis'
  const actions:[string,LucideIcon,()=>void][]=[
-  ['Buscar jugadores',Search,()=>onNavigate('Jugadores')],['Crear partido',Swords,()=>onNavigate('Desafíos')],
+  ['Mis ligas',Trophy,()=>onNavigate('Mis ligas')],['Mis desafíos',Swords,()=>onNavigate('Desafíos')],
   ['Reservar pista',MapPin,()=>onNavigate('Reservas')],['Competiciones',Trophy,()=>onNavigate('Torneos')]]
  if(loading)return <p role="status">Cargando tu panel…</p>
  if(missing)return <div className="rkt-personal-card"><h2>Comprueba tu ficha</h2><p role="alert">No se han podido verificar todos tus datos. Si ya tenías nivel, comprueba la cuenta y no repitas el test.</p><button className="primary" onClick={()=>setAgain(v=>v+1)}>Reintentar</button> <button className="outline" onClick={()=>onNavigate('Perfil')}>Consultar mi cuenta</button></div>
  return <section className="r31">
  {error&&<p role="status">{error}</p>}
+ <button type="button" onClick={()=>quick(city,Number(rating?.rating)||0)} style={{width:'100%',display:'flex',gap:14,alignItems:'center',textAlign:'left',padding:'16px 20px',border:0,borderRadius:16,background:'linear-gradient(115deg,#ab0026,#e3193f)',color:'white',cursor:'pointer'}}>
+ <Search size={23}/><span style={{flex:1}}><strong style={{display:'block',fontSize:20}}>Quiero jugar al tenis</strong><span style={{fontSize:13}}>Buscar rivales{city?' en '+city:''}{rating?.rating?' de mi nivel':''}</span></span><ArrowRight size={22}/></button>
  <div className="r31-top">
  <article className="r31-pass">
  <svg className="r31-court" viewBox="0 0 200 400" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="2" y="2" width="196" height="396"/><path d="M25 2V398M175 2V398M2 200H198M25 95H175M25 305H175M100 95V305"/></svg>
@@ -1147,7 +1149,8 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  useEffect(()=>{const open=(e:Event)=>{const id=(e as CustomEvent).detail;if(typeof id==='string'){setChatPeer(id);setArea('Inicio');setSub('Mensajes')}};window.addEventListener('racketon-chat-open',open);return()=>window.removeEventListener('racketon-chat-open',open)},[]);
  useEffect(()=>{let live=true;const load=async()=>{if(!supabase)return;try{const r=await supabase.rpc('racketon_chat_unread_187').abortSignal(AbortSignal.timeout(10000));if(live&&!r.error)setUnread(Number(r.data)||0)}catch{}};void load();const t=setInterval(load,5000);return()=>{live=false;clearInterval(t)}},[user.id]);
 
- const go=(next:PlayerArea,child?:string)=>{setArea(next);setSub(child||playerArchitecture.find(x=>x.name===next)!.children[0]);window.scrollTo?.({top:0,behavior:'smooth'});};
+ const [seed,setSeed]=useState<{city:string;level:number}|undefined>()
+ const go=(next:PlayerArea,child?:string)=>{setSeed(undefined);setArea(next);setSub(child||playerArchitecture.find(x=>x.name===next)!.children[0]);window.scrollTo?.({top:0,behavior:'smooth'});};
 
  const planned:Record<string,string>={
  'Mi agenda':'Calendario unificado de partidos, competiciones, reservas y actividades. Vistas calendario/lista y filtros.',
@@ -1218,10 +1221,10 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   <div className={'rkt-screen-body'+(sub==='Mi panel'?'':' rk236-interior')}>
   {sub!=='Mi panel'&&sub!=='Mis ligas'&&(()=>{const I=area==='Competir'?Trophy:area==='Clasificaciones'?ChartNoAxesColumnIncreasing:area==='Reservas'?MapPin:sub==='Mi agenda'?CalendarDays:sub==='Avisos'?Bell:sub==='Mensajes'?Users:UserRound;const descriptions:Record<string,string>={'Mis datos':'Gestiona tu cuenta y tus preferencias.','Mi agenda':'Organiza tu actividad deportiva.','Avisos':'Consulta las novedades y acciones pendientes.','Mensajes':'Conecta con otros jugadores.','Mis competiciones':'Consulta tu actividad competitiva.','Explorar competiciones':'Encuentra nuevas oportunidades para competir.','Desafíos':'Encuentra rivales y organiza tus partidos.','Clasificaciones RACKETON':'Consulta la clasificación por deporte.','Mi rating':'Conoce tu nivel competitivo.','Historial':'Consulta tu evolución deportiva.','Mis ligas':'Consulta tus ligas y rankings.'};return <header className="rk236-hero"><div><small>RACKETON / {area.toUpperCase()}</small><h2>{sub}</h2><p>{descriptions[sub]|| (area==='Reservas'?'Espacio de pistas, reservas y clubes.':'Tu espacio deportivo.')}</p></div><I aria-hidden="true" size={28}/></header>})()}
   <div className={sub==='Mi panel'?undefined:'rk236-module'} style={sub==='Mi panel'?{display:'contents'}:undefined}>
-  {area==='Inicio'&&sub==='Mi panel'?<PlayerStart key={user.id} id={user.id}><PlayerHome102 onWallet={()=>{setDataTab('Mi monedero');go('Inicio','Mis datos')}} onHistory={()=>go('Clasificaciones','Historial')} onTest={openTest} user={user} onAgenda={()=>go('Inicio','Mi agenda')} onNavigate={(old:Tab)=>{if(old==='Jugadores')go('Competir','Buscar jugadores');else if(old==='Desafíos')go('Competir','Desafíos');else if(old==='Rankings'||old==='Mis ligas')go('Clasificaciones',old==='Mis ligas'?'Mis ligas':'Clasificaciones RACKETON');else if(old==='Perfil'){setDataTab('Datos personales');go('Inicio','Mis datos')}else if(old==='Reservas')go('Reservas');else if(old==='Torneos')go('Competir','Explorar competiciones');}}/></PlayerStart>:
+  {area==='Inicio'&&sub==='Mi panel'?<PlayerStart key={user.id} id={user.id}><PlayerHome102 quick={(city,level)=>{go("Competir","Buscar jugadores");setSeed({city,level})}} onWallet={()=>{setDataTab('Mi monedero');go('Inicio','Mis datos')}} onHistory={()=>go('Clasificaciones','Historial')} onTest={openTest} user={user} onAgenda={()=>go('Inicio','Mi agenda')} onNavigate={(old:Tab)=>{if(old==='Jugadores')go('Competir','Buscar jugadores');else if(old==='Desafíos')go('Competir','Desafíos');else if(old==='Rankings'||old==='Mis ligas')go('Clasificaciones',old==='Mis ligas'?'Mis ligas':'Clasificaciones RACKETON');else if(old==='Perfil'){setDataTab('Datos personales');go('Inicio','Mis datos')}else if(old==='Reservas')go('Reservas');else if(old==='Torneos')go('Competir','Explorar competiciones');}}/></PlayerStart>:
   area==='Competir'&&sub==='Mis competiciones'?<PlayerCompetitions136 userId={user.id}/>:
   area==='Competir'&&sub==='Explorar competiciones'?<CompetitionExplorer130 userId={user.id}/>:
-  area==='Competir'&&sub==='Buscar jugadores'?<div style={navCard}><PlayerSearch userId={user.id} onChallenge={p=>{onChallenge(p);go('Competir','Desafíos')}}/></div>:
+  area==='Competir'&&sub==='Buscar jugadores'?<div style={navCard}><PlayerSearch key={seed?"quick":"manual"} seed={seed} userId={user.id} onChallenge={p=>{onChallenge(p);go('Competir','Desafíos')}}/></div>:
   area==='Competir'&&sub==='Desafíos'?<><div style={navCard}><h2>Buscar rivales y organizar partidos libres</h2><p>Los desafíos son partidos individuales o de dobles fuera de las competiciones organizadas.</p><PlayerSearch userId={user.id} onChallenge={p=>{onChallenge(p);go('Competir','Desafíos')}}/></div><div style={navCard}><h2>Desafíos individuales</h2><TennisChallenges userId={user.id} opponent={opponent} onClose={onClearOpponent}/></div><div style={navCard}><h2>Resultados y confirmaciones</h2><TennisResults userId={user.id}/></div><div style={navCard}><h2>Desafíos de dobles</h2><RacketonDoubles107 userId={user.id}/></div></>:
   area==='Clasificaciones'&&sub==='Clasificaciones RACKETON'?<RacketonNationalRanking108 userId={user.id} onChallenge={(p:{id:string;name:string})=>{onChallenge(p);go('Competir','Desafíos')}}/>:
   area==='Clasificaciones'&&sub==='Mis ligas'?<PlayerLeagues userId={user.id}/>:
