@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react'
 import {supabase} from './supabase'
 import {estimate,simulate,sourceWeight,type Match} from './TennisLab'
-const fmt=(n:number)=>n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})
+const fmt=(n:number)=>(Math.round((n+Number.EPSILON*Math.max(1,Math.abs(n))*4)*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})
 const pct=(n:number)=>(100*n).toFixed(1).replace('.',',')+' %'
 const presets=['6-0 6-0','6-4 6-4','7-6 7-6','4-6 4-6','6-4 3-6 10-8']
 export function Calculator(){
