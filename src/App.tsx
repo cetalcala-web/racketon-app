@@ -286,10 +286,10 @@ function PlayerHome102({user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{onW
  <svg className="r31-court" viewBox="0 0 200 400" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="2" y="2" width="196" height="396"/><path d="M25 2V398M175 2V398M2 200H198M25 95H175M25 305H175M100 95V305"/></svg>
  <div className="r31-line"><small>RACKET<span>ON</span>　/　JUGADOR</small><button onClick={()=>onNavigate('Perfil')} aria-label="Editar mis datos"><UserPen size={17}/> Editar</button></div>
  <div className="r31-id">{homePhoto?<img src={homePhoto} alt="Mi foto"/>:<b>{name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase()||<UserRound/>}</b>}<div><h2>{name||'Jugador RACKETON'}</h2><p>{city||'Mi ficha deportiva'}</p></div></div>
- <div className="r31-line"><small>RANKING RACKETON</small><button onClick={()=>onTest('')}>Perfil deportivo <ArrowRight size={14}/></button></div>
+ <div className="r31-line"><small>RANKING RACKETON</small><button onClick={()=>onTest('')}>Mis tests y niveles <ArrowRight size={14}/></button></div>
  <div className="r31-sports">{launchSports.map(x=>{
  const level=x==='Tenis'?rating:otherRatings[x]
- return <button key={x} aria-pressed={x===sport} onClick={()=>{setSport(x);if(!level&&!enabled[x])onTest(x)}}>{x}<strong>{level?.rating?fmt(level.rating):'—'}</strong><em>{level?.rating?(level.status==='provisional'?'Provisional':'Nivel'):enabled[x]?'Ver test':'Activar'}</em></button>
+ return <button key={x} aria-pressed={x===sport} onClick={()=>{setSport(x);if(!level?.rating)onTest(x)}}>{x}<strong>{level?.rating?fmt(level.rating):'—'}</strong><em>{level?.rating?(level.status==='provisional'?'Provisional':'Nivel'):enabled[x]?'Abrir test →':'Activar →'}</em></button>
  })}</div>
  <div className="r31-foot"><button onClick={onWallet}><Wallet size={16}/> Monedero</button><span>Racketitos</span><em>Próximamente</em></div>
  </article>

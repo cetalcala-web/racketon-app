@@ -17,3 +17,7 @@
 .rkw-profile-link button{background:white;color:#93112b;border:0;border-radius:12px;padding:14px 18px;font-weight:800;cursor:pointer}
 @media(max-width:600px){.rkw-profile-link button{width:100%}}
 .rkw .rkw-card button.rkw-row[aria-pressed=true]{background:#fff1f4;border:2px solid #bc1534;color:#871229}.rkw .rkw-main:disabled{opacity:.55;cursor:not-allowed}
+.rkw-tests{display:grid;gap:10px;margin:14px 0}
+.rkw .rkw-tests button.rkw-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:0;padding:16px;border:1px solid #dae1ec;border-left:4px solid #cb1035;border-radius:14px;background:white;color:#131d32}
+.rkw .rkw-tests button.rkw-row span{color:#ac1030;font-weight:700;font-size:14px}
+.rkw .rkw-tests button.rkw-row:hover{background:#fff4f6}
