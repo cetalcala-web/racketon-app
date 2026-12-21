@@ -6,6 +6,7 @@ type Ranking = {id:string;name:string};
 const field:React.CSSProperties={width:'100%',boxSizing:'border-box',padding:11,border:'1px solid #ddd',borderRadius:9,background:'#fff',color:'#222'};
 const card:React.CSSProperties={padding:18,border:'1px solid #e5e5ea',borderRadius:14,background:'#fff',display:'grid',gap:12};
 const statusNames:Record<string,string>={pending:'Pendiente',accepted:'Aceptado',declined:'Rechazado',cancelled:'Cancelado'};
+function localTime(d:Date){return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
 export default function TennisChallenges({userId,opponent,onClose}:{userId:string;opponent?:{id:string;name:string}|null;onClose?:()=>void}){
  const [items,setItems]=useState<Challenge[]>([]),[rankings,setRankings]=useState<Ranking[]>([]);
  const [kind,setKind]=useState<'friendly'|'ranking'>('friendly'),[ranking,setRanking]=useState('');
@@ -13,23 +14,32 @@ export default function TennisChallenges({userId,opponent,onClose}:{userId:strin
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true);
  const load=useCallback(async()=>{if(!supabase)return;setLoading(true);const {data,error}=await supabase.rpc('my_tennis_challenges');setLoading(false);if(error)setNotice(error.message);else setItems((data??[]) as Challenge[])},[]);
  useEffect(()=>{void load()},[load,userId]);
- useEffect(()=>{let active=true;setKind('friendly');setRanking('');setRankings([]);if(!opponent||!supabase)return;void supabase.rpc('shared_tennis_rankings',{p_opponent:opponent.id}).then(({data,error})=>{if(active){if(error)setNotice(error.message);else setRankings((data??[]) as Ranking[])}});return()=>{active=false}},[opponent?.id]);
- async function send(e:React.FormEvent){e.preventDefault();if(!supabase||!opponent)return;
+ useEffect(()=>{let active=true;setDate('');setLocation('');setMessage('');if(opponent)setNotice('');setKind('friendly');setRanking('');setRankings([]);if(!opponent||!supabase)return;void supabase.rpc('shared_tennis_rankings',{p_opponent:opponent.id}).then(({data,error})=>{if(active){if(error)setNotice(error.message);else setRankings((data??[]) as Ranking[])}});return()=>{active=false}},[opponent?.id]);
+ async function send(e:React.FormEvent){e.preventDefault();if(!supabase||!opponent||busy)return;
+ if(date&&(!Number.isFinite(Date.parse(date))||Date.parse(date)<=Date.now()||localTime(new Date(date))!==date)){setNotice('Elige una hora futura válida.');return;}
  if(kind==='ranking'&&!ranking){setNotice('Selecciona un ranking compartido.');return;}
- setBusy(true);setNotice('');const {error}=await supabase.rpc('create_tennis_challenge',{p_opponent:opponent.id,p_kind:kind,p_ranking_id:kind==='ranking'?ranking:null,p_proposed_at:date?new Date(date).toISOString():null,p_location:location.trim(),p_message:message.trim()});setBusy(false);
+ setBusy(true);setNotice('');try{const {error}=await supabase.rpc('create_tennis_challenge',{p_opponent:opponent.id,p_kind:kind,p_ranking_id:kind==='ranking'?ranking:null,p_proposed_at:date?new Date(date).toISOString():null,p_location:location.trim(),p_message:message.trim()});
  if(error){setNotice('No se pudo enviar: '+error.message);return;}
- setNotice('¡Desafío enviado!');setDate('');setLocation('');setMessage('');await load();
+ setNotice('¡Desafío enviado a '+opponent.name+'!');onClose?.();void load();
+ }catch{setNotice('No se pudo confirmar el envío. Actualiza Mis desafíos antes de volver a intentarlo.')}finally{setBusy(false)}
  }
  async function respond(id:string,action:'accepted'|'declined'|'cancelled'){if(!supabase)return;setBusy(true);setNotice('');const {error}=await supabase.rpc('respond_tennis_challenge',{p_challenge_id:id,p_action:action});setBusy(false);if(error)setNotice(error.message);else await load()}
  return <div style={{display:'grid',gap:18,maxWidth:950,margin:'20px auto 50px'}}>
-  {opponent&&<form onSubmit={e=>void send(e)} style={card}>
-   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><h2 style={{margin:0}}>Desafiar a {opponent.name}</h2>{onClose&&<button type="button" className="outline" onClick={onClose}>Cerrar</button>}</div>
+  {notice&&<p role="status" style={{color:notice.startsWith('¡')?'#137442':'#a33',fontWeight:600}}>{notice}</p>}
+  {opponent&&<form onSubmit={e=>void send(e)} style={{...card,borderTop:"4px solid #c8102e"}}>
+   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><h2 style={{margin:0}}>Desafiar a {opponent.name}</h2>{onClose&&<button type="button" className="outline" disabled={busy} onClick={onClose}>Cerrar</button>}</div>
    <label style={{display:'grid',gap:6}}>Tipo de partido<select style={field} value={kind} onChange={e=>{setKind(e.target.value as 'friendly'|'ranking');setRanking('')}}><option value="friendly">Partido amistoso</option>{rankings.length>0&&<option value="ranking">Partido de ranking</option>}</select></label>
    {kind==='ranking'&&<label style={{display:'grid',gap:6}}>Ranking compartido<select required style={field} value={ranking} onChange={e=>setRanking(e.target.value)}><option value="">Selecciona ranking</option>{rankings.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>}
-   {rankings.length===0&&<p style={{fontSize:13,color:'#666',margin:0}}>No compartís ningún ranking todavía. Puedes proponer un amistoso.</p>}
-   <label style={{display:'grid',gap:6}}>Fecha y hora propuestas (opcional)<input style={field} type="datetime-local" value={date} onChange={e=>setDate(e.target.value)}/></label>
+   <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{[0,1,2].map(n=>{
+    const d=new Date();d.setDate(d.getDate()+n);d.setHours(19,0,0,0);
+    if(d.getTime()<=Date.now())return null;
+    const value=localTime(d)
+    return <button type="button" key={n} aria-pressed={date===value} className={date===value?'primary':'outline'} onClick={()=>setDate(value)}>{n===0?'Hoy':n===1?'Mañana':d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric'})} · 19:00</button>
+   })}</div>
+   <label style={{display:'grid',gap:6}}>Fecha y hora propuestas (opcional)<input style={field} type="datetime-local" min={localTime(new Date())} value={date} onChange={e=>setDate(e.target.value)}/></label>
    <label style={{display:'grid',gap:6}}>Lugar o club (opcional)<input style={field} maxLength={180} value={location} onChange={e=>setLocation(e.target.value)} placeholder="Ej. Pistas municipales, Alcalá"/></label>
    <label style={{display:'grid',gap:6}}>Mensaje (opcional)<textarea style={field} rows={3} maxLength={500} value={message} onChange={e=>setMessage(e.target.value)} placeholder="¿Te apetece jugar el sábado?"/></label>
+   <small>{date?new Date(date).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'Horario por acordar'} · {location.trim()||'Lugar por acordar'}. La invitación no reserva pista.</small>
    <button type="submit" className="primary" disabled={busy}>{busy?'Enviando…':'Enviar desafío'}</button>
   </form>}
   <div style={card}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><h2 style={{margin:0}}>Mis desafíos de tenis</h2><button type="button" className="outline" onClick={()=>void load()} disabled={loading}>Actualizar</button></div>
@@ -40,7 +50,7 @@ export default function TennisChallenges({userId,opponent,onClose}:{userId:strin
     {c.status==='pending'&&<div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{incoming?<><button className="primary" type="button" disabled={busy} onClick={()=>void respond(c.id,'accepted')}>Aceptar</button><button className="outline" type="button" disabled={busy} onClick={()=>void respond(c.id,'declined')}>Rechazar</button></>:<button className="outline" type="button" disabled={busy} onClick={()=>void respond(c.id,'cancelled')}>Cancelar desafío</button>}</div>}
    </article>})}
   </div>
-  {notice&&<p role="status" style={{color:notice.startsWith('¡')?'#137442':'#a33',fontWeight:600}}>{notice}</p>}
-  <p style={{fontSize:13,color:'#666'}}>Aceptar un desafío todavía no registra un resultado ni modifica el rating. La confirmación del partido y su resultado se incorporarán en la siguiente versión.</p>
+
+  <p style={{fontSize:13,color:'#666'}}>Aceptar un desafío todavía no registra un resultado ni modifica el rating. Después de jugar, registra el marcador en Resultados y confirmaciones.</p>
  </div>;
 }
