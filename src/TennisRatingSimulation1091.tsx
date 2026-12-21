@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {supabase} from './supabase'
-import {estimate,simulate,type Match} from './TennisLab'
+import {estimate,simulate,sourceWeight,type Match} from './TennisLab'
 const fmt=(n:number)=>n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})
 const pct=(n:number)=>(100*n).toFixed(1).replace('.',',')+' %'
 const presets=['6-0 6-0','6-4 6-4','7-6 7-6','4-6 4-6','6-4 3-6 10-8']
@@ -9,6 +9,11 @@ export function Calculator(){
  const me=Number(mine.replace(',','.')),rival=Number(other.replace(',','.'))
  const sets=input.trim().split(/[ ,;]+/).map(x=>/^\d{1,2}[-–:]\d{1,2}$/.test(x)?x.split(/[-–:]/).map(Number):[])
  const x=estimate(me,rival,sets)
+ const projected=(verified:boolean)=>{
+  if(!x)return '—'
+  const w=x.weight*sourceWeight(verified)
+  return fmt((3*me+w*x.performance)/(3+w))
+ }
  return <section className="lab312">
  <style>{`
  .lab312{font:14px/1.5 system-ui;color:#192139;max-width:930px;margin:16px auto;min-width:0}
@@ -26,6 +31,7 @@ export function Calculator(){
  .lab312 .labnum{display:block;font-size:26px;font-weight:800;letter-spacing:-.7px}
  .lab312 .labpair>div{background:#f3f5fa;padding:14px;border-radius:14px;margin:12px 0}
  .lab312 .labpair>div+div{background:#fff1f4;color:#ae1033}
+ .lab312 .labpair>div{padding:10px;overflow-wrap:anywhere}
  .lab312 details{border-top:1px solid #e1e4eb;padding:14px 0}
  .lab312 summary{font-weight:700;cursor:pointer;overflow-wrap:anywhere}
  .lab312 .labpair>div span{font-size:12px}
@@ -33,18 +39,19 @@ export function Calculator(){
  .lab312 .meter i{height:100%;background:#c61038;border-radius:10px;display:block}
  .lab312 .meter b{position:absolute;height:17px;width:3px;background:#12182a;top:-4px}
  `}</style>
- <div className="labhead"><small>RACKETON　/　TENIS</small><h3>¿Cuánto cambia el marcador?</h3>
- <p>Prueba distintos resultados. Solo tú ves estos ejemplos y tu nivel se mantiene.</p>
+ <div className="labhead"><small>RACKETON　/　TENIS</small><h3>Un marcador, dos contextos</h3>
+ <p>Compara el mismo resultado en un partido entre jugadores y en una competición verificada. Tu nivel real se mantiene.</p>
  <div className="labpair"><label>Tu nivel<input inputMode="decimal" value={mine} onChange={e=>M(e.target.value)}/></label>
  <label>Nivel rival<input inputMode="decimal" value={other} onChange={e=>O(e.target.value)}/></label></div>
  <label>Marcador · tus juegos primero<input value={input} onChange={e=>S(e.target.value)} placeholder="6-4 6-3"/></label>
  {presets.map(p=><button type="button" key={p} aria-pressed={p===input} onClick={()=>S(p)}>{p}</button>)}</div>
- <div aria-live="polite">{x?<><div className="labpair"><div>Sistema actual<strong className="labnum">{fmt(x.old)}</strong><span>Tras un partido</span></div>
- <div>Propuesta<strong className="labnum">{fmt((3*me+x.weight*x.performance)/(3+x.weight))}</strong><span>Tras un partido</span></div></div>
+ <div aria-live="polite">{x?<><div className="labpair"><div>Amistoso o desafío<strong className="labnum">{projected(false)}</strong><span>Peso base × 1</span></div>
+ <div>Evento verificado<strong className="labnum">{projected(true)}</strong><span>Peso base × 1,5</span></div></div>
+ <p>Con el sistema actual quedarías en <b>{fmt(x.old)}</b>. El factor se aplica al peso del partido en la media.</p>
  <b>Juegos ganados · {pct(x.observed)}</b><div className="meter"><i style={{width:100*x.observed+'%'}}/><b style={{left:100*x.expected+'%'}}/></div>
  <p>La marca indica el porcentaje esperado frente a este rival ({pct(x.expected)}). {Math.abs(x.observed-x.expected)<0.0001?'Has rendido según lo previsto.':x.observed>x.expected?'Has superado la expectativa.':'Has quedado por debajo de la expectativa.'}</p></>:<p role="alert">Usa niveles de 1 a 20 y un marcador completo al mejor de tres sets. Ejemplo 6-4 3-6 10-8.</p>}</div>
  <details><summary>Cómo se calcula la propuesta</summary><p>El rendimiento parte del nivel anterior y suma tres veces la diferencia entre la fracción de juegos ganados y la esperada. La expectativa sigue la curva del simulador anterior de RACKETON. Un desempate decisivo a diez cuenta como un juego.</p>
- <p>El nivel previo al primer partido tiene peso 3. Cada resultado pesa hasta 1 según los juegos disputados, la diferencia de nivel y la antigüedad. El peso se reduce a la mitad cada 180 días. Parámetros experimentales pendientes de calibración.</p></details>
+ <p>El nivel previo al primer partido tiene peso 3. Los amistosos y desafíos cuentan. En una competición verificada, el peso base se multiplica por 1,5. El peso base depende de los juegos disputados, la diferencia de nivel y la antigüedad. El peso se reduce a la mitad cada 180 días. Parámetros experimentales pendientes de calibración.</p></details>
  </section>
 }
 export default function TennisRatingSimulation1091({userId}:{userId:string}){
@@ -63,10 +70,10 @@ export default function TennisRatingSimulation1091({userId}:{userId:string}){
  },[userId,version])
  const result=simulate(rows)
  return <><Calculator/><section className="lab312"><small>SIMULACIÓN · HISTORIAL CONFIRMADO</small><h3>Tu último año</h3>
- <p>Hasta 30 partidos de ranking de los últimos 12 meses, por fecha de confirmación. Se excluyen amistosos, duplicados y marcadores incompatibles. Se mantienen los niveles históricos de ambos jugadores.</p>
+ <p>Hasta 30 partidos confirmados en 12 meses, incluidos amistosos y desafíos. Se omiten duplicados y marcadores incompatibles. Solo se añade peso cuando el historial acredita la competición.</p>
  {state==='loading'?<p>Consultando partidos…</p>:state==='error'?<p role="alert">No se pudo consultar el historial.</p>:!result?<p>Sin partidos válidos para estimar tu nivel. Conservas tu nivel actual.</p>:<>
  <div className="labpair"><div>Tras el último partido<strong className="labnum">{fmt(Number(result.eligible[0].row.rating_after))}</strong><span>Historial real</span></div><div>Estimación<strong className="labnum">{fmt(result.rating)}</strong><span>{result.eligible.length} de {rows.length} registros incluidos</span></div></div>
  {result.eligible.map(({row:r,sets,expected,observed,weight,performance})=><details key={r.challenge_id}><summary>{new Date(r.played_at).toLocaleDateString('es-ES')} · {r.opponent_name} · {sets.map(s=>s.join('-')).join(' ')}</summary>
- <p>Tu nivel previo {fmt(+r.rating_before)} · Rival {fmt(+r.opponent_rating_before)} · Nivel posterior registrado {fmt(+r.rating_after)}</p><p>Juegos previstos {pct(expected)} · Ganados {pct(observed)} · Rendimiento {fmt(performance)} · Peso {fmt(weight)}</p></details>)}</>}
+ <p>{r.event_verified===true?'Evento verificado · × 1,5':r.match_kind==='friendly'?'Amistoso · × 1':'Sin evento acreditado · × 1'}</p><p>Tu nivel previo {fmt(+r.rating_before)} · Rival {fmt(+r.opponent_rating_before)} · Nivel posterior registrado {fmt(+r.rating_after)}</p><p>Juegos previstos {pct(expected)} · Ganados {pct(observed)} · Rendimiento {fmt(performance)} · Peso {fmt(weight)}</p></details>)}</>}
  <button type="button" className="outline" style={{color:'#ac1033',borderColor:'#ebc3cc'}} onClick={()=>V(v=>v+1)}>Actualizar historial</button></section></>
 }

@@ -1,4 +1,6 @@
-export type Match={challenge_id:string;played_at:string;opponent_name:string;match_kind:string;sets:number[][];won:boolean;rating_before:number;rating_after:number;opponent_rating_before:number}
+export type Match={challenge_id:string;played_at:string;opponent_name:string;match_kind:string;event_verified?:boolean;sets:number[][];won:boolean;rating_before:number;rating_after:number;opponent_rating_before:number}
+// Only a verified event flag supplied by the history service raises the weight.
+export const sourceWeight=(verified:boolean)=>verified===true?1.5:1
 export const clamp=(n:number)=>Math.max(1,Math.min(20,n))
 export const valid=(n:number)=>Number.isFinite(n)&&n>=1&&n<=20
 // Tiebreak sets only. A deciding match tiebreak is counted as a single game.
@@ -33,7 +35,7 @@ export function simulate(rows:Match[],now=new Date()){
  const seen=new Set<string>()
  const eligible=rows.slice().sort((a,b)=>Date.parse(b.played_at)-Date.parse(a.played_at)||b.challenge_id.localeCompare(a.challenge_id)).flatMap(r=>{
   const time=Date.parse(r.played_at)
-  if(!r.challenge_id||seen.has(r.challenge_id)||r.match_kind!=='ranking'||!Number.isFinite(time)||time<+cutoff||time>+now||typeof r.won!=='boolean')return []
+  if(!r.challenge_id||seen.has(r.challenge_id)||!Number.isFinite(time)||time<+cutoff||time>+now||typeof r.won!=='boolean')return []
   const raw=score(r.sets)
   if(!raw)return []
   // The RPC returns challenger-first scores. Resolve the player's side by confirmed winner.
@@ -41,7 +43,7 @@ export function simulate(rows:Match[],now=new Date()){
   const info=estimate(+r.rating_before,+r.opponent_rating_before,sets)
   if(!info)return []
   seen.add(r.challenge_id)
-  const weight=info.weight*2**(-(+now-time)/86400000/180)
+  const weight=info.weight*sourceWeight(r.event_verified===true)*2**(-(+now-time)/86400000/180)
   return [{...info,weight,sets,row:r}]
  }).slice(0,30)
  if(!eligible.length)return null
