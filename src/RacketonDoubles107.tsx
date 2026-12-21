@@ -7,27 +7,31 @@ type Candidate={user_id:string;display_name:string};
 const field:React.CSSProperties={width:'100%',padding:10,border:'1px solid #ddd',borderRadius:9,background:'white',boxSizing:'border-box'};
 const card:React.CSSProperties={padding:18,border:'1px solid #e5e5ea',borderRadius:14,background:'white',display:'grid',gap:12};
 const labels:Record<string,string>={invited:'Esperando aceptación',accepted:'Partido aceptado',declined:'Rechazado',result_pending:'Resultado en revisión',disputed:'Impugnado',confirmed:'Resultado confirmado',cancelled:'Cancelado'};
-export default function RacketonDoubles107({userId}:{userId:string}){
- const [sport,setSport]=useState<Sport>('Pádel'),[candidates,setCandidates]=useState<Candidate[]>([]),[matches,setMatches]=useState<Match[]>([]);
+export default function RacketonDoubles107({userId,invite}:{userId:string;invite?:{sport:Sport;id:string;name:string;role:'partner'|'rival'}}){
+ const [sport,setSport]=useState<Sport>(invite?.sport||'Pádel'),[candidates,setCandidates]=useState<Candidate[]>([]),[matches,setMatches]=useState<Match[]>([]);
  const [partner,setPartner]=useState(''),[rival1,setRival1]=useState(''),[rival2,setRival2]=useState(''),[place,setPlace]=useState(''),[date,setDate]=useState('');
  const [kind,setKind]=useState<'ranking'|'friendly'>('ranking');
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[scores,setScores]=useState<Record<string,string>>({});
  const load=useCallback(async()=>{if(!supabase)return;const {data,error}=await supabase.rpc('my_doubles_107');if(error)setNotice(error.message);else setMatches((data||[]) as Match[])},[]);
  useEffect(()=>{void load()},[load,userId]);
- useEffect(()=>{let active=true;async function get(){if(!supabase)return;
+ useEffect(()=>{let active=true;setCandidates([]);setPartner('');setRival1('');setRival2('');async function get(){if(!supabase)return;
  const {data,error}=await supabase.rpc('racketon_sport_leaderboard_106',{p_sport:sport,p_country:'',p_city:'',p_status:'all',p_limit:50,p_offset:0});
  if(!active)return;if(error){setNotice(error.message);return;}
  const mapped=((data||[]) as Array<{user_id:string;display_name:string}>).filter(x=>x.user_id!==userId).map(x=>({user_id:x.user_id,display_name:x.display_name}));
- setCandidates(mapped);setPartner('');setRival1('');setRival2('');
+ if(invite&&invite.sport===sport){
+ if(!mapped.some(x=>x.user_id===invite.id))mapped.unshift({user_id:invite.id,display_name:invite.name})
+ if(invite.role==='partner')setPartner(invite.id);else setRival1(invite.id)
+ }
+ setCandidates(mapped);
  }void get();return()=>{active=false}},[sport,userId]);
  async function call(name:string,args:Record<string,unknown>){if(!supabase)return;setBusy(true);setNotice('');
  const {error}=await supabase.rpc(name,args);setBusy(false);
  if(error)setNotice('Error: '+error.message);else{setNotice('Operación registrada correctamente.');await load();}
  }
- async function create(e:React.FormEvent){e.preventDefault();if(new Set([userId,partner,rival1,rival2]).size!==4){setNotice('Selecciona cuatro jugadores diferentes.');return;}
+ async function create(e:React.FormEvent){e.preventDefault();if(busy)return;if(date&&new Date(date).getTime()<=Date.now()){setNotice('Selecciona una hora futura.');return}if(new Set([userId,partner,rival1,rival2]).size!==4){setNotice('Selecciona cuatro jugadores diferentes.');return;}
  await call('create_doubles_107',{p_sport:sport,p_partner:partner,p_opponent1:rival1,p_opponent2:rival2,p_kind:kind,p_location:place,p_proposed_at:date?new Date(date).toISOString():null});
  }
- function selector(label:string,value:string,set:(x:string)=>void,excluded:string[]){return <label style={{display:'grid',gap:5,fontSize:13}}>{label}<select required style={field} value={value} onChange={e=>set(e.target.value)}><option value="">Selecciona jugador</option>{candidates.filter(c=>c.user_id===value||!excluded.includes(c.user_id)).map(c=><option key={c.user_id} value={c.user_id}>{c.display_name||'Jugador'} · {c.user_id.slice(0,8)}</option>)}</select></label>}
+ function selector(label:string,value:string,set:(x:string)=>void,excluded:string[]){return <label style={{display:'grid',gap:5,fontSize:13}}>{label}<select required style={field} value={value} onChange={e=>set(e.target.value)}><option value="">Selecciona jugador</option>{candidates.filter(c=>c.user_id===value||!excluded.includes(c.user_id)).map(c=><option key={c.user_id} value={c.user_id}>{c.display_name||'Jugador'}</option>)}</select></label>}
  async function submit(m:Match){const raw=scores[m.id]||'';if(!/^\s*\d{1,3}\s*-\s*\d{1,3}(\s*,\s*\d{1,3}\s*-\s*\d{1,3}){1,2}\s*$/.test(raw)){setNotice('Introduce dos o tres juegos completos.');return;}const sets=raw.split(',').map(x=>x.trim().split('-').map(Number));
  if(sets.length<2||sets.length>3||sets.some(x=>x.length!==2||x.some(v=>!Number.isInteger(v)))){setNotice('Formato: 6-4, 6-3 (o tres sets)');return;}
  if(m.sport==='Pickleball'&&sets.some(([x,y])=>Math.max(x,y)!==Math.max(11,Math.min(x,y)+2)||Math.abs(x-y)<2)){setNotice('Pickleball: juegos a 11 puntos con diferencia de dos.');return;}
@@ -39,7 +43,7 @@ export default function RacketonDoubles107({userId}:{userId:string}){
  <form style={card} onSubmit={e=>void create(e)}>
  <h2 style={{margin:0}}>Nuevo desafío de dobles</h2>
  <p style={{margin:0,fontSize:13,color:'#666'}}>Los partidos competitivos se registran para el futuro rating; durante las pruebas no modifican el rating oficial. Los cuatro jugadores deben estar evaluados y visibles en el buscador.</p>
- <label>Deporte<select style={field} value={sport} onChange={e=>setSport(e.target.value as Sport)}><option>Pádel</option><option>Pickleball</option></select></label>
+ <label>Deporte<select disabled={!!invite} style={field} value={sport} onChange={e=>setSport(e.target.value as Sport)}><option>Pádel</option><option>Pickleball</option></select></label>
  <label>Modalidad<select style={field} value={kind} onChange={e=>setKind(e.target.value as 'ranking'|'friendly')}><option value="ranking">Competitivo (rating en pruebas)</option><option value="friendly">Amistoso (sin rating)</option></select></label>
  {selector('Tu pareja (equipo 1)',partner,setPartner,[rival1,rival2])}
  {selector('Rival 1 (equipo 2)',rival1,setRival1,[partner,rival2])}
