@@ -195,7 +195,18 @@ function formatTennisSets116(raw:unknown, challengerId:string|undefined, current
 }
 type PlayerHomeSport = 'Tenis' | 'Pádel' | 'Pickleball';
 const launchSports:PlayerHomeSport[]=['Tenis','Pádel','Pickleball'];
-function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{quick:(city:string,level:number,sport:PlayerHomeSport)=>void;onWallet:()=>void;onHistory:()=>void;user:User;onTest:(game:string)=>void;onNavigate:(tab:Tab)=>void;onAgenda:()=>void}){
+const playSports=[...launchSports,'Bádminton','Tenis de mesa','Tenis playa','Squash']
+function preferredPlay(id:string,active:string[]){
+ try{const saved=localStorage.getItem('rk-play-'+id);if(saved&&active.includes(saved))return saved}catch{}
+ return active[0]||'Tenis'
+}
+function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{quick:(city:string,level:number,sport:string)=>void;onWallet:()=>void;onHistory:()=>void;user:User;onTest:(game:string)=>void;onNavigate:(tab:Tab)=>void;onAgenda:()=>void}){
+ const [play,setPlay]=useState('Tenis')
+ function pickPlay(x:string){
+ setPlay(x)
+ if(launchSports.includes(x as PlayerHomeSport))setSport(x as PlayerHomeSport)
+ try{localStorage.setItem('rk-play-'+user.id,x)}catch{}
+ }
  const [sport,setSport]=useState<PlayerHomeSport>('Tenis');
  const [rating,setRating]=useState<{rating:number;status:string;matches_played:number}|null>(null);
  const [otherRatings,setOtherRatings]=useState<Record<string,{rating:number;status:string;matches_played:number}>>({});
@@ -233,8 +244,11 @@ function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory
    setName(typeof details?.display_name==='string'?details.display_name:'');
    setCity(typeof details?.city==='string'?details.city:'');
    const sports=details?.sports as Record<string,{enabled?:boolean}>|null|undefined;
-   setSport(launchSports.find(x=>sports?.[x]?.enabled)||'Tenis')
-   setEnabled(Object.fromEntries(launchSports.map(x=>[x,sports?.[x]?.enabled===true])));
+   const activeGames=playSports.filter(x=>sports?.[x]?.enabled)
+   const preferred=preferredPlay(user.id,activeGames.length?activeGames:playSports)
+   setPlay(preferred)
+   setSport(launchSports.find(x=>x===preferred)||launchSports.find(x=>sports?.[x]?.enabled)||'Tenis')
+   setEnabled(Object.fromEntries(playSports.map(x=>[x,sports?.[x]?.enabled===true])));
    if(ratingResult.error)setError('No se pudo cargar el rating de tenis.');
    setRating(ratingResult.data?{rating:Number(ratingResult.data.rating),status:String(ratingResult.data.status),matches_played:Number(ratingResult.data.matches_played)}:null);
    if(!otherResult.error)setOtherRatings(Object.fromEntries((otherResult.data??[]).map((x:{sport:string;rating:number;status:string;matches_played:number})=>[x.sport,{rating:Number(x.rating),status:x.status,matches_played:Number(x.matches_played)}])));
@@ -273,6 +287,9 @@ function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory
  const curve=points.map((v,i)=>[4+292*i/Math.max(1,points.length-1),span?60-52*(v-low)/span:34].join(',')).join(' ')
  const fmt=(n:number)=>n.toLocaleString('es-ES',{maximumFractionDigits:2,minimumFractionDigits:1})
  const date=(v:string)=>new Date(v).toLocaleDateString('es-ES',{day:'numeric',month:'short'})
+ const myGames=playSports.filter(x=>enabled[x])
+ const options=myGames.length?myGames:playSports
+ const playLevel=play==='Tenis'?rating?.rating:launchSports.includes(play as PlayerHomeSport)?otherRatings[play]?.rating:undefined
  const tennis=sport==='Tenis'
  const actions:[string,LucideIcon,()=>void][]=[
   ['Mis ligas',Trophy,()=>onNavigate('Mis ligas')],['Mis desafíos',Swords,()=>onNavigate('Desafíos')],
@@ -281,8 +298,9 @@ function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory
  if(missing)return <div className="rkt-personal-card"><h2>Comprueba tu ficha</h2><p role="alert">No se han podido verificar todos tus datos. Si ya tenías nivel, comprueba la cuenta y no repitas el test.</p><button className="primary" onClick={()=>setAgain(v=>v+1)}>Reintentar</button> <button className="outline" onClick={()=>onNavigate('Perfil')}>Consultar mi cuenta</button></div>
  return <section className="r31">
  {error&&<p role="status">{error}</p>}
- <button type="button" onClick={()=>quick(city,Number(activeRating?.rating)||0,sport)} style={{width:'100%',display:'flex',gap:14,alignItems:'center',textAlign:'left',padding:'16px 20px',border:0,borderRadius:16,background:'linear-gradient(115deg,#ab0026,#e3193f)',color:'white',cursor:'pointer'}}>
- <Search size={23}/><span style={{flex:1}}><strong style={{display:'block',fontSize:20}}>Quiero jugar · {sport}</strong><span style={{fontSize:13}}>Buscar rivales{city?' en '+city:''}{activeRating?.rating?' de mi nivel':''}</span></span><ArrowRight size={22}/></button>
+ {options.length>1&&<div role="group" aria-label="Elige deporte para jugar" style={{display:'flex',flexWrap:'wrap',gap:6}}>{options.map(x=><button type="button" key={x} aria-pressed={x===play} onClick={()=>pickPlay(x)} style={{cursor:'pointer',minHeight:44,borderRadius:24,border:'1px solid #dfe2e9',padding:'8px 15px',background:x===play?'#10192f':'white',color:x===play?'white':'#10192f',fontWeight:700}}>{x==='Tenis de mesa'?'Ping pong':x}</button>)}</div>}
+ <button type="button" onClick={()=>quick(city,Number(playLevel)||0,play)} style={{width:'100%',display:'flex',gap:14,alignItems:'center',textAlign:'left',padding:'16px 20px',border:0,borderRadius:16,background:'linear-gradient(115deg,#ab0026,#e3193f)',color:'white',cursor:'pointer'}}>
+ <Search size={23}/><span style={{flex:1}}><strong style={{display:'block',fontSize:20}}>Quiero jugar · {play}</strong><span style={{fontSize:13}}>Buscar rivales{city?' en '+city:''}{playLevel?' de mi nivel':''}</span></span><ArrowRight size={22}/></button>
  <div className="r31-top">
  <article className="r31-pass">
  <svg className="r31-court" viewBox="0 0 200 400" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="2" y="2" width="196" height="396"/><path d="M25 2V398M175 2V398M2 200H198M25 95H175M25 305H175M100 95V305"/></svg>
@@ -291,7 +309,7 @@ function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory
  <div className="r31-line"><small>RANKING RACKETON</small><button onClick={()=>onTest('')}>Mis tests y niveles <ArrowRight size={14}/></button></div>
  <div className="r31-sports">{launchSports.map(x=>{
  const level=x==='Tenis'?rating:otherRatings[x]
- return <button key={x} aria-pressed={x===sport} onClick={()=>{setSport(x);if(!level?.rating)onTest(x)}}>{x}<strong>{level?.rating?fmt(level.rating):'—'}</strong><em>{level?.rating?(level.status==='provisional'?'Provisional':'Nivel'):enabled[x]?'Abrir test →':'Activar →'}</em></button>
+ return <button key={x} aria-pressed={x===sport} onClick={()=>{if(!level?.rating){onTest(x);return}if(options.includes(x))pickPlay(x);else setSport(x)}}>{x}<strong>{level?.rating?fmt(level.rating):'—'}</strong><em>{level?.rating?(level.status==='provisional'?'Provisional':'Nivel'):enabled[x]?'Abrir test →':'Activar →'}</em></button>
  })}</div>
  <div className="r31-foot"><button onClick={onWallet}><Wallet size={16}/> Monedero</button><span>Racketitos</span><em>Próximamente</em></div>
  </article>
@@ -1149,7 +1167,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  useEffect(()=>{const open=(e:Event)=>{const id=(e as CustomEvent).detail;if(typeof id==='string'){setChatPeer(id);setArea('Inicio');setSub('Mensajes')}};window.addEventListener('racketon-chat-open',open);return()=>window.removeEventListener('racketon-chat-open',open)},[]);
  useEffect(()=>{let live=true;const load=async()=>{if(!supabase)return;try{const r=await supabase.rpc('racketon_chat_unread_187').abortSignal(AbortSignal.timeout(10000));if(live&&!r.error)setUnread(Number(r.data)||0)}catch{}};void load();const t=setInterval(load,5000);return()=>{live=false;clearInterval(t)}},[user.id]);
 
- const [seed,setSeed]=useState<{city:string;level:number;sport:PlayerHomeSport}|undefined>()
+ const [seed,setSeed]=useState<{city:string;level:number;sport:string}|undefined>()
  const go=(next:PlayerArea,child?:string)=>{setSeed(undefined);setArea(next);setSub(child||playerArchitecture.find(x=>x.name===next)!.children[0]);window.scrollTo?.({top:0,behavior:'smooth'});};
 
  const planned:Record<string,string>={
