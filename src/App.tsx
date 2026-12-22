@@ -1,3 +1,4 @@
+import {Invites08} from './Invites08'
 import './PlayerPanel.css';
 import PlayerStart from './PlayerStart';
 import ClubNavigation from './ClubNavigation';
@@ -1244,7 +1245,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   area==='Competir'&&sub==='Mis competiciones'?<PlayerCompetitions136 userId={user.id}/>:
   area==='Competir'&&sub==='Explorar competiciones'?<CompetitionExplorer130 userId={user.id}/>:
   area==='Competir'&&sub==='Buscar jugadores'?<div style={navCard}><PlayerSearch key={seed?"quick":"manual"} seed={seed} userId={user.id} onChallenge={p=>{onChallenge(p);go('Competir','Desafíos')}}/></div>:
-  area==='Competir'&&sub==='Desafíos'?<><div style={navCard}>{!opponent&&<button type="button" className="primary" onClick={()=>go('Competir','Buscar jugadores')}>Buscar rival de tenis</button>}<TennisChallenges userId={user.id} opponent={opponent} onClose={onClearOpponent}/></div><div style={navCard}><h2>Resultados y confirmaciones</h2><TennisResults userId={user.id}/></div><div style={navCard}><h2>Desafíos de dobles</h2><RacketonDoubles107 userId={user.id}/></div></>:
+  area==='Competir'&&sub==='Desafíos'?<>{!opponent&&<Invites08 key={user.id} user={user.id}/>}<div style={navCard}>{!opponent&&<button type="button" className="primary" onClick={()=>go('Competir','Buscar jugadores')}>Buscar jugadores</button>}<TennisChallenges userId={user.id} opponent={opponent} onClose={onClearOpponent}/></div><div style={navCard}><h2>Resultados y confirmaciones</h2><TennisResults userId={user.id}/></div><div style={navCard}><h2>Desafíos de dobles</h2><RacketonDoubles107 userId={user.id}/></div></>:
   area==='Clasificaciones'&&sub==='Clasificaciones RACKETON'?<RacketonNationalRanking108 userId={user.id} onChallenge={(p:{id:string;name:string})=>{onChallenge(p);go('Competir','Desafíos')}}/>:
   area==='Clasificaciones'&&sub==='Mis ligas'?<PlayerLeagues userId={user.id}/>:
   area==='Clasificaciones'&&sub==='Mi rating'?<><div style={navCard}><h2>Mi rating y perfil competitivo</h2><TennisCompetitiveProfile userId={user.id}/></div><div style={navCard}><h2>Simulador de rating · Tenis</h2><TennisRatingSimulation1091 userId={user.id}/></div></>:
