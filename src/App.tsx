@@ -1,3 +1,4 @@
+import Bookings16 from './Bookings16'
 import History11 from './History11'
 import {Invites08} from './Invites08'
 import './PlayerPanel.css';
@@ -318,7 +319,7 @@ function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory
  </article>
  <PlayerAgenda121 userId={user.id} compact={onAgenda}/>
  </div>
- <div className="r31-actions">{actions.map(([label,Icon,act])=><button key={label} onClick={act}><Icon size={20}/><span>{label}{label==='Reservar pista'&&<em>Próximamente</em>}</span></button>)}</div>
+ <div className="r31-actions">{actions.map(([label,Icon,act])=><button key={label} onClick={act}><Icon size={20}/><span>{label}</span></button>)}</div>
  <div className="r31-grid">
  <article><div className="r31-line"><h3>Mi actividad</h3><small>{sport}</small></div>
  <div className="r31-stats"><div><strong>{activeRating&&Number.isFinite(activeRating.matches_played)?activeRating.matches_played:'—'}</strong>Partidos de ranking</div>
@@ -1261,6 +1262,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
     <div className="rkw-profile-link"><div><small>RANKING RACKETON</small><h3>Descubre tu nivel</h3><span>Activa tus deportes, continúa el test o consulta tus niveles.</span></div><button type="button" onClick={()=>openTest()}>Mi test de nivel →</button></div>
     <PlayerProfile user={user} mode="personal"/></>:dataTab==='Privacidad'?<PlayerProfile user={user} mode="privacy"/>:dataTab==='Configuración'?<PlayerAccountSettings119 user={user}/>:dataTab==='Familia'?<Family202 key={user.id} userId={user.id}/>:dataTab==='Mi monedero'?<PlayerWallet120/>:<PendingPlayerModule title={dataTab} description={planned[dataTab]||'Esta sección se desarrollará próximamente.'}/>}
   </div>:
+  area==='Reservas'?<Bookings16 key={user.id+sub} tab={sub}/>:
   <PendingPlayerModule title={sub} description={planned[sub]||'Este módulo se implementará de forma independiente, manteniendo la navegación aprobada.'}/>}
   </div></div></div>
   <nav className="rkt-bottom-nav" aria-label="Menú principal del jugador">{playerArchitecture.map((x,i)=>{const NavIcon=[Home,Trophy,ChartNoAxesColumnIncreasing,CalendarDays][i];return <button key={x.name} type="button" className={area===x.name?'active':''} onClick={()=>go(x.name)}><NavIcon size={20}/><span>{x.name}</span></button>})}</nav>
