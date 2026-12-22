@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react'
 import {supabase} from './supabase'
 import PlayerChat185 from './PlayerChat185'
 type Person={user_id:string;display_name:string}
-type Game={id:string;sport:string;starts:string;venue:string;players:string[];names:string[];yes_ids:string[];state:string}
+type Game={due:boolean;rev:number|null;author:string|null;score:string|null;winner:number|null;decision:string|null;id:string;sport:string;starts:string;venue:string;players:string[];names:string[];yes_ids:string[];state:string}
 const box:React.CSSProperties={display:'grid',gap:12,padding:18,border:'1px solid #e1e4ec',borderRadius:18,background:'white',color:'#151c30',marginBlock:12,minWidth:0}
 const row:React.CSSProperties={display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}
 const field:React.CSSProperties={width:'100%',minWidth:0,boxSizing:'border-box',padding:12,border:'1px solid #ccd3de',borderRadius:10,fontSize:16}
@@ -30,6 +30,15 @@ export function Proposal08({sport,rival,people,close}:{sport:string;rival:Person
 }
 export function Invites08({user}:{user:string}){
  const [items,I]=useState<Game[]>([]),[busy,L]=useState(false),[note,N]=useState(''),[peer,C]=useState('')
+ async function result(g:Game,action:string,score=''){
+ if(!supabase||busy)return
+ L(true);N('')
+ try{
+ const r=await supabase.rpc('rk_score09',{p_id:g.id,p_rev:g.rev||0,p_action:action,p_score:score})
+ if(r.error){N(r.error.message);window.scrollTo(0,0);return}
+ await load()
+ }catch{N('Actualiza antes de reenviar.')}finally{L(false)}
+ }
  async function load(id?:string,action?:string){
  if(!supabase||busy)return
  L(true);N('')
@@ -40,15 +49,27 @@ export function Invites08({user}:{user:string}){
  }
  useEffect(()=>{void load()},[user])
  if(peer)return <PlayerChat185 initialPeer={peer} onReturn={()=>C('')}/>
- return <section style={box}><div style={{...row,justifyContent:'space-between'}}><strong>Invitaciones multideporte</strong><button className="outline" disabled={busy} onClick={()=>void load()}>Actualizar</button></div>
+ return <section style={box}><div style={{...row,justifyContent:'space-between'}}><strong>Partidos multideporte</strong><button className="outline" disabled={busy} onClick={()=>void load()}>Actualizar</button></div>
  {note&&<p role="alert">{note}</p>}
- {!items.length&&<small>{busy?'Consultando…':'Sin próximas invitaciones en este apartado.'}</small>}
+ {!items.length&&<small>{busy?'Consultando…':'No hay partidos en este apartado.'}</small>}
  {items.map(g=>{
  const owner=g.players[0]===user
+ const half=g.players.length/2
+ const mine=g.players.indexOf(user)<half
+ const canReview=g.author&&(g.players.indexOf(g.author)<half)!==mine
+ const names=(side:number)=>g.names.slice((side-1)*half,side*half).join(' + ')
  return <article key={g.id} style={{...box,margin:0,borderLeft:'4px solid '+(g.state==='accepted'?'#078465':'#cc1537')}}>
  <strong>{g.sport} · {g.state==='accepted'?'Aceptado':g.yes_ids.length+' de '+g.players.length+' confirmados'}</strong>
  <span>{new Date(g.starts).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})} · {g.venue}</span>
  <div style={row}>{g.players.map((id,i)=><span key={id}>{i===g.players.length/2?' vs. ':''}{id===user?'Tú':<button className="outline" onClick={()=>C(id)}>Chat · {g.names[i]}</button>}{g.yes_ids.includes(id)?' ✓':''}</span>)}</div>
- <div style={row}>{!g.yes_ids.includes(user)&&<button disabled={busy} className="primary" onClick={()=>void load(g.id,'accept')}>Aceptar</button>}
- <button disabled={busy} className="outline" onClick={()=>{if(window.confirm('¿Cancelar esta propuesta para todos?'))void load(g.id,owner?'cancel':'decline')}}>{owner?'Cancelar':g.yes_ids.includes(user)?'Retirarme':'Rechazar'}</button></div></article>})}</section>
+  {g.due?<div style={{display:'grid',gap:10}}>
+ <small>Equipo 1 · {names(1)} / Equipo 2 · {names(2)}</small>
+ {g.score&&<><strong style={{fontSize:21}}>{g.score}</strong><span>{g.decision==='confirmed'?'Resultado confirmado':g.decision==='disputed'?'Marcador impugnado':'Pendiente de confirmación'} · {names(g.winner||1)}</span></>}
+ {g.decision==='review'&&canReview&&<div style={row}><button className="primary" disabled={busy} onClick={()=>{if(window.confirm('¿Confirmar el resultado definitivo '+g.score+'?'))void result(g,'confirm')}}>Confirmar</button><button className="outline" disabled={busy} onClick={()=>void result(g,'dispute')}>Impugnar</button></div>}
+ {(!g.rev||g.decision==='disputed')&&<form style={{display:'grid',gap:8}} onSubmit={e=>{e.preventDefault();void result(g,'submit',String(new FormData(e.currentTarget).get('score')).trim().replace(/[,;\s]+/g,' '))}}>
+ <label>Marcador · equipo 1 primero<input required style={field} name="score" maxLength={60} placeholder={g.sport==='Tenis playa'?'6-4 6-3':g.sport==='Bádminton'?'21-16 21-18':'11-8 11-7 11-9'}/></label>
+ <small>Introduce cada parcial separado por un espacio. El rival debe validar el resultado.</small>
+ <button disabled={busy} className="primary">{g.rev?'Enviar corrección':'Enviar marcador'}</button></form>}
+ </div>:<div style={row}>{!g.yes_ids.includes(user)&&<button disabled={busy} className="primary" onClick={()=>void load(g.id,'accept')}>Aceptar</button>}
+ <button disabled={busy} className="outline" onClick={()=>{if(window.confirm('¿Cancelar esta propuesta para todos?'))void load(g.id,owner?'cancel':'decline')}}>{owner?'Cancelar':g.yes_ids.includes(user)?'Retirarme':'Rechazar'}</button></div>}</article>})}</section>
 }
