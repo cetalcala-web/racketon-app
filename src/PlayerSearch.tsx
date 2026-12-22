@@ -1,3 +1,4 @@
+import {Proposal08} from './Invites08'
 import RacketonDoubles107 from './RacketonDoubles107'
 import PlayerChat185 from './PlayerChat185'
 import { useEffect, useState, useRef } from 'react';
@@ -18,6 +19,7 @@ export default function PlayerSearch(props:Props){
  </>
 }
 function Results({seed,userId,onChallenge,sport,chat}:Props & {sport:string;chat:(id:string)=>void}){
+ const [rival,pick]=useState<Player|null>(null)
  const legacy=['Tenis','Pádel','Pickleball'].includes(sport)
  const [invite,setInvite]=useState<{sport:'Pádel'|'Pickleball';id:string;name:string;role:'partner'|'rival'}|null>(null)
  const [country, setCountry] = useState(''); const [city, setCity] = useState(seed?.city||'');
@@ -41,6 +43,7 @@ function Results({seed,userId,onChallenge,sport,chat}:Props & {sport:string;chat
  }catch{if(token===request.current){setBusy(false);setError('No se pudo completar la consulta. Vuelve a buscar.')}}
  }
  useEffect(() => { setPlayers([]); setSearched(false); setError(''); if(seed)void search(); return ()=>{request.current++} }, [userId]);
+ if(rival)return <Proposal08 sport={sport} rival={rival} people={players} close={()=>pick(null)}/>
  if(invite)return <><button className="outline" type="button" onClick={()=>setInvite(null)}>← Volver a jugadores</button><RacketonDoubles107 userId={userId} invite={invite}/></>
  return <div style={{maxWidth:980,margin:'24px auto 48px',display:'grid',gap:20}}>
   <div style={{padding:20,background:'#fff',border:'1px solid #e7e7eb',borderRadius:15}}>
@@ -68,6 +71,7 @@ function Results({seed,userId,onChallenge,sport,chat}:Props & {sport:string;chat
    <div style={{display:'flex',gap:6,alignItems:'center',fontSize:12,color:'#667'}}><ShieldCheck size={14}/> Perfil visible por decisión del jugador</div>
    <button type="button" className="outline" style={{minHeight:44}} onClick={()=>chat(p.user_id)}>Abrir chat</button>
    {(sport==='Pádel'||sport==='Pickleball')&&(['partner','rival'] as const).map(role=><button type="button" className={role==='partner'?'outline':'primary'} key={role} onClick={()=>{setInvite({sport:sport as 'Pádel'|'Pickleball',id:p.user_id,name:p.display_name,role});window.scrollTo(0,0)}}>{role==='partner'?'Jugar en pareja':'Desafiar en dobles'}</button>)}
+   {(!legacy||sport==='Pickleball')&&<button type="button" className="primary" onClick={()=>{pick(p);window.scrollTo(0,0)}}>{sport==='Pickleball'?'Desafío individual':'Proponer desafío'}</button>}
    {sport==='Tenis' && onChallenge && p.user_id !== userId && <button type="button" className="primary" onClick={() => onChallenge({id:p.user_id,name:p.display_name})}>Proponer desafío</button>}
   </article>)}</div>
   {!searched&&<div style={{textAlign:'center',padding:40,color:'#777'}}><Users size={36} style={{margin:'0 auto 12px'}}/><p>Utiliza los filtros para encontrar jugadores de {sport}.</p></div>}
