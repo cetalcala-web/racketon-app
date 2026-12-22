@@ -30,15 +30,16 @@ export default function History11({user,initial,children}:{user:string;initial:s
  async function read(){
  T('Cargando historial…');I([]);L(null)
  if(!db)throw Error()
- const [a,b,c]=await Promise.all([
+ const [a,b,c,d]=await Promise.all([
  sport==='Pádel'?null:db.rpc('rk_list08'),
  ['Pádel','Pickleball'].includes(sport)?db.rpc('my_doubles_107'):null,
- ['Pádel','Pickleball'].includes(sport)?db.from('racket_sport_ratings').select('sport,rating').eq('user_id',user).eq('sport',sport):db.rpc('rk_levels07')
+ ['Pádel','Pickleball'].includes(sport)?db.from('racket_sport_ratings').select('sport,rating').eq('user_id',user).eq('sport',sport):db.rpc('rk_levels07'),
+ ['Pádel','Pickleball'].includes(sport)?db.rpc('rk_deltas15'):null
  ])
  if(!alive)return
  if(a?.error||b?.error||c.error)throw Error()
  const value=c.data?.find((x:{sport:string})=>x.sport===sport)?.rating
- L(value==null?null:Number(value));I(normalize11(sport,user,a?.data||[],b?.data||[]));T('')
+ L(value==null?null:Number(value));I(normalize11(sport,user,a?.data||[],b?.data||[]).map(x=>x.id.startsWith('d')?{...x,movement:d?.data?.[x.id.slice(1)]}:x));T('')
  }
  void read().catch(()=>{if(alive)T('No se pudo cargar el historial completo.')})
  return ()=>{alive=false}

@@ -42,9 +42,9 @@ export default function RacketonDoubles107({userId,invite}:{userId:string;invite
  return <div style={{maxWidth:980,margin:'20px auto',display:'grid',gap:20}}>
  <form style={card} onSubmit={e=>void create(e)}>
  <h2 style={{margin:0}}>Nuevo desafío de dobles</h2>
- <p style={{margin:0,fontSize:13,color:'#666'}}>Los partidos competitivos se registran para el futuro rating; durante las pruebas no modifican el rating oficial. Los cuatro jugadores deben estar evaluados y visibles en el buscador.</p>
+ <p style={{margin:0,fontSize:13,color:'#666'}}>Ambas modalidades cuentan para el nivel al cerrar el acta. La confirmación rival abre 24 horas para impugnar. Los cuatro jugadores deben estar evaluados y visibles en el buscador.</p>
  <label>Deporte<select disabled={!!invite} style={field} value={sport} onChange={e=>setSport(e.target.value as Sport)}><option>Pádel</option><option>Pickleball</option></select></label>
- <label>Modalidad<select style={field} value={kind} onChange={e=>setKind(e.target.value as 'ranking'|'friendly')}><option value="ranking">Competitivo (rating en pruebas)</option><option value="friendly">Amistoso (sin rating)</option></select></label>
+ <label>Modalidad<select style={field} value={kind} onChange={e=>setKind(e.target.value as 'ranking'|'friendly')}><option value="ranking">Competitivo</option><option value="friendly">Amistoso</option></select></label>
  {selector('Tu pareja (equipo 1)',partner,setPartner,[rival1,rival2])}
  {selector('Rival 1 (equipo 2)',rival1,setRival1,[partner,rival2])}
  {selector('Rival 2 (equipo 2)',rival2,setRival2,[partner,rival1])}

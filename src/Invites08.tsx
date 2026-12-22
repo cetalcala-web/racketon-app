@@ -31,7 +31,7 @@ export function Proposal08({sport,rival,people,close}:{sport:string;rival:Person
  {pair&&<>{people.length<3&&<p>Vuelve al buscador y amplía los filtros para encontrar dos jugadores más.</p>}{select('Tu pareja',partner,A,second)}{select('Pareja rival',second,B,partner)}</>}
  <label>Fecha y hora local<input style={field} required type="datetime-local" name="date"/></label>
  <label>Club o lugar<input style={field} required maxLength={150} name="venue"/></label>
- <small>No se reserva pista. {sport==='Pickleball'?'El cambio de nivel es una simulación.':'Al confirmar el marcador, el nivel se actualiza si todos tienen rating y está activa la actualización automática.'}</small>
+ <small>No se reserva pista. Al confirmar el marcador, el nivel se actualiza si todos tienen rating y está activa la actualización automática.</small>
  {note&&<p role="alert">{note}</p>}<button disabled={busy} className="primary">{busy?'Enviando…':'Enviar invitación'}</button></>}
  <button type="button" disabled={busy} className="outline" onClick={close}>Volver a jugadores</button></form>
 }
