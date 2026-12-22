@@ -1,8 +1,8 @@
 import {useEffect,useState} from 'react'
 import {supabase} from './supabase'
 const sports=['Tenis','Pádel','Pickleball','Bádminton','Tenis de mesa','Tenis playa','Squash']
-type Result={id:string;when:string|null;won:boolean;opponent:string;score:string;delta:number|null;mode:string}
-type Duel={sport:string;id:string;decision:string;winner:number;players:string[];names:string[];starts:string;score:string;preview?:number}
+type Result={movement?:number[];id:string;when:string|null;won:boolean;opponent:string;score:string;delta:number|null;mode:string}
+type Duel={movement?:number[];sport:string;id:string;decision:string;winner:number;players:string[];names:string[];starts:string;score:string;preview?:number}
 type Pair={sport:string;id:string;status:string;players:{user_id:string;team:number;name:string}[];winning_team:number;score:number[][];proposed_at:string|null}
 export function normalize11(sport:string,user:string,duels:Duel[],pairs:Pair[]){
  const out:Result[]=[]
@@ -10,7 +10,7 @@ export function normalize11(sport:string,user:string,duels:Duel[],pairs:Pair[]){
  const i=m.players.indexOf(user),h=m.players.length/2
  if(m.sport!==sport||m.decision!=='confirmed'||i<0||![1,2].includes(m.winner))continue
  const first=i<h
- out.push({id:'s'+m.id,when:m.starts,won:m.winner===(first?1:2),opponent:(first?m.names.slice(h):m.names.slice(0,h)).join(' + '),score:first?m.score:m.score.split(' ').map(x=>x.split('-').reverse().join('-')).join(' '),mode:h===1?'Individual':'Dobles',delta:m.preview==null?null:Number(m.preview)})
+ out.push({movement:m.movement,id:'s'+m.id,when:m.starts,won:m.winner===(first?1:2),opponent:(first?m.names.slice(h):m.names.slice(0,h)).join(' + '),score:first?m.score:m.score.split(' ').map(x=>x.split('-').reverse().join('-')).join(' '),mode:h===1?'Individual':'Dobles',delta:m.preview==null?null:Number(m.preview)})
  }
  for(const m of pairs){
  if(m.sport!==sport||m.status!=='confirmed'||![1,2].includes(m.winning_team))continue
@@ -58,6 +58,7 @@ export default function History11({user,initial,children}:{user:string;initial:s
  {list.map(x=><article key={x.id} style={{border:'1px solid #e1e4ee',padding:16,borderRadius:14,display:'grid',gap:9}}>
  <div style={row}><b style={{color:x.won?'#11634e':'#aa1238'}}>{x.won?'Victoria':'Derrota'}</b><small>{x.mode} · {x.when?new Date(x.when).toLocaleDateString('es-ES'):'Sin fecha'}</small></div>
  <strong>Contra {x.opponent||'rival'}</strong><div style={{fontSize:20,fontWeight:700}}>{x.score}</div>
+ {x.movement&&<strong>Nivel · {x.movement.map(n=>Number(n).toFixed(2).replace('.',',')).join(' → ')}</strong>}
  {x.delta!=null&&<small>Simulación · {x.delta.toLocaleString('es-ES',{signDisplay:'always',minimumFractionDigits:2})}</small>}
  </article>)}
  </>}
