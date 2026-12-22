@@ -1,3 +1,4 @@
+import History11 from './History11'
 import {Invites08} from './Invites08'
 import './PlayerPanel.css';
 import PlayerStart from './PlayerStart';
@@ -201,7 +202,7 @@ function preferredPlay(id:string,active:string[]){
  try{const saved=localStorage.getItem('rk-play-'+id);if(saved&&active.includes(saved))return saved}catch{}
  return active[0]||'Tenis'
 }
-function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{quick:(city:string,level:number,sport:string)=>void;onWallet:()=>void;onHistory:()=>void;user:User;onTest:(game:string)=>void;onNavigate:(tab:Tab)=>void;onAgenda:()=>void}){
+function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{quick:(city:string,level:number,sport:string)=>void;onWallet:()=>void;onHistory:(sport:PlayerHomeSport)=>void;user:User;onTest:(game:string)=>void;onNavigate:(tab:Tab)=>void;onAgenda:()=>void}){
  const [play,setPlay]=useState('Tenis')
  function pickPlay(x:string){
  setPlay(x)
@@ -322,8 +323,8 @@ function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory
  <article><div className="r31-line"><h3>Mi actividad</h3><small>{sport}</small></div>
  <div className="r31-stats"><div><strong>{activeRating&&Number.isFinite(activeRating.matches_played)?activeRating.matches_played:'—'}</strong>Partidos de ranking</div>
  {tennis&&count>0&&<><div><strong>{wins} / {count-wins}</strong>Victorias / derrotas</div><div><strong>{percent} %</strong>Victorias</div></>}</div>
- {tennis&&points.length>1?<><svg className="r31-plot" viewBox="0 0 300 68" role="img" aria-label={'Evolución del nivel desde '+fmt(points[0])+' hasta '+fmt(points[points.length-1])}><path d="M0 9H300M0 34H300M0 60H300" stroke="#e6e9ef" strokeDasharray="3 4"/><polyline points={curve} stroke="#c81036" strokeWidth="2.8" fill="none" strokeLinejoin="round"/><circle cx={296} cy={curve.split(' ').pop()?.split(',')[1]} r="4" fill="#c81036"/></svg><p>Balance y evolución · últimos {count} partidos del historial</p></>:<p>{tennis?'La evolución aparecerá cuando haya resultados confirmados.':'El historial detallado de este deporte aún no está disponible.'}</p>}
- <button className="r31-link" onClick={()=>onTest(sport)}>{activeRating?'Ver mi perfil deportivo':!selectedEnabled?'Activar '+sport+' y hacer el test':'Consultar mi test de '+sport} <ArrowRight size={16}/></button>
+ {tennis&&points.length>1?<><svg className="r31-plot" viewBox="0 0 300 68" role="img" aria-label={'Evolución del nivel desde '+fmt(points[0])+' hasta '+fmt(points[points.length-1])}><path d="M0 9H300M0 34H300M0 60H300" stroke="#e6e9ef" strokeDasharray="3 4"/><polyline points={curve} stroke="#c81036" strokeWidth="2.8" fill="none" strokeLinejoin="round"/><circle cx={296} cy={curve.split(' ').pop()?.split(',')[1]} r="4" fill="#c81036"/></svg><p>Balance y evolución · últimos {count} partidos del historial</p></>:<p>{tennis?'La evolución aparecerá cuando haya resultados confirmados.':'Consulta los resultados confirmados de este deporte.'}</p>}
+ <button className="r31-link" onClick={()=>onHistory(sport)}>Ver historial · {sport} <ArrowRight size={16}/></button> <button className="r31-link" onClick={()=>onTest(sport)}>{activeRating?'Ver mi perfil deportivo':!selectedEnabled?'Activar '+sport+' y hacer el test':'Consultar mi test de '+sport} <ArrowRight size={16}/></button>
  </article>
  <article><div className="r31-line"><h3>Retos de la semana</h3><Trophy size={21}/></div>
  <p>Tenis · Del lunes al domingo</p>
@@ -332,7 +333,7 @@ function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory
  <button className="r31-link" onClick={()=>onNavigate('Desafíos')}>Desafíos recibidos · {pending??'—'} <ArrowRight size={16}/></button>
  </article>
  </div>
- <article><div className="r31-line"><h3>Últimos resultados · Tenis</h3><button className="r31-link" onClick={onHistory}>Historial <ArrowRight size={15}/></button></div>
+ <article><div className="r31-line"><h3>Últimos resultados · Tenis</h3><button className="r31-link" onClick={()=>onHistory('Tenis')}>Historial <ArrowRight size={15}/></button></div>
  {recent.length?recent.map((r,i)=><div className="r31-result" key={i}><b data-win={r.won}>{r.won?'V':'D'}</b><div><strong>{r.opponent_name||'Rival'}</strong><p>{Number.isFinite(Date.parse(r.played_at))?date(r.played_at):''} {r.venue}</p></div><b>{r.score}</b><strong>{Number.isFinite(r.rating_delta)?(r.rating_delta>0?'+':'')+fmt(r.rating_delta):'—'}</strong></div>):<p>{weekly===null?'Historial no disponible.':'Aquí verás el marcador y el cambio de nivel de cada partido confirmado.'}</p>}
  </article></section>
 }
@@ -1156,6 +1157,7 @@ function PendingPlayerModule({title,description}:{title:string;description:strin
  return <div className="rk236-pending" style={navCard}><CalendarDays aria-hidden="true" size={24}/><h2 style={{marginTop:0}}>{title}</h2><p style={{color:'#64748b'}}>{description}</p><span style={{fontSize:12,color:'#9a3412',fontWeight:700}}>PENDIENTE DE DESARROLLO · No disponible todavía</span></div>;
 }
 function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:User;opponent:{id:string;name:string}|null;onClearOpponent:()=>void;onChallenge:(p:{id:string;name:string})=>void}){
+ const [historySport,setHistorySport]=useState<PlayerHomeSport>('Tenis')
  const [area,setArea]=useState<PlayerArea>('Inicio');
  const [sub,setSub]=useState('Mi panel');
  const [targetGame,setTargetGame]=useState('')
@@ -1241,7 +1243,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   <div className={'rkt-screen-body'+(sub==='Mi panel'?'':' rk236-interior')}>
   {sub!=='Mi panel'&&sub!=='Mis ligas'&&(()=>{const I=area==='Competir'?Trophy:area==='Clasificaciones'?ChartNoAxesColumnIncreasing:area==='Reservas'?MapPin:sub==='Mi agenda'?CalendarDays:sub==='Avisos'?Bell:sub==='Mensajes'?Users:UserRound;const descriptions:Record<string,string>={'Mis datos':'Gestiona tu cuenta y tus preferencias.','Mi agenda':'Organiza tu actividad deportiva.','Avisos':'Consulta las novedades y acciones pendientes.','Mensajes':'Conecta con otros jugadores.','Mis competiciones':'Consulta tu actividad competitiva.','Explorar competiciones':'Encuentra nuevas oportunidades para competir.','Desafíos':'Encuentra rivales y organiza tus partidos.','Clasificaciones RACKETON':'Consulta la clasificación por deporte.','Mi rating':'Conoce tu nivel competitivo.','Historial':'Consulta tu evolución deportiva.','Mis ligas':'Consulta tus ligas y rankings.'};return <header className="rk236-hero"><div><small>RACKETON / {area.toUpperCase()}</small><h2>{sub}</h2><p>{descriptions[sub]|| (area==='Reservas'?'Espacio de pistas, reservas y clubes.':'Tu espacio deportivo.')}</p></div><I aria-hidden="true" size={28}/></header>})()}
   <div className={sub==='Mi panel'?undefined:'rk236-module'} style={sub==='Mi panel'?{display:'contents'}:undefined}>
-  {area==='Inicio'&&sub==='Mi panel'?<PlayerStart key={user.id} id={user.id}><PlayerHome102 quick={(city,level,sport)=>{go("Competir","Buscar jugadores");setSeed({city,level,sport})}} onWallet={()=>{setDataTab('Mi monedero');go('Inicio','Mis datos')}} onHistory={()=>go('Clasificaciones','Historial')} onTest={openTest} user={user} onAgenda={()=>go('Inicio','Mi agenda')} onNavigate={(old:Tab)=>{if(old==='Jugadores')go('Competir','Buscar jugadores');else if(old==='Desafíos')go('Competir','Desafíos');else if(old==='Rankings'||old==='Mis ligas')go('Clasificaciones',old==='Mis ligas'?'Mis ligas':'Clasificaciones RACKETON');else if(old==='Perfil'){setDataTab('Datos personales');go('Inicio','Mis datos')}else if(old==='Reservas')go('Reservas');else if(old==='Torneos')go('Competir','Explorar competiciones');}}/></PlayerStart>:
+  {area==='Inicio'&&sub==='Mi panel'?<PlayerStart key={user.id} id={user.id}><PlayerHome102 quick={(city,level,sport)=>{go("Competir","Buscar jugadores");setSeed({city,level,sport})}} onWallet={()=>{setDataTab('Mi monedero');go('Inicio','Mis datos')}} onHistory={x=>{setHistorySport(x);go('Clasificaciones','Historial')}} onTest={openTest} user={user} onAgenda={()=>go('Inicio','Mi agenda')} onNavigate={(old:Tab)=>{if(old==='Jugadores')go('Competir','Buscar jugadores');else if(old==='Desafíos')go('Competir','Desafíos');else if(old==='Rankings'||old==='Mis ligas')go('Clasificaciones',old==='Mis ligas'?'Mis ligas':'Clasificaciones RACKETON');else if(old==='Perfil'){setDataTab('Datos personales');go('Inicio','Mis datos')}else if(old==='Reservas')go('Reservas');else if(old==='Torneos')go('Competir','Explorar competiciones');}}/></PlayerStart>:
   area==='Competir'&&sub==='Mis competiciones'?<PlayerCompetitions136 userId={user.id}/>:
   area==='Competir'&&sub==='Explorar competiciones'?<CompetitionExplorer130 userId={user.id}/>:
   area==='Competir'&&sub==='Buscar jugadores'?<div style={navCard}><PlayerSearch key={seed?"quick":"manual"} seed={seed} userId={user.id} onChallenge={p=>{onChallenge(p);go('Competir','Desafíos')}}/></div>:
@@ -1249,7 +1251,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   area==='Clasificaciones'&&sub==='Clasificaciones RACKETON'?<RacketonNationalRanking108 userId={user.id} onChallenge={(p:{id:string;name:string})=>{onChallenge(p);go('Competir','Desafíos')}}/>:
   area==='Clasificaciones'&&sub==='Mis ligas'?<PlayerLeagues userId={user.id}/>:
   area==='Clasificaciones'&&sub==='Mi rating'?<><div style={navCard}><h2>Mi rating y perfil competitivo</h2><TennisCompetitiveProfile userId={user.id}/></div><div style={navCard}><h2>Simulador de rating · Tenis</h2><TennisRatingSimulation1091 userId={user.id}/></div></>:
-  area==='Clasificaciones'&&sub==='Historial'?<div style={navCard}><h2>Historial y evolución del rating · Tenis</h2><TennisRatingHistory userId={user.id}/><p style={{fontSize:13,color:'#64748b'}}>Las estadísticas históricas de pádel y pickleball se incorporarán cuando haya resultados competitivos disponibles.</p></div>:
+  area==='Clasificaciones'&&sub==='Historial'?<div style={navCard}><History11 key={user.id} user={user.id} initial={historySport}><TennisRatingHistory userId={user.id}/></History11></div>:
   area==='Inicio'&&sub==='Mi agenda'?<PlayerAgenda121 userId={user.id}/>: 
   area==='Inicio'&&sub==='Mensajes'?<PlayerChat185 key={user.id+chatPeer} initialPeer={chatPeer}/>: 
   area==='Inicio'&&sub==='Avisos'?<><PendingNotices193 userId={user.id} onNavigate={go}/><PlayerNotices128 userId={user.id} onNavigate={go}/></>: 
