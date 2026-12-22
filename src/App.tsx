@@ -1,3 +1,4 @@
+import {Wallet17} from './Wallet17'
 import Bookings16 from './Bookings16'
 import History11 from './History11'
 import {Invites08} from './Invites08'
@@ -10,7 +11,7 @@ import PlayerChat185 from './PlayerChat185';
 import SchoolManager090 from './SchoolManager091';
 import {PlayerEnrollments084} from './RankingEnrollments084';
 import { useEffect, useState } from 'react';
-import { Home, Trophy, CalendarDays, Users, UserRound, LogIn, LogOut, Menu, X, ChartNoAxesColumnIncreasing, ShieldCheck, ArrowRight, MapPin, Wallet, Bell, Dumbbell, CheckCircle2, RotateCcw, Search, Swords, ListChecks, UserPen, History } from 'lucide-react';
+import { Home, Trophy, CalendarDays, Users, UserRound, LogIn, LogOut, Menu, X, ChartNoAxesColumnIncreasing, ShieldCheck, ArrowRight, MapPin, Wallet, Bell, Dumbbell, CheckCircle2, RotateCcw, Search, Swords, ListChecks, UserPen } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { configured, supabase } from './supabase';
@@ -404,23 +405,6 @@ function PlayerAccountSettings119({user}:{user:User}){
  </div>;
 }
 
-function PlayerWallet120(){
- return <div className="rkt-personal-wrap">
-  <div className="rkt-personal-card rkt-wallet-hero">
-   <div className="rkt-personal-card-title"><div><h2>Mi monedero RACKETON</h2><p>Gestiona desde aquí los futuros pagos de inscripciones, reservas y servicios de la plataforma.</p></div><Wallet size={27}/></div>
-   <div className="rkt-wallet-balance"><span>Saldo disponible</span><strong>— €</strong><small>Saldo no disponible: los pagos todavía no están activados.</small></div>
-   <div className="rkt-wallet-actions"><button type="button" disabled>Recargar saldo</button><button type="button" disabled>Retirar saldo</button></div>
-  </div>
-  <div className="rkt-personal-card"><div className="rkt-personal-card-title"><div><h2>Movimientos</h2><p>Aquí aparecerán los cargos, recargas, devoluciones y pagos cuando se active el servicio.</p></div><History size={21}/></div>
-   <div className="rkt-wallet-empty"><Wallet size={30}/><strong>Todavía no hay movimientos disponibles</strong><span>No se han habilitado operaciones con dinero real.</span></div>
-  </div>
-  <div className="rkt-personal-card"><div className="rkt-personal-card-title"><div><h2>Seguridad y pagos</h2><p>Los pagos se habilitarán cuando RACKETON integre un proveedor de pagos autorizado.</p></div><ShieldCheck size={22}/></div>
-   <p className="rkt-wallet-note">RACKETON no almacena números de tarjeta en esta pantalla. Hasta completar la integración de pagos y su verificación, no se aceptarán recargas ni se mostrará un saldo ficticio.</p>
-  </div>
-  <style>{`.rkt-wallet-hero{background:linear-gradient(125deg,#fff 55%,#fff0f0)}.rkt-wallet-balance{border:1px solid #f0d9d9;border-radius:16px;padding:23px;margin-top:16px;background:#fff;display:flex;flex-direction:column;gap:7px}.rkt-wallet-balance>span{font-size:13px;color:#64748b;font-weight:700}.rkt-wallet-balance strong{font-size:39px;color:#1e293b;letter-spacing:-1px}.rkt-wallet-balance small{color:#64748b}.rkt-wallet-actions{display:flex;gap:10px;margin-top:15px;flex-wrap:wrap}.rkt-wallet-actions button{padding:11px 18px;border-radius:10px;border:1px solid #e2e8f0;background:#f1f5f9;color:#94a3b8;cursor:not-allowed;font-weight:700}.rkt-wallet-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;padding:35px 12px;color:#64748b}.rkt-wallet-empty strong{color:#334155}.rkt-wallet-note{color:#475569;line-height:1.65;margin-bottom:0}`}</style>
- </div>;
-}
-
 type TrainingConfig122={sport:string;level:string;days:number;duration:number;goal:string;weekdays:number[];equipment:string[];start_date?:string};
 const trainingDefault122:TrainingConfig122={sport:'Tenis',level:'Intermedio',days:3,duration:30,goal:'Preparación general',weekdays:[1,3,5],equipment:['Peso corporal']};
 type TrainingExercise122={name:string;sets:number;reps:string;rest:number;tip:string};
@@ -577,7 +561,22 @@ function PlayerAgenda121({userId,compact}:{userId:string;compact?:()=>void}){
   void fetchEvents().catch(()=>{if(active)markPartial(true)})
   return()=>{active=false}
  },[userId])
- const calendarEvents=[...events,...chatEvents,...trainingEvents,...tournaments];
+ const [reservations,setReservations]=useState<AgendaEvent121[]>([])
+ useEffect(()=>{
+ let live=true
+ async function sync(){
+ if(!supabase)return
+ const r=await supabase.rpc('rk_list16',{p_view:'mine',p_club:null,p_day:null})
+ if(!live||r.error)return
+ setReservations((r.data||[]).map((x:{booking:string;starts:string;ends:string;court:string;club:string;sport:string;city:string})=>{
+ const d=new Date(x.starts)
+ return {id:'bk-'+x.booking,date:d.toLocaleDateString('sv-SE')+'T'+d.toTimeString().slice(0,8),title:x.sport+' · '+x.court,category:'Reservas',subtitle:x.club+' · hasta las '+new Date(x.ends).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),status:'Confirmada',venue:[x.club,x.city].filter(Boolean).join(' · ')}
+ }))
+ }
+ void sync();window.addEventListener('focus',sync);const timer=setInterval(sync,60000)
+ return()=>{live=false;clearInterval(timer);window.removeEventListener('focus',sync)}
+ },[userId])
+ const calendarEvents=[...reservations,...events,...chatEvents,...trainingEvents,...tournaments];
  const trainingStats={planned:trainingEvents.filter(e=>e.date.slice(0,7)===trainingDate126(month).slice(0,7)).length,done:trainingEvents.filter(e=>e.date.slice(0,7)===trainingDate126(month).slice(0,7)&&e.status==='Realizado').length};
  const saveMove=async()=>{if(!supabase||!moving||!targetDate)return;const original=moving.replace('training-','');if(targetDate===original){setMoving(null);return;}if(!training?.start_date||targetDate<training.start_date){setMoveError('Selecciona una fecha dentro de la temporada.');return;}const end=new Date(training.start_date+'T12:00:00');end.setDate(end.getDate()+364);if(targetDate>trainingDate126(end)){setMoveError('La fecha debe estar dentro de las 52 semanas.');return;}if(trainingEvents.some(e=>e.id!==moving&&e.date===targetDate)){setMoveError('Ya tienes otro entrenamiento ese día.');return;}if(events.some(e=>e.date.slice(0,10)===targetDate)){setMoveError('Hay un desafío programado ese día. Selecciona otro.');return;}setMoveBusy(true);const r=await supabase.from('player_training_reschedules').upsert({user_id:userId,original_date:original,new_date:targetDate,updated_at:new Date().toISOString()},{onConflict:'user_id,original_date'});setMoveBusy(false);if(r.error){setMoveError('No se pudo reprogramar: '+r.error.message);return;}setMoved(v=>({...v,[original]:targetDate}));setMoving(null);setMoveError('')};
 
@@ -1260,7 +1259,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
     <div className="rkt-personal-tabs">{([{name:'Datos personales',icon:UserRound},{name:'Perfil deportivo',icon:Trophy},{name:'Privacidad',icon:ShieldCheck},{name:'Configuración',icon:UserPen},{name:'Mi monedero',icon:Wallet},{name:'Familia',icon:Users}] as {name:string;icon:LucideIcon}[]).map(item=>{const I=item.icon;return <button key={item.name} className={dataTab===item.name?'active':''} type="button" onClick={()=>{setTargetGame('');setDataTab(item.name)}}><I size={17}/>{item.name}</button>})}</div>
     {dataTab==='Perfil deportivo'?<PlayerStart id={user.id} target={targetGame} onExit={()=>{setTargetGame('');setDataTab('Datos personales')}}/>:dataTab==='Datos personales'?<>
     <div className="rkw-profile-link"><div><small>RANKING RACKETON</small><h3>Descubre tu nivel</h3><span>Activa tus deportes, continúa el test o consulta tus niveles.</span></div><button type="button" onClick={()=>openTest()}>Mi test de nivel →</button></div>
-    <PlayerProfile user={user} mode="personal"/></>:dataTab==='Privacidad'?<PlayerProfile user={user} mode="privacy"/>:dataTab==='Configuración'?<PlayerAccountSettings119 user={user}/>:dataTab==='Familia'?<Family202 key={user.id} userId={user.id}/>:dataTab==='Mi monedero'?<PlayerWallet120/>:<PendingPlayerModule title={dataTab} description={planned[dataTab]||'Esta sección se desarrollará próximamente.'}/>}
+    <PlayerProfile user={user} mode="personal"/></>:dataTab==='Privacidad'?<PlayerProfile user={user} mode="privacy"/>:dataTab==='Configuración'?<PlayerAccountSettings119 user={user}/>:dataTab==='Familia'?<Family202 key={user.id} userId={user.id}/>:dataTab==='Mi monedero'?<Wallet17/>:<PendingPlayerModule title={dataTab} description={planned[dataTab]||'Esta sección se desarrollará próximamente.'}/>}
   </div>:
   area==='Reservas'?<Bookings16 key={user.id+sub} tab={sub}/>:
   <PendingPlayerModule title={sub} description={planned[sub]||'Este módulo se implementará de forma independiente, manteniendo la navegación aprobada.'}/>}
