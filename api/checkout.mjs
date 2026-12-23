@@ -75,7 +75,7 @@ export default async function handler(req,res){
  }
  stage="TURNO"
  if(info.amount<50||Date.parse(info.starts)<=Date.now())throw Error()
- const s=await stripe('',{mode:'payment','payment_method_types[0]':'card','line_items[0][price_data][currency]':'eur','line_items[0][price_data][unit_amount]':info.amount,'line_items[0][price_data][product_data][name]':'RACKETON · Reserva '+booking.slice(0,8),'line_items[0][quantity]':'1','metadata[booking]':booking,'metadata[uid]':user.id,'metadata[rk_club]':club,success_url:origin+'/?pago=volver',cancel_url:origin+'/?pago=volver',expires_at:Math.floor(Date.now()/1000)+1860})
+ const s=await stripe('',{mode:'payment','allowed_payment_method_types[0]':'card','line_items[0][price_data][currency]':'eur','line_items[0][price_data][unit_amount]':info.amount,'line_items[0][price_data][product_data][name]':'RACKETON · Reserva '+booking.slice(0,8),'line_items[0][quantity]':'1','metadata[booking]':booking,'metadata[uid]':user.id,'metadata[rk_club]':club,success_url:origin+'/?pago=volver',cancel_url:origin+'/?pago=volver',expires_at:Math.floor(Date.now()/1000)+1860})
  await apply(booking,user.id,'bind',s.id,s.amount_total)
  return res.json({url:s.url})
  }catch{return res.status(409).json({code:stage})}
