@@ -182,7 +182,16 @@ nav{gap:clamp(12px,1.55vw,25px)}nav a{color:#51535e}
 @media(max-width:1160px){nav.open{position:absolute;top:100%;left:0;right:0;background:white;display:grid;gap:0;padding:12px 5% 22px;box-shadow:0 20px 28px #05132922;max-height:75vh;overflow:auto}#menu a{border-bottom:1px solid #eee}}
 @media(max-width:740px){header{padding:0 3%}.lead{padding:32px 0 0}.lead p{line-height:1.55}.quick{font-size:13px;margin-top:6px}.row .art{margin:0 auto -2%;width:92%}.lead .bar{margin-top:16px}.actions>*+*{margin-left:5px}.actions button{min-height:40px}.actions #toggle{width:37px}.wrap{padding:38px 5%}.sports{padding:12px 3%;display:flex;flex-wrap:wrap;justify-content:center}.sports i{display:none}.sports span{font-size:10px;letter-spacing:0}.lead .bar>*+*{margin-left:7px}.lead .btn{font-size:12px;padding:12px 10px}.switch button{padding:10px 12px}.lead .eyebrow{letter-spacing:1.4px}.lead h1{margin-top:14px}#demo .grid{gap:16px}}
 @media(max-width:360px){header .logo svg{display:none}.actions button,.actions .btn{padding:6px 5px}.lead .bar{display:grid;grid-template-columns:1fr 1fr}.lead .bar .btn{margin:0;font-size:11px;padding:10px 3px}.lead .bar .btn+.btn{margin-left:5px}}
-@media(min-width:1161px){#menu{gap:0}#menu a+a{margin-left:1.35vw}}.lead .btn{gap:0}.lead .btn span{margin-left:8px}#panel .amBtn{margin-right:5px}@media(max-width:740px){#demo{padding-block:20px}#demo h2{font-size:27px;margin:6px 0}#demo .hint{font-size:11px;margin:6px 0}#demo .switch{margin-top:7px}#demo .grid{gap:6px}#demo .line{padding-block:8px}#demo #intro{font-size:13px;line-height:1.45;margin:6px 0}#demo .plSteps{margin:12px 0}} </style>
+@media(min-width:1161px){#menu{gap:0}#menu a+a{margin-left:1.35vw}}.lead .btn{gap:0}.lead .btn span{margin-left:8px}#panel .amBtn{margin-right:5px}@media(max-width:740px){#demo{padding-block:20px}#demo h2{font-size:27px;margin:6px 0}#demo .hint{font-size:11px;margin:6px 0}#demo .switch{margin-top:7px}#demo .grid{gap:6px}#demo .line{padding-block:8px}#demo #intro{font-size:13px;line-height:1.45;margin:6px 0}#demo .plSteps{margin:12px 0}} 
+.rk21{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 26px;background:#fff;padding:19px 4%;border-bottom:1px solid #e6e8ed;color:#172135}
+.rk21 strong{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#b60d2e}
+#sport21{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#sport21 button{font:inherit;font-weight:650;font-size:14px;cursor:pointer;min-height:44px;background:white;border-radius:22px;border:1px solid #dfe1e8;padding:8px 16px;color:#192034}
+#sport21 button:is(:hover,:focus-visible,[aria-pressed=true]){background:#171926;color:white;border-color:#171926}
+#sport21 button:focus-visible{outline:3px solid #da183c;outline-offset:2px}
+#playerArea{scroll-margin-top:96px}
+@media(max-width:600px){#sport21 button{font-size:13px;padding:7px 11px}.rk21{padding:18px 10px}.lead .eyebrow{letter-spacing:1.2px;font-size:10px}}
+</style>
 <body id="inicio">
 <!-- Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
 
@@ -280,7 +289,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. -->
 <header><a href="#inicio" class="logo" aria-label="Racketon inicio"><svg viewBox="0 0 51 45" aria-hidden="true"><g transform="translate(7 1) skewX(-9)"><rect width="43" height="43" rx="10" fill="#c81032"/><path fill="white" fill-rule="evenodd" d="M10 33V10H23Q34 10 34 18Q34 24 28 26L33 33H24L20 27H18V33ZM18 16V21H23Q26 21 26 18.5Q26 16 23 16Z"/><circle cx="37" cy="6" r="1.7" fill="white"/></g></svg><span>RACKET<b>ON</b></span></a>
 <nav id="menu"><a href="#jugadores">Jugadores</a><a href="#clubes">Clubes</a><a href="#entrenadores">Entrenadores</a><a href="#competicion">Competición</a><a href="#federaciones">Federaciones</a><a href="#planes">Planes</a></nav>
 <div class="actions"><button data-auth="Entrar">Entrar</button><button class="btn" data-auth="Registro">Regístrate</button><button class="mobile" id="toggle" aria-expanded="false" aria-controls="menu" aria-label="Menú">☰</button></div></header>
-<main><section class="row"><div class="lead"><div class="eyebrow">Tenis · Pádel · Pickleball</div><h1>Juega.<br>Compite.<br><em>Evoluciona.</em></h1><p>Encuentra rivales de tu nivel, organiza un partido o juega el circuito de aficionados. Tu cuenta es gratuita.</p><div class="bar"><a class="btn" href="#jugadores">Soy jugador <span>→</span></a><a class="btn ghost" href="#clubes">Gestiono un club <span>→</span></a></div><a class="quick" href="#demo" id="startCup">▷ &nbsp; Probar el circuito sin registrarme</a></div><svg class="art" viewBox="0 0 700 580" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<main><section class="row"><div class="lead"><div class="eyebrow">Todos los deportes de raqueta</div><h1>Juega.<br>Compite.<br><em>Evoluciona.</em></h1><p>Encuentra rivales de tu nivel, reserva pista o mesa y compite en el circuito de aficionados. Una cuenta gratuita para todos tus deportes.</p><div class="bar"><a class="btn" href="#jugadores">Soy jugador <span>→</span></a><a class="btn ghost" href="#clubes">Gestiono un club <span>→</span></a></div><a class="quick" href="#demo" id="startCup">▷ &nbsp; Probar el circuito sin registrarme</a></div><svg class="art" viewBox="0 0 700 580" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
 <linearGradient id="glass" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <radialGradient id="orb" cx=".28" cy=".2" r=".82"><stop stop-color="#fff"/><stop offset=".7" stop-color="#f8f6f7"/><stop offset="1" stop-color="#baa5ad"/></radialGradient>
@@ -302,11 +311,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE. -->
 <text x="29" y="143" font-size="34" letter-spacing="-1.7">partido empieza</text>
 <text x="29" y="181" font-size="34" letter-spacing="-1.7">aquí<tspan fill="#c81032">.</tspan></text>
 <path d="M30 207H351" stroke="#d7d9de"/>
-<text x="30" y="239" font-size="11.5" letter-spacing="1.35" fill="#585b65">TENIS  ·  PÁDEL  ·  PICKLEBALL</text>
+<text x="30" y="239" font-size="11.5" letter-spacing="1.35" fill="#585b65">TU NIVEL  ·  TU CLUB  ·  TU COMUNIDAD</text>
 <g transform="translate(336 230)" stroke="#ca1034" stroke-width="2" fill="none"><path d="M-7 7L7 -7M-6 -7H7V6"/></g>
 </g></g></a>
 <g transform="translate(495 94) rotate(-24)"><ellipse cy="46" rx="31" ry="10" opacity=".45" filter="url(#soft)"/><circle r="23" fill="url(#orb)"/><path d="M-18 -14Q1 0 -18 14M18 -14Q-1 0 18 14" stroke="#b6aab0" opacity=".7" fill="none" stroke-width="1.5"/></g>
-</svg></section><div class="sports"><span>Tenis</span><i></i><span>Pádel</span><i></i><span>Pickleball</span><i></i><span>Squash</span><i></i><span>Bádminton</span></div>
+</svg></section><div role="group" class="rk21" aria-label="Explorar el ranking de cada deporte"><strong>Explora tu deporte</strong><div id="sport21"></div></div>
 <section class="wrap" id="perfiles"><div class="eyebrow">Descubre Racketon</div><h2>Elige tu perfil</h2>
 <div class="switch" id="choices" aria-label="Perfiles"></div>
 <section id="playerArea" aria-label="Descubre tu espacio de jugador" hidden>
@@ -334,7 +343,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. -->
 <details><summary>¿Qué planes y precios hay?</summary><p>La cuenta de jugador es gratuita. Durante el lanzamiento, RACKETON tampoco cobra por reservar, crear ligas ni probar Plus. El alquiler y las inscripciones de terceros se pagan aparte. Esta presentación no permite contratar ni realiza cobros.</p></details>
 <details><summary>¿Puedo entrar como árbitro o federación?</summary><p>El acceso independiente para estos perfiles está previsto para una fase posterior. Aquí puedes consultar el alcance propuesto para cada uno.</p></details>
 <div class="bar"><button class="btn" data-auth="Registro">Crear mi cuenta ↗</button><a href="#inicio">Volver arriba ↑</a></div></div></section></main>
-<footer><strong>RACKETON</strong><span>Tenis · Pádel · Pickleball</span><a href="#perfiles">Ver perfiles</a></footer>
+<footer><strong>RACKETON</strong><span>Todos los deportes de raqueta</span><a href="#perfiles">Ver perfiles</a></footer>
 <dialog id="auth"><button id="close" aria-label="Cerrar">✕</button><h3 id="authTitle"></h3><p id="authInfo"></p><a class="btn" href="/" target="_top">Ir al inicio ↗</a></dialog>
 <script>
 const $=id=>document.getElementById(id)
@@ -354,11 +363,13 @@ const sportsData=[
  ['Pádel','Playtomic','5','Dobles','Devuelve la salida de pared más allá de la línea de saque','Recupera la red en pareja después de un globo profundo'],
  ['Pickleball','DUPR','4,32','Dobles','Enlaza dinks cruzados sin levantar la pelota','Acércate a la zona de no volea tras un tercer golpe corto'],
  ['Squash','','5,7','Individual','Mantén la pelota cerca de la pared lateral','Combina un golpe largo y una dejada y recupera la T'],
- ['Bádminton','','4,8','Individual','Alterna envíos altos al fondo por ambos lados','Combina un clear profundo y una dejada']
+ ['Bádminton','','4,8','Individual','Alterna envíos altos al fondo por ambos lados','Combina un clear profundo y una dejada'],
+ ['Tenis de mesa','','5,4','Individual','Alterna bloqueos de derecha y revés','Abre con topspin sobre una devolución cortada'],
+ ['Tenis playa','','6,2','Dobles','Mantén la volea baja sobre la red','Coordina con tu pareja la cobertura del centro']
 ]
 const menuP=[
  ['Inicio','Tu ficha personal.','Consulta tu saldo, tus próximos partidos y tu evolución en cada deporte. Desde aquí puedes entrar en tu liga, preparar una sesión o elegir el reto de la semana.'],
- ['Ranking RACKETON','Tu nivel, deporte a deporte.','Un 8,1 en tenis, un 5 en pádel o un 4,32 en pickleball. Cada deporte tiene su propia escala. Consulta tu evolución y, si quieres, compara tu puntuación con la de tus amigos.'],
+ ['Ranking RACKETON','Tu nivel, deporte a deporte.','Elige un deporte para ver un ejemplo de nivel y su evolución. Si quieres, compara tu puntuación con la de tus amigos.'],
  ['Competiciones','Encuentra tu próxima competición.','Explora las inscripciones abiertas o entra en las competiciones que ya disputas para consultar tu próximo encuentro y la clasificación.'],
  ['Mis ligas','Organiza tu propia competición.','Crea una liga privada, organiza un torneo con amigos o forma una plantilla Fantasy. Solo las personas invitadas participan en tu competición privada.'],
  ['Reservas','Tu pista y tu agenda, juntas.','Busca clubes y compara horas libres. Consulta también dónde y cuándo juegas tus próximos partidos, incluidas las citas de liga.'],
@@ -377,8 +388,8 @@ const rewards=[['Bote de pelotas',50],['Camiseta RACKETON',100],['Una hora de pi
 const taskNames=['Camina 10.000 pasos','Completa 3 sesiones físicas','Juega con 2 rivales distintos','Prueba un deporte nuevo']
 const fmt=v=>String(v).replace(/\B(?=(\d{3})+(?!\d))/g,'.')
 const points=()=>tasks.reduce((sum,v,i)=>sum+(v===targets[i]?awards[i]:0),0)-Array.from(paid).reduce((sum,i)=>sum+rewards[i][1],0)
-const friendScores=[['7,8','8,3'],['4,7','5,2'],['4,05','4,41'],['5,3','5,9'],['4,3','5,1']]
-const histP=[['7,6','7,8','7,7','8','8,1'],['4,5','4,6','4,8','4,7','5'],['4,02','4,13','4,09','4,25','4,32'],['5,1','5,3','5,5','5,4','5,7'],['4,4','4,5','4,6','4,7','4,8']]
+const friendScores=[['7,8','8,3'],['4,7','5,2'],['4,05','4,41'],['5,3','5,9'],['4,3','5,1'],['5,2','5,8'],['6,4','6,1']]
+const histP=[['7,6','7,8','7,7','8','8,1'],['4,5','4,6','4,8','4,7','5'],['4,02','4,13','4,09','4,25','4,32'],['5,1','5,3','5,5','5,4','5,7'],['4,4','4,5','4,6','4,7','4,8'],['5','5,2','5,1','5,3','5,4'],['5,7','5,8','6','5,9','6,2']]
 const pathsP=['M4 20v-6h4v6m2 0V9h4v11m2 0V4h4v16','M4 16l6-6 4 4 7-9m-6 0h6v6','M7 4h10v6a5 5 0 0 1-10 0zM7 6H3q0 6 5 6m9-6h4q0 6-5 6M12 15v5m-4 0h8','M4 5h16v14H4zM4 12h16M12 5v14','M3 5h18v16H3zM3 10h18M8 3v4m8-4v4M8 15h3','M2 12h5l3-8 4 16 3-8h5','M9 14L5 3h4l3 7 3-7h4l-4 11M17 16a5 5 0 1 1-10 0 5 5 0 1 1 10 0']
 const iconP=i=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+pathsP[i]+'"/></svg>'
 const escapeP=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')
@@ -387,8 +398,15 @@ const btnP=(key,i,label,on=false)=>'<button type="button" class="pick3" data-key
 const groupP=(key,labels,active)=>'<div class="p3buttons">'+labels.map((v,i)=>btnP(key,i,v,i===active)).join('')+'</div>'
 const statP=(label,value)=>'<div class="p3stat"><small>'+label+'</small><strong>'+value+'</strong></div>'
 const topP=(label)=>'<div class="p3top"><b>'+iconP(area)+' RACKET<span>ON</span></b><small>'+label+' · Demo</small></div>'
-const agendaP=a=>line(a.d+' dic · '+a.h+' · '+sportsData[a.s][0]+'<small>'+a.t+'</small>',clubs[a.c]+'<small>Pista '+a.p+'</small>')
+const agendaP=a=>line(a.d+' dic · '+a.h+' · '+sportsData[a.s][0]+'<small>'+a.t+'</small>',clubs[a.c]+'<small>'+(a.s===5?'Mesa ':'Pista ')+a.p+'</small>')
+sportsData.forEach(([name],i)=>{
+ const b=document.createElement('button')
+ b.type='button';b.textContent=name;b.setAttribute('aria-label','Ver ranking de ejemplo · '+name)
+ b.onclick=()=>{profile('jugadores',false);sp=i;player(1);$('playerArea').scrollIntoView({block:'start'});$('playerTabs').children[1].focus({preventScroll:true})}
+ $('sport21').append(b)
+})
 function drawPlayer(){
+ Array.from($('sport21').children).forEach((el,j)=>el.setAttribute('aria-pressed',String(area===1&&sp===j)))
  const [game,reference,rating,type,control,attack]=sportsData[sp]
  const [,title,desc]=menuP[area]
  $('playerTitle').textContent=title;$('playerText').textContent=desc
@@ -416,7 +434,7 @@ function drawPlayer(){
    ;['Open de invierno','Liga de primavera'].forEach((v,i)=>{card+='<h3>'+v+'</h3>'+line(type+' · '+game,i?'8 plazas':'4 plazas')+btnP('event',i,selectedGame===i?'Cerrar detalles':'Ver fechas y sede',selectedGame===i)
     if(selectedGame===i)card+=line('Cierre',i?'5 de marzo':'8 de enero')+line('Inicio',i?'15 de marzo':'16 de enero')+line('Sede',clubs[i])})
   }else{
-   const pos=[5,3,2,4,6][sp]
+   const pos=[5,3,2,4,6,3,4][sp]
    card=topP(game+' · En juego')+'<h3>Liga de '+game.toLowerCase()+' · Grupo B</h3>'+line('Próxima jornada',sp===1?'17 dic · 19:30':'21 dic · 18:00')+line('Sede',clubs[1])+'<h4>Clasificación de liga · 12 participantes</h4>'+line((pos-1)+'.º · Noa',24-2*pos+' pts')+'<div class="p3mine">'+line(pos+'.º · Tú',22-2*pos+' pts')+'</div>'+line((pos+1)+'.º · Leo',20-2*pos+' pts')+'<h3>Copa de otoño</h3>'+line('Cuadro principal','Cuartos de final')+line('Próximo partido','22 dic · 17:00')
   }
  }else if(area===3){
@@ -433,9 +451,9 @@ function drawPlayer(){
    card=topP(game+' · Partido amistoso')+'<h3>'+peer+'</h3>'+line('Contacto y partido','Gratis')+'<p>'+['Disponible el viernes a las 18:00.','Tú · ¿Jugamos el viernes a las 18:00?','Confirmado con '+peer+' · Viernes, 18:00. Si ya tenéis pista, no hay coste de gestión.'][matchStep]+'</p>'+btnP('meet',0,['Simular mensaje','Simular aceptación','Reiniciar ejemplo'][matchStep])+(matchStep===2?btnP('sub',0,'Buscar pista'):'')+'<small>Demo sin mensajes reales.</small>'
   }else if(!sub){
    controls+='<label>Nombre del club<input type="search" id="clubP" value="'+escapeP(queryClub)+'" placeholder="Prueba con Norte"></label><div id="clubResults">'+clubOptions()+'</div>'
-   card=topP(game+' · Reservas')+'<h3>'+clubs[club]+'</h3>'+line('Viernes 18 de diciembre','Pista 1')+groupP('timeSlot',['17:00','18:00','19:00'],selected)
+   card=topP(game+' · Reservas')+'<h3>'+clubs[club]+'</h3>'+line('Viernes 18 de diciembre',sp===5?'Mesa 1':'Pista 1')+groupP('timeSlot',['17:00','18:00','19:00'],selected)
    const hour=(17+selected)+':00',taken=appointments.some(a=>a.d===18&&a.h===hour)
-   card+=line('Alquiler de ejemplo','20,00 €')+line('Gestión · Lanzamiento','0,00 €')+line('Total pista completa','20,00 €')+line('Duración','60 min')+line('Estado',taken?'En tu agenda':'Disponible')+(taken?btnP('sub',1,'Ver calendario →'):btnP('book',0,'Simular reserva +'))+'<small>Sin cargos ni reservas reales.</small>'
+   card+=line('Alquiler de ejemplo','20,00 €')+line('Gestión · Lanzamiento','0,00 €')+line(sp===5?'Total mesa':'Total pista completa','20,00 €')+line('Duración','60 min')+line('Estado',taken?'En tu agenda':'Disponible')+(taken?btnP('sub',1,'Ver calendario →'):btnP('book',0,'Simular reserva +'))+'<small>Sin cargos ni reservas reales.</small>'
   }else{
    card=topP('Diciembre 2026')+'<h3>Mi semana</h3><div class="p3week">'+[...'LMXJVSD'].map((l,i)=>'<span class="'+(appointments.some(a=>a.d===14+i)?'booked':'')+'">'+l+'<b>'+(i+14)+'</b></span>').join('')+'</div>'+appointments.slice().sort((a,b)=>a.d-b.d||a.h.localeCompare(b.h)).map(agendaP).join('')
   }
