@@ -17,6 +17,25 @@ export default function Bookings16({tab,club,courts=[]}:{tab?:string;club?:strin
  const lock=useRef(false)
  const paymentNote=useRef<HTMLDivElement>(null)
  useEffect(()=>{if(error)paymentNote.current?.scrollIntoView({block:'center'})},[error])
+ const [credit,setCredit]=useState<Record<string,number>|null>(null)
+ useEffect(()=>{
+ let active=true
+ setCredit(null)
+ if(chosen&&supabase){
+ const db=supabase
+ void (async()=>{
+ try{
+ const r=await db.rpc('rk_wallet17')
+ if(r.error||!Array.isArray(r.data))throw Error()
+ const sums:Record<string,number>={}
+ for(const m of r.data)sums[m.club]=(sums[m.club]||0)+m.cents
+ if(active)setCredit(sums)
+ }catch{if(active)setCredit({error:1})}
+ })()
+ }
+ return ()=>{active=false}
+ },[chosen,refresh])
+ const funds=(id:string)=>credit&&!credit.error?(credit[id]??0):-1
  const [method,P]=useState('club'),[gateway,G]=useState<{club:string;live:boolean}|null>(null)
  useEffect(()=>{void fetch('/api/checkout').then(r=>r.json()).then(g=>{if(g.club)G(g)}).catch(()=>{})},[])
  async function pay(id:string){
@@ -87,8 +106,9 @@ export default function Bookings16({tab,club,courts=[]}:{tab?:string;club?:strin
  <small><MapPin size={14}/> {x.city}</small>
  {x.id&&<><b>{x.sport} · {x.court}</b>
  <div className="bt16"><span>{new Date(x.starts).toLocaleDateString('es-ES',{timeZone:zone,weekday:'short',day:'numeric',month:'short'})} · {time(x.starts)} – {time(x.ends)}</span><strong>{price(x.price)}</strong></div>
- {view==='search'?chosen===x.id?<> {x.price>0&&<label>Forma de pago<select value={method} onChange={e=>P(e.target.value)}><option value="club">En el club</option><option value="wallet">Monedero de este club</option><option value="online" disabled={gateway?.club!==x.club_id||x.price<50}>Stripe {gateway?.club!==x.club_id?'· sin configurar':x.price<50?'· mínimo 0,50 €':gateway.live?'· tarjeta':'· prueba'}</option></select></label>}
- <small>{method==='online'?'Confirmas la reserva antes de abrir Stripe. Si no completas el pago, deberás pagar en el club. En pruebas no se cobra.':'Cancela antes del inicio. El saldo del monedero se devuelve al cancelar.'}</small><div className="bt16"><button disabled={busy} className="light" onClick={()=>C('')}>Volver</button><button disabled={busy} onClick={()=>void send('book',x.id)}>Confirmar · {price(x.price)}</button></div></>:<button disabled={busy} onClick={()=>{P("club");C(x.id)}}>Reservar</button>:club&&x.booking?<><strong>Reservada · {x.player} · {x.booking.slice(0,8)}</strong>{x.payment==='club'&&<button disabled={busy} onClick={()=>{if(window.confirm('¿Has recibido '+price(x.price)+' en el club?'))void send('cash',x.booking)}}>Registrar cobro</button>}</>:<>
+ {view==='search'?chosen===x.id?<> {x.price>0&&<label>Forma de pago<select value={method} onChange={e=>P(e.target.value)}><option value="club">En el club</option><option value="wallet" disabled={funds(x.club_id)<x.price}>Monedero de este club</option><option value="online" disabled={gateway?.club!==x.club_id||x.price<50}>Stripe {gateway?.club!==x.club_id?'· sin configurar':x.price<50?'· mínimo 0,50 €':gateway.live?'· tarjeta':'· prueba'}</option></select></label>}
+ {x.price>0&&<div role="status" style={{padding:14,borderRadius:12,background:'#f1f4fa',color:'#152343'}}><strong>Monedero del club · </strong>{!credit?'Consultando…':credit.error?'Saldo no disponible. Vuelve a abrir el turno.':<>{price(funds(x.club_id))}{funds(x.club_id)<x.price?' · Faltan '+price(x.price-funds(x.club_id))+' para pagar con saldo.':method==='wallet'?' · Tras reservar quedarán '+price(funds(x.club_id)-x.price):''}</>}</div>}
+ <small>{method==='online'?'Confirmas la reserva antes de abrir Stripe. Si no completas el pago, deberás pagar en el club. En pruebas no se cobra.':'Cancela antes del inicio. El saldo del monedero se devuelve al cancelar.'}</small><div className="bt16"><button disabled={busy} className="light" onClick={()=>C('')}>Volver</button><button disabled={busy||(method==='wallet'&&funds(x.club_id)<x.price)} onClick={()=>void send('book',x.id)}>Confirmar · {price(x.price)}</button></div></>:<button disabled={busy} onClick={()=>{P("club");C(x.id)}}>Reservar</button>:club&&x.booking?<><strong>Reservada · {x.player} · {x.booking.slice(0,8)}</strong>{x.payment==='club'&&<button disabled={busy} onClick={()=>{if(window.confirm('¿Has recibido '+price(x.price)+' en el club?'))void send('cash',x.booking)}}>Registrar cobro</button>}</>:<>
  {!club&&<><b>Reserva confirmada · {x.booking.slice(0,8)}</b>{gateway?.club===x.club_id&&x.price>=50&&['club','pending'].includes(x.payment)&&<button disabled={busy} onClick={()=>void send('pay',x.booking)}>{busy?'Comprobando…':'Stripe'} {gateway.live?'':'· prueba'} · Pagar o comprobar</button>}</>}{(!x.booking||['club','wallet','free'].includes(x.payment))&&<button disabled={busy} className="light" onClick={()=>{if(window.confirm(club?'¿Retirar el turno?':'¿Cancelar la reserva y liberar la pista?'))void send(club?'close':'cancel',x.id)}}>{club?'Retirar turno':'Cancelar reserva'}</button>}</>}
  {x.booking&&x.payment==='test'&&<div style={{background:'#ecfdf5',border:'1px solid #86d6bc',borderRadius:14,padding:16,color:'#065f46'}}>
  <strong style={{color:'#065f46'}}>✓ Pago de prueba completado</strong>
