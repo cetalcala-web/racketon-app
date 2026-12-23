@@ -1,7 +1,7 @@
 import {Wallet17} from './Wallet17'
 import {useEffect,useState,useRef} from 'react'
 import {supabase} from './supabase'
-import {CalendarDays,Heart,MapPin} from 'lucide-react'
+import {Clock,CalendarDays,Heart,MapPin} from 'lucide-react'
 import './Bookings16.css'
 const sports=['Tenis','Pádel','Pickleball','Bádminton','Tenis de mesa','Tenis playa','Squash']
 const zone='Europe/Madrid'
@@ -101,23 +101,26 @@ export default function Bookings16({tab,club,courts=[]}:{tab?:string;club?:strin
  <div className="bt16"><strong>{loading?'Consultando…':filtered.length+' '+(view==='favorites'?(filtered.length===1?'club':'clubes'):(filtered.length===1?'turno':'turnos'))}</strong><button className="light" disabled={busy||loading} onClick={()=>{N('');U(i=>i+1)}}>Actualizar</button></div>
  {error&&<div ref={paymentNote} role="alert" style={{background:"#fff1f2",color:"#991b1b",padding:16,borderRadius:12,fontWeight:700}}>{error}</div>}{notice&&<strong role="status">{notice}</strong>}
  {!loading&&!filtered.length&&!error&&<p>{club?'No hay turnos publicados para gestionar.':view==='mine'?'No tienes próximas reservas.':view==='favorites'?'Pulsa el corazón de una pista disponible para guardar el club.':'No hay turnos publicados con estos filtros. Prueba otra fecha.'}</p>}
- {filtered.map(x=><article key={x.id||x.club_id}>
+ {filtered.map(x=><article className="slot20" key={x.id||x.club_id}>
  <div className="bt16"><strong>{x.club}</strong>{!club&&<button className="light" disabled={busy} aria-label={x.favorite?'Quitar de favoritos':'Guardar club'} onClick={()=>void send(x.favorite?'unfav':'fav',x.favorite?x.club_id:x.id)}><Heart size={18} fill={x.favorite?'#bf1233':'none'}/></button>}</div>
- <small><MapPin size={14}/> {x.city}</small>
- {x.id&&<><b>{x.sport} · {x.court}</b>
- <div className="bt16"><span>{new Date(x.starts).toLocaleDateString('es-ES',{timeZone:zone,weekday:'short',day:'numeric',month:'short'})} · {time(x.starts)} – {time(x.ends)}</span><strong>{price(x.price)}</strong></div>
+ <small className="place20"><MapPin size={14}/> {x.city}</small>
+ {x.id&&<><div className="when20">
+ <div className="date20">{new Date(x.starts).toLocaleDateString('es-ES',{month:'short',timeZone:zone})}<b>{new Date(x.starts).toLocaleDateString('es-ES',{day:'numeric',timeZone:zone})}</b></div>
+ <div><b>{x.sport} · {x.court}</b><span><Clock size={15}/>{new Date(x.starts).toLocaleDateString('es-ES',{timeZone:zone,weekday:'short'})} · {time(x.starts)} – {time(x.ends)}</span></div><strong>{price(x.price)}</strong></div>
  {view==='search'?chosen===x.id?<> {x.price>0&&<label>Forma de pago<select value={method} onChange={e=>P(e.target.value)}><option value="club">En el club</option><option value="wallet" disabled={funds(x.club_id)<x.price}>Monedero de este club</option><option value="online" disabled={gateway?.club!==x.club_id||x.price<50}>Stripe {gateway?.club!==x.club_id?'· sin configurar':x.price<50?'· mínimo 0,50 €':gateway.live?'· tarjeta':'· prueba'}</option></select></label>}
  {x.price>0&&<div role="status" style={{padding:14,borderRadius:12,background:'#f1f4fa',color:'#152343'}}><strong>Monedero del club · </strong>{!credit?'Consultando…':credit.error?'Saldo no disponible. Vuelve a abrir el turno.':<>{price(funds(x.club_id))}{funds(x.club_id)<x.price?' · Faltan '+price(x.price-funds(x.club_id))+' para pagar con saldo.':method==='wallet'?' · Tras reservar quedarán '+price(funds(x.club_id)-x.price):''}</>}</div>}
  <small>{method==='online'?'Confirmas la reserva antes de abrir Stripe. Si no completas el pago, deberás pagar en el club. En pruebas no se cobra.':'Cancela antes del inicio. El saldo del monedero se devuelve al cancelar.'}</small><div className="bt16"><button disabled={busy} className="light" onClick={()=>C('')}>Volver</button><button disabled={busy||(method==='wallet'&&funds(x.club_id)<x.price)} onClick={()=>void send('book',x.id)}>Confirmar · {price(x.price)}</button></div></>:<button disabled={busy} onClick={()=>{P("club");C(x.id)}}>Reservar</button>:club&&x.booking?<><strong>Reservada · {x.player} · {x.booking.slice(0,8)}</strong>{x.payment==='club'&&<button disabled={busy} onClick={()=>{if(window.confirm('¿Has recibido '+price(x.price)+' en el club?'))void send('cash',x.booking)}}>Registrar cobro</button>}</>:<>
- {!club&&<><b>Reserva confirmada · {x.booking.slice(0,8)}</b>{gateway?.club===x.club_id&&x.price>=50&&['club','pending'].includes(x.payment)&&<button disabled={busy} onClick={()=>void send('pay',x.booking)}>{busy?'Comprobando…':'Stripe'} {gateway.live?'':'· prueba'} · Pagar o comprobar</button>}</>}{(!x.booking||['club','wallet','free'].includes(x.payment))&&<button disabled={busy} className="light" onClick={()=>{if(window.confirm(club?'¿Retirar el turno?':'¿Cancelar la reserva y liberar la pista?'))void send(club?'close':'cancel',x.id)}}>{club?'Retirar turno':'Cancelar reserva'}</button>}</>}
- {x.booking&&x.payment==='test'&&<div style={{background:'#ecfdf5',border:'1px solid #86d6bc',borderRadius:14,padding:16,color:'#065f46'}}>
- <strong style={{color:'#065f46'}}>✓ Pago de prueba completado</strong>
- <p>Simulación de Stripe · Sin cargo real</p>
- <details open><summary style={{cursor:'pointer',fontWeight:700}}>Justificante de prueba</summary>
- <p>{x.club}<br/>{x.sport} · {x.court}<br/>{new Date(x.starts).toLocaleDateString('es-ES',{timeZone:zone})} · {time(x.starts)} – {time(x.ends)} (Madrid)</p>
- <p>Importe simulado <b>{price(x.price)}</b><br/>Importe cobrado <b>{price(0)}</b><br/>Reserva {x.booking.slice(0,8)}<br/>{x.test_verified_at&&'Verificado el '+new Date(x.test_verified_at).toLocaleString('es-ES',{timeZone:zone})+' (Madrid)'}</p>
- <small>Solo para pruebas. Sin validez fiscal.</small></details></div>}
- {x.booking&&x.payment!=='test'&&<small>{({club:'Pendiente de pago en el club',free:'Gratuita',pending:'Stripe pendiente · comprueba el pago antes de pagar en recepción',cash:'Pagada en el club',wallet:'Pagada con monedero',online:'Pagada por Stripe'} as Record<string,string>)[x.payment] || 'Estado del pago sin verificar. Pulsa Actualizar.'}{['cash','online'].includes(x.payment)&&' · Para cancelar, contacta con el club.'}</small>}
+ {!club&&<><div className="bt16"><b className="paid20">✓ Reserva confirmada</b><small>Ref. {x.booking.slice(0,8)}</small></div>{gateway?.club===x.club_id&&x.price>=50&&['club','pending'].includes(x.payment)&&<button disabled={busy} onClick={()=>void send('pay',x.booking)}>{busy?'Comprobando…':'Stripe'} {gateway.live?'':'· prueba'} · Pagar o comprobar</button>}</>}{(!x.booking||['club','wallet','free'].includes(x.payment))&&<button disabled={busy} className="light cancel20" onClick={()=>{if(window.confirm(club?'¿Retirar el turno?':'¿Cancelar la reserva y liberar la pista?'))void send(club?'close':'cancel',x.id)}}>{club?'Retirar turno':'Cancelar reserva'}</button>}</>}
+ {x.booking&&(['test','cash','wallet','online'].includes(x.payment)?<details className="receipt20">
+ <summary><span>{x.payment==='test'?'Prueba Stripe · Sin cargo real':x.payment==='wallet'?'Pagada con monedero':x.payment==='cash'?'Pagada en el club':'Pagada por Stripe'}</span><b>Justificante</b></summary>
+ <div><b>{x.club}</b><span>{x.sport} · {x.court}</span><span>{new Date(x.starts).toLocaleDateString('es-ES',{timeZone:zone})} · {time(x.starts)} – {time(x.ends)} (Madrid)</span>
+ <div className="bt16">Reserva <b>{x.booking.slice(0,8)}</b></div>
+ {x.payment==='test'&&<div className="bt16">Importe simulado <b>{price(x.price)}</b></div>}
+ <div className="bt16">{x.payment==='wallet'?'Saldo descontado':'Importe cobrado'}<b>{price(x.payment==='test'?0:x.price)}</b></div>
+ {x.payment==='test'&&x.test_verified_at&&<small>Verificado el {new Date(x.test_verified_at).toLocaleString('es-ES',{timeZone:zone})} (Madrid)</small>}
+ <small>{x.payment==='test'?'Solo para pruebas. ':''}Sin validez fiscal.</small></div></details>:
+ <small className="pay20">{({club:'Pendiente de pago en el club',free:'Gratuita',pending:'Stripe pendiente · comprueba el pago antes de pagar en recepción'} as Record<string,string>)[x.payment] || 'Estado del pago sin verificar. Pulsa Actualizar.'}</small>)}
+ {x.booking&&['cash','online'].includes(x.payment)&&<small>Para cancelar, contacta con el club.</small>}
  </>}</article>)}
  </section>
 }

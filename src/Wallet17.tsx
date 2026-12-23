@@ -1,3 +1,6 @@
+import {ArrowDownLeft,ArrowUpRight,RotateCcw,Wallet,Ticket,RefreshCw} from 'lucide-react'
+const madrid=(date:string,opts:Intl.DateTimeFormatOptions)=>new Date(date).toLocaleString('es-ES',{...opts,timeZone:'Europe/Madrid'})
+const groupDay=(date:string)=>madrid(date,{day:'numeric',month:'long',year:'numeric'})
 import {useEffect,useState} from 'react'
 import {supabase} from './supabase'
 import './Bookings16.css'
@@ -29,19 +32,29 @@ export function Wallet17({club}:{club?:string}){
  if(club)C(r.data);else{setFilter('');N('Saldo añadido.');await read()}form.reset()
  }catch{N('No se pudo verificar la operación. Revisa los movimientos antes de repetir.')}finally{B(false)}
  }
- return <section className="bk16">
- {!club&&<><header><div><small>RACKETON · SALDO POR CLUB</small><h2>Mi monedero</h2>Usa tu saldo en el club donde lo recargaste.</div></header>
- <div className="bt16"><strong>Saldo disponible</strong><button className="light" disabled={busy||loading} onClick={()=>void read()}>{loading?'Consultando…':'Actualizar'}</button></div>
+ const [kind,setKind]=useState('')
+ const visible=rows.filter(m=>(!filter||m.club===filter)&&(!kind||m.reason===kind))
+ return <section className="bk16 cash20">
+ {!club&&<>
+ <div className="bt16"><h2><Wallet size={21}/> Mi monedero</h2><button className="light" disabled={busy||loading} onClick={()=>void read()}><RefreshCw size={15}/> {loading?'Consultando…':'Actualizar'}</button></div>
  {failed&&<p role="alert">No se pudo consultar el saldo. Pulsa Actualizar para reintentar.</p>}
- {!failed&&!loading&&(!balances.size?<p>Solicita un código de recarga en recepción y canjéalo aquí para pagar tus reservas.</p>:
- <div style={{display:'grid',gap:12,gridTemplateColumns:'repeat(auto-fit,minmax(min(240px,100%),1fr))'}}>
- {[...balances].map(([id,m])=><div key={id} style={{padding:22,borderRadius:18,background:'radial-gradient(circle at 110% 0%,#b91541,transparent 58%),linear-gradient(125deg,#101d39,#27132c)',color:'white',display:'grid',gap:10}}>
- <span style={{fontWeight:600}}>{m.name}</span><strong style={{fontSize:32,color:'white'}}>{euros(m.value)}</strong><span style={{fontSize:12,color:'#eedce6'}}>Exclusivo de este club</span></div>)}
- </div>)}</>}
- <form onSubmit={send}><label>{club?'Recarga cobrada en recepción (€)':'Código de recarga del club'}<input name="credit" type={club?'number':'text'} min=".01" max="500" step=".01" required/></label><button disabled={busy}>{club?'Emitir código':'Canjear código'}</button></form>
+ {!failed&&!loading&&(!balances.size?<p>Solicita un código en recepción para hacer tu primera recarga.</p>:
+ <div className="cards20">{[...balances].map(([id,m])=><div key={id} className="card20">
+ <div className="court20" aria-hidden="true"/><div className="bt16"><span>Saldo disponible</span><b>RACKET<span>ON</span></b></div>
+ <strong>{euros(m.value)}</strong><div>{m.name}</div><small>Para reservas en este club</small></div>)}</div>)}</>}
+ <form onSubmit={send}><label><span><Ticket size={17}/> {club?'Recarga cobrada en recepción (€)':'Código de recarga del club'}</span><input name="credit" type={club?'number':'text'} placeholder={club?'0,00':'Pega el código de recepción'} min=".01" max="500" step=".01" required/></label><button disabled={busy}>{busy?'Procesando…':club?'Emitir código':'Canjear código'}</button></form>
  {code&&<article><b>Entrega este código una sola vez. Cualquiera que lo tenga podrá canjearlo.</b><code style={{overflowWrap:'anywhere'}}>{code}</code></article>}
  {notice&&<p role="status">{notice}</p>}
- {!club&&!failed&&!loading&&rows.length>0&&<><div className="bt16"><strong>Movimientos</strong><select aria-label="Filtrar por club" style={{maxWidth:'100%'}} value={filter} onChange={e=>setFilter(e.target.value)}><option value="">Todos los clubes</option>{[...balances].map(([id,m])=><option key={id} value={id}>{m.name}</option>)}</select></div>
- {rows.filter(x=>!filter||x.club===filter).map(x=><div className="bt16" key={x.id}><span>{new Date(x.created).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Madrid'})} · {x.name} · {x.reason}</span><b style={{color:x.cents>0?'#087652':'#ac1539',whiteSpace:'nowrap'}}>{x.cents>0?'+':''}{euros(x.cents)}</b></div>)}</>}
+ {!club&&!failed&&!loading&&rows.length>0&&<div className="ledger20">
+ <div className="bt16"><h3>Movimientos</h3>{balances.size>1&&<select aria-label="Filtrar por club" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">Todos los clubes</option>{[...balances].map(([id,m])=><option key={id} value={id}>{m.name}</option>)}</select>}</div>
+ <div className="tabs20">{[['','Todos'],['Recarga','Recargas'],['Reserva','Reservas'],['Devolución','Devoluciones']].map(([id,title])=><button key={id} aria-pressed={kind===id} onClick={()=>setKind(id)}>{title}</button>)}</div>
+ {!visible.length&&<p>No hay movimientos con estos filtros.</p>}
+ {visible.map((x,i)=>{
+ const Icon=x.reason==='Devolución'?RotateCcw:x.cents>0?ArrowDownLeft:ArrowUpRight
+ return <div key={x.id}>{(!i||groupDay(visible[i-1].created)!==groupDay(x.created))&&<div className="day20">{groupDay(x.created)}</div>}
+ <div className={'move20 '+(x.cents>0?'plus20':'')}><i><Icon size={19}/></i>
+ <div><b>{x.reason}</b><small>{x.name}</small></div>
+ <div><strong>{x.cents>0?'+':''}{euros(x.cents)}</strong><small>{madrid(x.created,{hour:'2-digit',minute:'2-digit'})}</small></div></div></div>
+ })}<small>Hora de Madrid</small></div>}
  </section>
 }
