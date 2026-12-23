@@ -10,6 +10,42 @@ const time=(s:string)=>new Date(s).toLocaleTimeString('es-ES',{timeZone:zone,hou
 const price=(v:number)=>(v/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'})
 type Slot={test_verified_at?:string;payment:string;id:string;starts:string;ends:string;price:number;sport:string;court:string;club:string;club_id:string;city:string;favorite:boolean;booking:string;player:string}
 const normal=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
+const date22=(key:string)=>new Date(key+'T12:00:00Z')
+const label22=(key:string)=>date22(key).toLocaleDateString('es-ES',{timeZone:zone,weekday:'long',day:'numeric',month:'long'})
+function export22(x:Slot){
+ const stamp=(d:Date)=>d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
+ const escape=(s:string)=>s.replace(/\\/g,'\\\\').replace(/\r\n?|\n/g,'\\n').replace(/[,;]/g,'\\$&')
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RACKETON//Reservas//ES','BEGIN:VEVENT','UID:'+x.booking+'@racketon','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(new Date(x.starts)),'DTEND:'+stamp(new Date(x.ends)),'SUMMARY:'+escape(x.sport+' · '+x.court),'LOCATION:'+escape([x.club,x.city].filter(Boolean).join(', ')),'DESCRIPTION:Reserva RACKETON '+x.booking.slice(0,8),'END:VEVENT','END:VCALENDAR']
+ const encoder=new TextEncoder()
+ const data=lines.map(line=>{let out='',len=0;for(const c of line){const n=encoder.encode(c).length;if(len+n>75){out+='\r\n ';len=1}out+=c;len+=n}return out}).join('\r\n')+'\r\n'
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar;charset=utf-8'}))
+ a.download='Racketon-'+x.booking.slice(0,8)+'.ics'
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+function Month22({items,pick,selected}:{items:Slot[],pick:(k:string)=>void,selected:string}){
+ const today=day(new Date()),first=items[0]
+ const [page,setPage]=useState('')
+ const month=page||(selected||today).slice(0,7)
+ const start=date22(month+'-01'),year=start.getUTCFullYear(),m=start.getUTCMonth()
+ const count=new Date(Date.UTC(year,m+1,0)).getUTCDate()
+ const counts=new Map<string,number>()
+ for(const x of items){const k=day(new Date(x.starts));counts.set(k,(counts.get(k)||0)+1)}
+ const go=(n:number)=>{setPage(new Date(Date.UTC(year,m+n,1)).toISOString().slice(0,7));pick('')}
+ const jump=(k:string)=>{setPage(k.slice(0,7));pick(k)}
+ return <div className="calendar22">
+ <div className="month22">
+ <div className="bt16"><button aria-label="Mes anterior" disabled={month<=today.slice(0,7)} onClick={()=>go(-1)}>‹</button>
+ <b aria-live="polite">{start.toLocaleDateString('es-ES',{timeZone:zone,month:'long',year:'numeric'})}</b>
+ <button aria-label="Mes siguiente" onClick={()=>go(1)}>›</button></div>
+ <div className="grid22">{['L','M','X','J','V','S','D'].map(k=><small key={k}>{k}</small>)}
+ {Array.from({length:count},(_,i)=>{
+ const k=month+'-'+String(i+1).padStart(2,'0'),n=counts.get(k)||0
+ return <button key={k} style={i?undefined:{gridColumnStart:1+(start.getUTCDay()+6)%7}} disabled={!n} aria-label={label22(k)+' · '+n+(n===1?' reserva':' reservas')} aria-current={k===today?'date':undefined} aria-pressed={selected===k} onClick={()=>pick(k===selected?'':k)}>{i+1}{n>0&&<i/>}</button>})}</div>
+ <div className="bt16"><small>{[...counts.keys()].some(k=>k.startsWith(month))?'● Días con reserva':'Sin reservas este mes'}</small><button onClick={()=>{setPage('');pick('')}}>Hoy</button></div></div>
+ <div className="next22"><small><CalendarDays size={16}/> PRÓXIMA RESERVA</small>
+ {first?<><strong>{first.sport}</strong><b>{label22(day(new Date(first.starts)))}</b><span><Clock size={17}/>{time(first.starts)} – {time(first.ends)}</span><div>{first.club}<br/>{first.court} · {first.city}</div><button onClick={()=>jump(day(new Date(first.starts)))}>Ver ese día ↓</button></>:<><strong>Agenda libre</strong><div>En «Buscar pistas» puedes elegir club, deporte y horario.</div></>}</div></div>
+}
 export default function Bookings16({tab,club,courts=[]}:{tab?:string;club?:string;courts?:{id:string;name:string}[]}){
  const view=club?'staff':tab==='Mis reservas'?'mine':tab==='Mis clubes'?'favorites':'search'
  const [date,D]=useState(day(new Date())),[sport,S]=useState(''),[text,Q]=useState(''),[max,M]=useState(''),[hour,H]=useState(''),[fav,F]=useState(false)
@@ -77,7 +113,10 @@ export default function Bookings16({tab,club,courts=[]}:{tab?:string;club?:strin
  U(i=>i+1)
  }catch{N('');E('Comprueba el estado con Actualizar antes de repetir.')}finally{lock.current=false;B(false)}
  }
- const filtered=rows.filter(x=>view!=='search'||((!sport||x.sport===sport)&&normal(x.club+' '+(x.city||'')).includes(normal(text))&&(!max||x.price<=Math.round(Number(max)*100))&&(!hour||time(x.starts)>=hour)&&(!fav||x.favorite)))
+ const [selected22,pick22]=useState('')
+ const mine22=view==='mine'?[...rows].sort((a,b)=>Date.parse(a.starts)-Date.parse(b.starts)):[]
+ useEffect(()=>{pick22('')},[view])
+ const filtered=view==='mine'?mine22.filter(x=>!selected22||day(new Date(x.starts))===selected22):rows.filter(x=>view!=='search'||((!sport||x.sport===sport)&&normal(x.club+' '+(x.city||'')).includes(normal(text))&&(!max||x.price<=Math.round(Number(max)*100))&&(!hour||time(x.starts)>=hour)&&(!fav||x.favorite)))
  const opts=sports.map(x=><option key={x}>{x}</option>)
  return <section className="bk16">
  {club? <header><CalendarDays/><div><small>RACKETON　/　CLUB</small><h2>Publicar turnos</h2><span>Hora de Madrid · Precios en euros</span></div></header>:<div style={{fontWeight:600,fontSize:14,color:'#334155'}}>{view==='mine'?'Reservas y justificantes':'Disponibilidad'} · Hora de Madrid</div>}
@@ -98,9 +137,11 @@ export default function Bookings16({tab,club,courts=[]}:{tab?:string;club?:strin
  <label>Desde<input type="time" value={hour} onChange={e=>H(e.target.value)}/></label>
  <label>Máximo (€)<input type="number" min="0" step=".01" placeholder="Sin límite" value={max} onChange={e=>M(e.target.value)}/></label>
  <button type="button" className={fav?'':'light'} aria-pressed={fav} onClick={()=>F(!fav)}>♥ Mis clubes</button></form>}
+ {view==='mine'&&!loading&&(!error||rows.length>0)&&<><Month22 items={mine22} selected={selected22} pick={pick22}/>
+ <div className="bt16"><strong aria-live="polite">{selected22?label22(selected22):'Todas las próximas reservas'}</strong>{selected22&&<button className="light" onClick={()=>pick22('')}>Ver todas</button>}</div></>}
  <div className="bt16"><strong>{loading?'Consultando…':filtered.length+' '+(view==='favorites'?(filtered.length===1?'club':'clubes'):(filtered.length===1?'turno':'turnos'))}</strong><button className="light" disabled={busy||loading} onClick={()=>{N('');U(i=>i+1)}}>Actualizar</button></div>
  {error&&<div ref={paymentNote} role="alert" style={{background:"#fff1f2",color:"#991b1b",padding:16,borderRadius:12,fontWeight:700}}>{error}</div>}{notice&&<strong role="status">{notice}</strong>}
- {!loading&&!filtered.length&&!error&&<p>{club?'No hay turnos publicados para gestionar.':view==='mine'?'No tienes próximas reservas.':view==='favorites'?'Pulsa el corazón de una pista disponible para guardar el club.':'No hay turnos publicados con estos filtros. Prueba otra fecha.'}</p>}
+ {!loading&&!filtered.length&&!error&&<p>{club?'No hay turnos publicados para gestionar.':view==='mine'?(selected22?'No quedan reservas para este día.':'No tienes próximas reservas.'):view==='favorites'?'Pulsa el corazón de una pista disponible para guardar el club.':'No hay turnos publicados con estos filtros. Prueba otra fecha.'}</p>}
  {filtered.map(x=><article className="slot20" key={x.id||x.club_id}>
  <div className="bt16"><strong>{x.club}</strong>{!club&&<button className="light" disabled={busy} aria-label={x.favorite?'Quitar de favoritos':'Guardar club'} onClick={()=>void send(x.favorite?'unfav':'fav',x.favorite?x.club_id:x.id)}><Heart size={18} fill={x.favorite?'#bf1233':'none'}/></button>}</div>
  <small className="place20"><MapPin size={14}/> {x.city}</small>
@@ -111,6 +152,7 @@ export default function Bookings16({tab,club,courts=[]}:{tab?:string;club?:strin
  {x.price>0&&<div role="status" style={{padding:14,borderRadius:12,background:'#f1f4fa',color:'#152343'}}><strong>Monedero del club · </strong>{!credit?'Consultando…':credit.error?'Saldo no disponible. Vuelve a abrir el turno.':<>{price(funds(x.club_id))}{funds(x.club_id)<x.price?' · Faltan '+price(x.price-funds(x.club_id))+' para pagar con saldo.':method==='wallet'?' · Tras reservar quedarán '+price(funds(x.club_id)-x.price):''}</>}</div>}
  <small>{method==='online'?'Confirmas la reserva antes de abrir Stripe. Si no completas el pago, deberás pagar en el club. En pruebas no se cobra.':'Cancela antes del inicio. El saldo del monedero se devuelve al cancelar.'}</small><div className="bt16"><button disabled={busy} className="light" onClick={()=>C('')}>Volver</button><button disabled={busy||(method==='wallet'&&funds(x.club_id)<x.price)} onClick={()=>void send('book',x.id)}>Confirmar · {price(x.price)}</button></div></>:<button disabled={busy} onClick={()=>{P("club");C(x.id)}}>Reservar</button>:club&&x.booking?<><strong>Reservada · {x.player} · {x.booking.slice(0,8)}</strong>{x.payment==='club'&&<button disabled={busy} onClick={()=>{if(window.confirm('¿Has recibido '+price(x.price)+' en el club?'))void send('cash',x.booking)}}>Registrar cobro</button>}</>:<>
  {!club&&<><div className="bt16"><b className="paid20">✓ Reserva confirmada</b><small>Ref. {x.booking.slice(0,8)}</small></div>{gateway?.club===x.club_id&&x.price>=50&&['club','pending'].includes(x.payment)&&<button disabled={busy} onClick={()=>void send('pay',x.booking)}>{busy?'Comprobando…':'Stripe'} {gateway.live?'':'· prueba'} · Pagar o comprobar</button>}</>}{(!x.booking||['club','wallet','free'].includes(x.payment))&&<button disabled={busy} className="light cancel20" onClick={()=>{if(window.confirm(club?'¿Retirar el turno?':'¿Cancelar la reserva y liberar la pista?'))void send(club?'close':'cancel',x.id)}}>{club?'Retirar turno':'Cancelar reserva'}</button>}</>}
+ {view==='mine'&&x.booking&&<div className="save22"><button className="light" onClick={()=>export22(x)}><CalendarDays size={16}/> Añadir a mi calendario</button><small>Archivo .ics · Si cancelas, elimina también la cita de tu calendario.</small></div>}
  {x.booking&&(['test','cash','wallet','online'].includes(x.payment)?<details className="receipt20">
  <summary><span>{x.payment==='test'?'Prueba Stripe · Sin cargo real':x.payment==='wallet'?'Pagada con monedero':x.payment==='cash'?'Pagada en el club':'Pagada por Stripe'}</span><b>Justificante</b></summary>
  <div><b>{x.club}</b><span>{x.sport} · {x.court}</span><span>{new Date(x.starts).toLocaleDateString('es-ES',{timeZone:zone})} · {time(x.starts)} – {time(x.ends)} (Madrid)</span>
