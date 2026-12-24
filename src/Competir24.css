@@ -74,3 +74,57 @@
 .comp24 .rkt135-card-top{flex-wrap:wrap}
 .comp24 .facts24{align-items:flex-start;flex-direction:column}
 }
+
+/* Ficha de competición */
+.comp24 .rkt-comp130-detail .rkt-comp130-back{justify-self:start;width:auto!important;min-height:40px;padding:4px 2px;background:transparent!important;color:#9e1231!important;box-shadow:none;border:0;font-size:14px}
+.comp24 .rkt-comp130-detail .cover24{min-height:148px;border-radius:20px 20px 0 0;background:radial-gradient(ellipse at 92% 120%,#eb1c44,transparent 58%),linear-gradient(112deg,#091326,#201934 60%,#780f32)}
+.comp24 .rkt-comp130-detail .art24{right:7%;width:320px;opacity:.87}
+.comp24 .rkt-comp130-detail .date24{transform:rotate(4deg);padding:14px 18px}
+.comp24 .rkt-comp130-detail .date24 b{font-size:32px}
+.info241,.conditions241{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.info241{margin-top:-12px;background:white;border-radius:0 0 20px 20px;padding:22px;border:1px solid #e4e9f1;box-shadow:0 8px 18px #131c3706}
+.info241>div,.conditions241>div{display:flex;align-items:flex-start;gap:10px;overflow-wrap:anywhere;min-width:0}
+.info241>div+div{padding-left:20px;border-left:1px solid #e6eaf1}
+.info241 svg,.conditions241 svg{flex:none;color:#bb1335;margin-top:1px}
+.info241 svg{width:20px;height:20px}
+.info241 span,.conditions241 span,.capacity241 span{display:block;color:#546379;font-size:13px;line-height:1.45}
+.info241 b,.conditions241 b{display:block;color:#17233a;font-size:15px;margin:3px 0}
+.comp24 .rkt-comp130-detail .desc24{font-size:13px;margin:0 4px;overflow-wrap:anywhere}
+.comp24 .rkt135-entry>h3{font-size:21px;letter-spacing:-.7px;margin:8px 0 3px}
+.comp24 .rkt-comp130-detail .rkt135-grid{grid-template-columns:minmax(0,1fr)}
+.comp24 .entry241.rkt135-card{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(255px,1fr);padding:0;gap:0;align-content:stretch;overflow:hidden;border:1px solid #dfe5ec;box-shadow:0 8px 24px #121e3709}
+.entry241> :nth-child(n+3){grid-column:1/-1;padding:16px;min-width:0;overflow:auto}
+.main241,.side241{padding:clamp(18px,2.4cqi,30px);display:grid;align-content:center;min-width:0;gap:18px}
+.event241,.capacity241{display:flex;gap:13px;align-items:center;flex-wrap:wrap}
+.event241>div:nth-child(2)>span{font-size:12px;letter-spacing:1.1px;text-transform:uppercase;font-weight:750;color:#59667b}
+.comp24 .event241 h4{font-size:25px;line-height:1.15;letter-spacing:-.9px;color:#101c30;margin-top:4px}
+.type241{display:grid;place-items:center;background:#ffedf1;color:#bb1033;width:48px;height:48px;border-radius:15px}
+.event241>b{font-size:12px;border-radius:30px;padding:7px 11px;margin-left:auto}
+.available241{background:#e2f8f0;color:#00634c}.closed241{background:#ecf0f6;color:#4f627d}
+.conditions241{padding-top:18px;border-top:1px solid #e7ebf0;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:13px}
+.conditions241>div{gap:6px}.conditions241 b{font-size:14px}
+.side241{gap:12px;background:linear-gradient(135deg,#f9fbfe,#f1f5fa);border-left:1px dashed #cdd7e3}
+.ring241{width:66px;height:66px;border-radius:50%;display:grid;place-items:center}
+.ring241 b{display:grid;place-items:center;width:54px;height:54px;background:white;border-radius:50%;font-size:21px;letter-spacing:-.8px;color:#132139}
+.capacity241 strong{font-size:17px;color:#12213a;letter-spacing:-.4px}
+.comp24 .side241 .yes241{color:#006750;font-weight:700;font-size:13px}
+.comp24 .side241 .no241{color:#af1135;font-weight:700;font-size:13px}
+.comp24 .entry241 .side241>button{display:flex;justify-content:center;align-items:center;gap:12px;border-radius:12px;min-height:48px;background:#c81032;color:white;font-size:15px;box-shadow:0 5px 12px #bd113328}
+.comp24 .side241>button:hover:enabled{background:#a70929}
+.comp24 .entry241 .side241>button:disabled{background:#e2e8f0;color:#47566c;box-shadow:none}
+.comp24 .entry241:has(.mate23){grid-template-columns:minmax(0,1fr) minmax(310px,1fr)}
+.comp24 .side241 .mate23{padding:0}
+.comp24 .order24>div{margin:0!important;border-radius:16px!important;padding:10px!important}
+.comp24 .order24>div>button:first-child{width:100%;justify-content:space-between;background:#fff}
+.comp24 .order24>div>button:first-child:after{content:'⌄';color:#bd1032;font-size:19px}
+@container(max-width:780px){
+.comp24 .rkt135-grid .entry241.rkt135-card{grid-template-columns:minmax(0,1fr)}
+.side241{border-left:0;border-top:1px dashed #cdd7e3}
+.info241{grid-template-columns:1fr;padding:16px;gap:12px}
+.info241>div+div{padding:0;border:0}
+.info241 b{display:inline;margin:0 6px}
+.info241 span{font-size:13px}
+.comp24 .rkt-comp130-detail .art24{right:-75px;opacity:.5}
+.comp24 .rkt-comp130-detail .date24{padding:10px}
+.event241>b{margin-left:0}
+}
