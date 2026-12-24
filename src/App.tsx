@@ -1,3 +1,4 @@
+import {Context31,Inbox31,useMatches31} from './Liga31';
 import './Competir24.css'
 import {Users as Pair241,UserRound as Single241,ShieldCheck as Shield241,MapPin as Pin24,CalendarDays as Cal24,Clock3 as Clock24,ArrowRight as Arrow24,SlidersHorizontal as Filter24} from 'lucide-react'
 import {Wallet17} from './Wallet17'
@@ -578,7 +579,12 @@ function PlayerAgenda121({userId,compact}:{userId:string;compact?:()=>void}){
  void sync();window.addEventListener('focus',sync);const timer=setInterval(sync,60000)
  return()=>{live=false;clearInterval(timer);window.removeEventListener('focus',sync)}
  },[userId])
- const calendarEvents=[...reservations,...events,...chatEvents,...trainingEvents,...tournaments];
+ const {rows:leagueRows31}=useMatches31(userId)
+ const leagueEvents31:AgendaEvent121[]=leagueRows31.filter(x=>x.state==='confirmed'&&x.date).map(x=>{
+ const d=new Date(x.date!)
+ return {id:'league31-'+x.id,date:trainingDate126(d)+'T'+d.toTimeString().slice(0,8),title:x.title,subtitle:x.names,category:'Competiciones',status:'Confirmado · reserva aparte',venue:x.place}
+ })
+ const calendarEvents=[...leagueEvents31,...reservations,...events,...chatEvents,...trainingEvents,...tournaments];
  const trainingStats={planned:trainingEvents.filter(e=>e.date.slice(0,7)===trainingDate126(month).slice(0,7)).length,done:trainingEvents.filter(e=>e.date.slice(0,7)===trainingDate126(month).slice(0,7)&&e.status==='Realizado').length};
  const saveMove=async()=>{if(!supabase||!moving||!targetDate)return;const original=moving.replace('training-','');if(targetDate===original){setMoving(null);return;}if(!training?.start_date||targetDate<training.start_date){setMoveError('Selecciona una fecha dentro de la temporada.');return;}const end=new Date(training.start_date+'T12:00:00');end.setDate(end.getDate()+364);if(targetDate>trainingDate126(end)){setMoveError('La fecha debe estar dentro de las 52 semanas.');return;}if(trainingEvents.some(e=>e.id!==moving&&e.date===targetDate)){setMoveError('Ya tienes otro entrenamiento ese día.');return;}if(events.some(e=>e.date.slice(0,10)===targetDate)){setMoveError('Hay un desafío programado ese día. Selecciona otro.');return;}setMoveBusy(true);const r=await supabase.from('player_training_reschedules').upsert({user_id:userId,original_date:original,new_date:targetDate,updated_at:new Date().toISOString()},{onConflict:'user_id,original_date'});setMoveBusy(false);if(r.error){setMoveError('No se pudo reprogramar: '+r.error.message);return;}setMoved(v=>({...v,[original]:targetDate}));setMoving(null);setMoveError('')};
 
@@ -1324,12 +1330,12 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   area==='Competir'&&sub==='Buscar jugadores'?<div style={navCard}><PlayerSearch key={seed?"quick":"manual"} seed={seed} userId={user.id} onChallenge={p=>{onChallenge(p);go('Competir','Desafíos')}}/></div>:
   area==='Competir'&&sub==='Desafíos'?<>{!opponent&&<Invites08 key={user.id} user={user.id}/>}<div style={navCard}>{!opponent&&<button type="button" className="primary" onClick={()=>go('Competir','Buscar jugadores')}>Buscar jugadores</button>}<TennisChallenges userId={user.id} opponent={opponent} onClose={onClearOpponent}/></div><div style={navCard}><h2>Resultados y confirmaciones</h2><TennisResults userId={user.id}/></div><div style={navCard}><h2>Desafíos de dobles</h2><RacketonDoubles107 userId={user.id}/></div></>:
   area==='Clasificaciones'&&sub==='Clasificaciones RACKETON'?<RacketonNationalRanking108 userId={user.id} onChallenge={(p:{id:string;name:string})=>{onChallenge(p);go('Competir','Desafíos')}}/>:
-  area==='Clasificaciones'&&sub==='Mis ligas'?<PlayerLeagues userId={user.id}/>:
+  area==='Clasificaciones'&&sub==='Mis ligas'?<Context31.Provider value={{user:user.id,book:()=>go('Reservas','Buscar pistas')}}><PlayerLeagues userId={user.id}/></Context31.Provider>:
   area==='Clasificaciones'&&sub==='Mi rating'?<><div style={navCard}><h2>Mi rating y perfil competitivo</h2><TennisCompetitiveProfile userId={user.id}/></div><div style={navCard}><h2>Simulador de rating · Tenis</h2><TennisRatingSimulation1091 userId={user.id}/></div></>:
   area==='Clasificaciones'&&sub==='Historial'?<div style={navCard}><History11 key={user.id} user={user.id} initial={historySport}><TennisRatingHistory userId={user.id}/></History11></div>:
   area==='Inicio'&&sub==='Mi agenda'?<PlayerAgenda121 userId={user.id}/>: 
-  area==='Inicio'&&sub==='Mensajes'?<PlayerChat185 key={user.id+chatPeer} initialPeer={chatPeer}/>: 
-  area==='Inicio'&&sub==='Avisos'?<><PendingNotices193 userId={user.id} onNavigate={go}/><PlayerNotices128 userId={user.id} onNavigate={go}/></>: 
+  area==='Inicio'&&sub==='Mensajes'?<><Inbox31 key={user.id} user={user.id} book={()=>go('Reservas','Buscar pistas')}/><PlayerChat185 key={user.id+chatPeer} initialPeer={chatPeer}/></>: 
+  area==='Inicio'&&sub==='Avisos'?<><Inbox31 key={user.id} user={user.id} book={()=>go('Reservas','Buscar pistas')}/><PendingNotices193 userId={user.id} onNavigate={go}/><PlayerNotices128 userId={user.id} onNavigate={go}/></>: 
   area==='Inicio'&&sub==='Mis datos'?<div className="rkt-personal-section">
     <div className="rkt-personal-tabs">{([{name:'Datos personales',icon:UserRound},{name:'Perfil deportivo',icon:Trophy},{name:'Privacidad',icon:ShieldCheck},{name:'Configuración',icon:UserPen},{name:'Mi monedero',icon:Wallet},{name:'Familia',icon:Users}] as {name:string;icon:LucideIcon}[]).map(item=>{const I=item.icon;return <button key={item.name} className={dataTab===item.name?'active':''} type="button" onClick={()=>{setTargetGame('');setDataTab(item.name)}}><I size={17}/>{item.name}</button>})}</div>
     {dataTab==='Perfil deportivo'?<PlayerStart id={user.id} target={targetGame} onExit={()=>{setTargetGame('');setDataTab('Datos personales')}}/>:dataTab==='Datos personales'?<>

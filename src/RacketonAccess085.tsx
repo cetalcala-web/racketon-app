@@ -1,3 +1,4 @@
+import {Match31} from './Liga31';
 import {PlayerEnrollments084} from './RankingEnrollments084';
 import KingCourt275 from './KingCourt275';
 import {useCallback,useEffect,useState} from 'react';
@@ -249,7 +250,7 @@ const css30=`
 @media(max-width:850px){.rk27 .nav30{grid-template-columns:1fr 1fr;gap:7px}.rk27 .nav30 button{font-size:13px;padding:13px 2px;gap:5px}.rk27 .cal29{padding:12px!important}}
 @container(max-width:450px){.cal29 .stats30 span{padding:9px;font-size:11px}.cal29 .row30{font-size:12px;grid-template-columns:24px minmax(0,1fr) repeat(4,26px)}}
 `
-function Board30({p,side,date,ranking,save,demo,custom,busy}:{p:Plan29;side:(a:string[])=>string;date:(j:number)=>string;ranking:boolean;save?:(a:number,b:number,v:number|null)=>void;demo:boolean;custom:boolean;busy:boolean}){
+function Board30({league,p,side,date,ranking,save,demo,custom,busy}:{league?:string;p:Plan29;side:(a:string[])=>string;date:(j:number)=>string;ranking:boolean;save?:(a:number,b:number,v:number|null)=>void;demo:boolean;custom:boolean;busy:boolean}){
  const [round,R]=useState(0),[sample,S]=useState<Wins30>({}),[show,H]=useState(false)
  const rounds=rounds29(p),j=Math.min(round,rounds.length-1)
  const teams=Array.from({length:p.ids.length/p.team},(_,i)=>p.ids.slice(i*p.team,(i+1)*p.team))
@@ -274,9 +275,10 @@ function Board30({p,side,date,ranking,save,demo,custom,busy}:{p:Plan29;side:(a:s
  if(demo){const copy={...sample};if(v===null)delete copy[key];else copy[key]=v;S(copy)}
  else if(save&&confirm(v===null?'¿Anular esta victoria y recalcular la clasificación?':'¿Confirmas la victoria de '+side(teams[v])+'?'))save(x,y,v)
  }
- return <article className="fixture30" key={i}><header>{p.pools>1?'Grupo '+(group+1)+' · ':''}{b.length?'Partido '+(i+1):'Descanso'}<span className={winner!==undefined?'done30':''}>{!b.length?'Sin rival':winner!==undefined?'Confirmado':'Pendiente'}</span></header>
+ return <article className="fixture30" key={key}><header>{p.pools>1?'Grupo '+(group+1)+' · ':''}{b.length?'Partido '+(i+1):'Descanso'}<span className={winner!==undefined?'done30':''}>{!b.length?'Sin rival':winner!==undefined?'Confirmado':'Pendiente'}</span></header>
  {b.length?<><div className="duel30">{avatar(a)}<small>VS</small>{avatar(b)}</div>
  {winner!==undefined&&<b>✓ Victoria de {side(teams[winner])}</b>}
+ {league&&<Match31 target={{league,a:Math.min(x,y),b:Math.max(x,y),players:x<y?[...a,...b]:[...b,...a]}}/>}
  {(demo||save)&&<div className="result30">{winner===undefined?[x,y].map(v=><button key={v} disabled={busy} onClick={()=>choose(v)}>Gana {side(teams[v])}</button>):<button disabled={busy} onClick={()=>choose(null)}>Anular resultado</button>}</div>}</>:<strong>{side(a)} descansa</strong>}</article>
  })}</div></>
 }
@@ -327,7 +329,7 @@ function Calendar29({l,members,reload,ranking}:{ranking:boolean;l:League;members
  <p>Una vuelta por grupo. Las fechas son orientativas. {demo?'Esta simulación no se guarda.':'Si entra o sale un participante activo, deberás volver a generar el calendario.'}</p>
  {!demo&&<button className="primary29" disabled={busy} onClick={publish}>{busy?'Guardando…':'Publicar calendario'}</button>}</>}</>}
  {msg&&<b role="alert">{msg}</b>}
- {p&&valid&&<Board30 key={JSON.stringify([p.ids,p.pools,p.team,demo,editing])} p={editing?{...p,wins:undefined}:p} custom={!!l.custom_rules} side={side} date={date} demo={demo} ranking={ranking} busy={busy} save={!editing&&owner?saveWin:undefined}/>}
+ {p&&valid&&<Board30 league={editing?undefined:l.id} key={JSON.stringify([p.ids,p.pools,p.team,demo,editing])} p={editing?{...p,wins:undefined}:p} custom={!!l.custom_rules} side={side} date={date} demo={demo} ranking={ranking} busy={busy} save={!editing&&owner?saveWin:undefined}/>}
  </section>
 }
 
