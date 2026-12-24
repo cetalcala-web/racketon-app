@@ -54,7 +54,7 @@ const regulations:Record<string,string[]>={
 };
 const generalRules=['Participación de usuarios registrados y admisión según privacidad, capacidad y rating.','Partidos por acuerdo o calendario; resultados confirmados por ambos participantes.','Discrepancias resueltas por administración; respeto y juego limpio obligatorios.','Manipulación e incomparecencias sujetas a sanciones según reglamento.','Solo computan para rating los partidos elegibles. Reglas publicadas antes de inscribirse, sin cambios unilaterales durante la competición.'];
 const palette=['#181c32','#92132a','#244b40','#23436a','#58324d','#795024','#353942'];
-type League={custom_rules?:string|null;id:string;name:string;format:string;sport:string;description:string;visibility?:string;status?:string;role?:string;member_status?:string;invite_code?:string;participants:number;max_participants?:number;starts_at?:string|null;ends_at?:string|null};
+type League={calendar29?:Plan29|null;custom_rules?:string|null;id:string;name:string;format:string;sport:string;description:string;visibility?:string;status?:string;role?:string;member_status?:string;invite_code?:string;participants:number;max_participants?:number;starts_at?:string|null;ends_at?:string|null};
 type Member={player_id:string;display_name:string;role:string;status:string;rating:number|null};
 type Invitation={custom_rules?:string|null;format:string;invitation_id:string;league_name:string;sport:string};
 type Sent={display_name?:string;id:string;player_id:string;status:string};
@@ -174,13 +174,76 @@ const style28=`
 @media(max-width:740px){.rk27 .pick28{grid-template-columns:1fr}.rk27 .cover28{padding:20px;flex-direction:column;align-items:stretch}.rk27 .meter28{padding:12px}.rk27 .meter28 b{font-size:22px}.rk27 .pick28 svg{width:58px}.rk27 .pick28 strong,.rk27 .pick28 em{padding-right:54px}.rk27 .wizardFooter{padding:10px;gap:6px;font-size:13px}.rk27 .tabs28{gap:16px}}
 `
 
+type Plan29={ids:string[],team:number,pools:number,gap:number,date:string|null}
+function rounds29(p:Plan29){
+ const groups:string[][][]=Array.from({length:p.pools},()=>[])
+ for(let i=0;i<p.ids.length;i+=p.team)groups[(i/p.team)%p.pools].push(p.ids.slice(i,i+p.team))
+ const out:{a:string[],b:string[],group:number}[][]=[]
+ groups.forEach((g,group)=>{
+ if(g.length%2)g.push([])
+ for(let j=0;j<g.length-1;j++){
+ const row=out[j]??(out[j]=[])
+ for(let i=0;i<g.length/2;i++){
+ const a=g[i],b=g[g.length-i-1]
+ row.push({a:a.length?a:b,b:a.length?b:a,group})
+ }
+ g.splice(1,0,g.pop()!)
+ }
+ })
+ return out
+}
+function Calendar29({l,members,reload}:{l:League;members:Member[];reload:()=>Promise<void>}){
+ const list=members.filter(m=>m.status==='active')
+ const owner=l.role==='owner',saved=l.calendar29
+ const [editing,E]=useState(false),[demo,D]=useState(false),[busy,B]=useState(false),[msg,M]=useState(''),[notice,N]=useState('')
+ const init=():Plan29=>saved??{ids:list.map(m=>m.player_id),team:1,pools:l.format==='box'&&list.length>=4?2:1,gap:7,date:l.starts_at?new Date(l.starts_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}):null}
+ const [draft,P]=useState(init)
+ if(!['box','points'].includes(l.format))return <div style={card}>{l.format==='ladder'?'En la escalera, los cruces dependen de los retos y de la posición de cada jugador.':'La organización decide los cruces. La programación manual está pendiente.'}</div>
+ const start=(sample:boolean)=>{M('');N('');D(sample);P(sample?{ids:Array.from({length:8},(_,i)=>'J'+(i+1)),team:1,pools:l.format==='box'?2:1,gap:7,date:null}:init());E(true)}
+ const p=editing?draft:saved
+ const name=(id:string)=>demo?'Jugador '+id.slice(1):list.find(m=>m.player_id===id)?.display_name||'Jugador'
+ const side=(a:string[])=>a.map(name).join(' / ')
+ const count=p?p.ids.length/p.team:0
+ const valid=p&&count>=2*p.pools&&Number.isInteger(count)
+ const rounds=valid&&p?rounds29(p):[]
+ function date(j:number){if(!p?.date)return 'Fecha por acordar';const d=new Date(p.date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+j*p.gap);return d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}
+ async function publish(){
+ if(!supabase||busy||demo||!valid||!owner)return
+ if(saved&&!confirm('¿Sustituir el calendario publicado para todos los participantes?'))return
+ B(true);M('')
+ try{const {error}=await supabase.rpc('rk_calendar29',{p_id:l.id,p_plan:draft,p_previous:saved??null});if(error)throw Error(error.message);await reload();E(false);N('Calendario publicado. Ya pueden consultarlo los participantes.')}
+ catch(e){M((e as Error).message)}finally{B(false)}
+ }
+ return <section className="cal29" style={card}>
+ <style>{`.cal29{min-width:0}.cal29 .bar29{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}.cal29 button{cursor:pointer;border:1px solid #d6dbe4;background:white;padding:11px 15px;border-radius:10px;font-weight:bold;color:#18233a}.cal29 button:disabled{opacity:.55}.cal29 .fields29{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:12px}.cal29 details{border:1px solid #dee4ee;border-radius:12px;overflow:hidden}.cal29 summary{padding:15px;cursor:pointer;background:#f3f5fa;font-weight:bold}.cal29 details[open] summary{color:white;background:#16213b}.cal29 .match29{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;padding:16px 8px;gap:12px;border-top:1px solid #edf0f5;font-weight:bold}.match29 small{color:#bc1539}.cal29 p{color:#475569;line-height:1.55}.cal29 button.primary29{background:#bd1035;color:white;border:0}`}</style>
+ <div className="bar29"><h3>{editing?demo?'Ejemplo · 8 jugadores ficticios':'Vista previa':saved?'Calendario publicado':'Calendario de liga'}</h3>
+ {editing?<button disabled={busy} onClick={()=>{D(false);E(false);M('')}}>{demo?'Cerrar ejemplo':'Descartar cambios'}</button>:<>
+ {!saved&&<button onClick={()=>start(true)}>Ver ejemplo</button>}
+ {owner&&l.status==='registration'&&list.length>=2&&<button className="primary29" onClick={()=>start(false)}>{saved?'Modificar calendario':'Generar calendario'}</button>}</>}</div>
+ {!p&&<p>{owner?l.status==='draft'?'Abre las inscripciones desde Participantes.':list.length<2?'Necesitas dos participantes activos para individuales o cuatro para dobles.':'Genera los cruces, revisa las jornadas y publica cuando estén listas.':'La organización todavía no ha publicado las jornadas.'}</p>}
+ {notice&&<b role="status">{notice}</b>}
+ {editing&&<><div className="fields29">
+ <label>Modalidad<select value={draft.team} onChange={e=>P({...draft,team:+e.target.value,pools:1})}><option value={1}>Individual</option><option value={2}>Dobles · parejas fijas</option></select></label>
+ {l.format==='box'&&<label>Grupos<select value={draft.pools} onChange={e=>P({...draft,pools:+e.target.value})}>{Array.from({length:Math.max(1,Math.floor(count/2))},(_,j)=><option key={j}>{j+1}</option>)}</select></label>}
+ <label>Primera jornada (opcional)<input type="date" value={draft.date||''} onChange={e=>P({...draft,date:e.target.value||null})}/></label>
+ {draft.date&&<label>Frecuencia<select value={draft.gap} onChange={e=>P({...draft,gap:+e.target.value})}>{[1,7,14].map(n=><option key={n} value={n}>{n===1?'Diaria':n===7?'Semanal':'Cada 2 semanas'}</option>)}</select></label>}</div>
+ {!valid?<p>Para dobles necesitas un número par de jugadores y al menos dos parejas por grupo.</p>:<>
+ {(draft.team===2||draft.pools>1)&&<details><summary>Organizar parejas y grupos</summary>{draft.ids.map((id,i)=><div className="bar29" key={id} style={{padding:8}}><span>Grupo {1+Math.floor(i/draft.team)%draft.pools} · {draft.team===2?'Pareja '+(1+Math.floor(i/2))+' · ':''}{name(id)}</span><button disabled={i===0} onClick={()=>{const ids=[...draft.ids];ids.splice(i-1,0,...ids.splice(i,1));P({...draft,ids})}}>Subir ↑</button></div>)}</details>}
+ <p>Una vuelta por grupo. Las fechas son orientativas. {demo?'Esta simulación no se guarda.':'Si entra o sale un participante activo, deberás volver a generar el calendario.'}</p>
+ {!demo&&<button className="primary29" disabled={busy} onClick={publish}>{busy?'Guardando…':'Publicar calendario'}</button>}</>}</>}
+ {msg&&<b role="alert">{msg}</b>}
+ {p&&valid&&<><strong>{rounds.length} {rounds.length===1?'jornada':'jornadas'} · {rounds.flat().filter(x=>x.b.length).length} partido(s) · {p.team===2?'Dobles':'Individual'}</strong>
+ {rounds.map((row,j)=><details key={j} open={j===0}><summary>Jornada {j+1}　·　{date(j)}</summary>{row.map(({a,b,group},i)=><div key={i} className="match29"><span>{side(a)}</span><small>{p.pools>1?'G'+(group+1)+' · ':''}{b.length?'VS':'—'}</small><span>{b.length?side(b):'Descansa'}</span></div>)}</details>)}</>}
+ </section>
+}
+
 export function PlayerLeagues({userId}:{userId:string}){
  const [mine,setMine]=useState<League[]>([]),[publics,setPublics]=useState<League[]>([]),[inbox,setInbox]=useState<Invitation[]>([]),[tab,setTab]=useState('mine'),[step,setStep]=useState(0),[format,setFormat]=useState('box'),[sport,setSport]=useState('tennis'),[name,setName]=useState(''),[description,setDescription]=useState(''),[visibility,setVisibility]=useState('private'),[startDate,setStartDate]=useState(''),[endDate,setEndDate]=useState(''),[capacity,setCapacity]=useState(''),[min,setMin]=useState(''),[max,setMax]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState(''),[members,setMembers]=useState<Member[]>([]),[sent,setSent]=useState<Sent[]>([]),[players,setPlayers]=useState<Player[]>([]),[query,setQuery]=useState(''),[code,setCode]=useState(''),[found,setFound]=useState<League|null>(null);
  const [created,setCreated]=useState<{id:string;name:string;format:string;sport:string}|null>(null);
  const [rules,setRules]=useState<string|null>(null);
  const [ruleId,setRuleId]=useState<string|null>(null);
  useEffect(()=>{if(!step&&!created)return;const old=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=old}},[step,created]);
- const [reading,setReading]=useState(false);useEffect(()=>{setReading(false);setQuery("")},[selected]);
+ const [pane29,setPane29]=useState(0);const reading=pane29!==0;useEffect(()=>{setPane29(0);setQuery("")},[selected]);
  const current=mine.find(l=>l.id===selected);const manager=current?.role==='owner'||current?.role==='admin';
  const load=useCallback(async()=>{const [a,b,c]=await Promise.all([leagueRpc<League[]>('racketon_league_mine_250'),leagueRpc<League[]>('racketon_league_explore_250'),leagueRpc<Invitation[]>('racketon_league_inbox_252')]);setMine(a);setPublics(b);setInbox(c)},[]);
  useEffect(()=>{void load().catch(e=>setError(e.message))},[userId,load]);
@@ -215,8 +278,8 @@ export function PlayerLeagues({userId}:{userId:string}){
  {step===0&&tab==='clubs'&&<PlayerEnrollments084 userId={userId}/>}
  {step===0&&tab==='formats'&&<><h3>RACKETON Originals</h3><p>Nuevas formas de competir · motores en desarrollo</p><div className="tiles">{originals.map((o,i)=>{const Icon=o.icon;return <button className="originalTile" key={o.id} style={{...card,textAlign:'left',background:palette[i],color:'white',cursor:'pointer'}} onClick={()=>setRuleId(o.id)}><Icon size={30}/><strong style={{fontSize:18}}>{o.title}</strong><small>{o.desc}</small><small>Ver funcionamiento y normativa <ArrowRight size={14}/></small></button>})}</div><h3>RACKETON Classic</h3><div className="tiles">{classics.map(o=><button key={o.id} style={{...card,textAlign:'left',cursor:'pointer'}} onClick={()=>setRuleId(o.id)}><Trophy size={24} color="#c8102e"/><strong>{o.title}</strong><small>{o.desc}</small><small>Ver normativa <ArrowRight size={14}/></small></button>)}</div></>}
  {step===0&&tab==='mine'&&current&&<>{lab26&&<><div className="back28">{btn('← Mis ligas',()=>setSelected(''))}</div><Cover28 l={current}/>{current.description&&<div>{current.description}</div>}
-<div className="tabs28"><button aria-pressed={!reading} onClick={()=>setReading(false)}>Participantes ({current.participants})</button><button aria-pressed={reading} onClick={()=>setReading(true)}>Reglamento</button></div>
-<div hidden={!reading}><Read27 key={current.id} data={current} save={current.role==='owner'?async v=>{await leagueRpc('racketon_league_rules_270',{p_league_id:current.id,p_rules:v});await load()}:undefined} expanded/></div></>}<div className={lab26&&reading?"hide28":"leagueDetail"} style={{...card,padding:16,...(lab26&&reading?{display:"none"}:{})}}>{!lab26&&<>{btn('← Volver a mis ligas',()=>setSelected(''))}{current.format!=='king'&&<><h2>{current.name}</h2><p>{formatName(current.format)} · {sportName(current.sport)} · {statusName(current.status)}</p><p>{current.description}</p></>}<small>{current.participants} participantes · {current.member_status==='pending'?'Solicitud pendiente':'Miembro activo'}</small></>}{current.role==='owner'&&current.status==='draft'&&classics.some(c=>c.id===current.format)&&btn('Abrir inscripciones',()=>void mutate('racketon_league_publish_250',{p_league_id:current.id},'Inscripciones abiertas'),true)}{current.visibility==='invite'&&current.invite_code&&<label>Código de acceso<input readOnly style={field} value={current.invite_code} onFocus={e=>e.target.select()}/></label>}{current.role!=='owner'&&btn('Abandonar liga',()=>{if(window.confirm('¿Abandonar esta liga?'))void mutate('racketon_league_leave_251',{p_league_id:current.id},'Has abandonado la liga')})}{!lab26&&btn('Consultar normativa',()=>setRuleId(current.format))}{!lab26&&current.format!=='king'&&<small>Calendario y motor competitivo pendientes.</small>}</div>
+<div className="tabs28"><button aria-pressed={!reading} onClick={()=>setPane29(0)}>Participantes ({current.participants})</button>{current.member_status==='active'&&<button aria-pressed={pane29===1} onClick={()=>setPane29(1)}>Calendario</button>}<button aria-pressed={pane29===2} onClick={()=>setPane29(2)}>Reglamento</button></div>
+{pane29===1&&current.member_status==='active'&&<Calendar29 key={current.id} l={current} members={members} reload={load}/>}<div hidden={pane29!==2}><Read27 key={current.id} data={current} save={current.role==='owner'?async v=>{await leagueRpc('racketon_league_rules_270',{p_league_id:current.id,p_rules:v});await load()}:undefined} expanded/></div></>}<div className={lab26&&reading?"hide28":"leagueDetail"} style={{...card,padding:16,...(lab26&&reading?{display:"none"}:{})}}>{!lab26&&<>{btn('← Volver a mis ligas',()=>setSelected(''))}{current.format!=='king'&&<><h2>{current.name}</h2><p>{formatName(current.format)} · {sportName(current.sport)} · {statusName(current.status)}</p><p>{current.description}</p></>}<small>{current.participants} participantes · {current.member_status==='pending'?'Solicitud pendiente':'Miembro activo'}</small></>}{current.role==='owner'&&current.status==='draft'&&classics.some(c=>c.id===current.format)&&btn('Abrir inscripciones',()=>void mutate('racketon_league_publish_250',{p_league_id:current.id},'Inscripciones abiertas'),true)}{current.visibility==='invite'&&current.invite_code&&<label>Código de acceso<input readOnly style={field} value={current.invite_code} onFocus={e=>e.target.select()}/></label>}{current.role!=='owner'&&btn('Abandonar liga',()=>{if(window.confirm('¿Abandonar esta liga?'))void mutate('racketon_league_leave_251',{p_league_id:current.id},'Has abandonado la liga')})}{!lab26&&btn('Consultar normativa',()=>setRuleId(current.format))}{!lab26&&current.format!=='king'&&<small>Calendario y motor competitivo pendientes.</small>}</div>
  {current.format==='king'&&current.member_status==='active'&&<KingCourt275 key={current.id} leagueId={current.id} leagueName={current.name} sportLabel={sportName(current.sport)} participants={current.participants} manager={!!manager} status={current.status||''} members={members} startsAt={current.starts_at} endsAt={current.ends_at} onChanged={async()=>{await load();await details(current.id,!!manager)}} />}
  <div className={lab26?'people28':''} style={lab26&&reading?{display:'none'}:undefined}>{current.member_status==='active'&&<div className="team27" style={card}><h3><Users size={20}/>Participantes</h3>{members.map(m=><div className="line" key={m.player_id}>{lab26&&<b className="avatar27">{m.display_name.slice(0,1)}</b>}<div style={{flex:1}}><strong>{m.display_name}</strong><small>{m.role==='owner'?'Organizador':m.role==='admin'?'Administrador':'Jugador'} · {m.status==='active'?'Activo':'Pendiente'}{m.rating!=null?' · Rating '+m.rating:''}</small></div>{manager&&m.player_id!==userId&&m.role!=='owner'&&<>{(m.status==='pending'?['approve','reject']:m.role==='admin'?(current.role==='owner'?['demote','expel']:[]):current.role==='owner'?['promote','expel']:['expel']).map(a=><span key={a}>{btn(({approve:'Aceptar',reject:'Rechazar',promote:'Nombrar admin',demote:'Quitar admin',expel:'Expulsar'} as Record<string,string>)[a]||a,()=>{if(window.confirm('¿Confirmar operación?'))void mutate('racketon_league_manage_251',{p_league_id:current.id,p_player_id:m.player_id,p_action:a},'Participante actualizado')})}</span>)}</>}</div>)}</div>}
  {manager&&current.status==='registration'&&<div style={card}><h3><Users size={20}/>Invitar jugadores</h3><small>Busca por nombre o localidad y elige a quién invitar.</small><div className="search27"><input style={field} aria-label="Nombre o localidad" placeholder="Ej. Alex" onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.parentElement?.querySelector("button")?.click()}} value={query} onChange={e=>setQuery(e.target.value)}/>{btn('Buscar',()=>void run(async()=>setPlayers(await leagueRpc<Player[]>('racketon_league_search_players_255',{p_sport:current.sport,p_query:query}))),true)}</div>{players.map(p=><div className="line" key={p.player_id}><span style={{flex:1}}>{p.display_name} · {p.municipality} · {p.rating??'Sin rating'}</span>{btn('Invitar',()=>void mutate('racketon_league_invite_251',{p_league_id:current.id,p_player_id:p.player_id},'Invitación enviada'))}</div>)}{!!sent.length&&<h3>Invitaciones enviadas</h3>}{sent.map(i=><div className="line" key={i.id}><span>{i.display_name||players.find(p=>p.player_id===i.player_id)?.display_name||members.find(m=>m.player_id===i.player_id)?.display_name||'Jugador invitado'} · {statusName(i.status)}</span>{i.status==='pending'&&btn('Cancelar',()=>void mutate('racketon_league_cancel_invite_252',{p_invitation_id:i.id},'Invitación cancelada'))}</div>)}</div>}</div></>}
