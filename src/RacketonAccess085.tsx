@@ -1,7 +1,7 @@
 import {PlayerEnrollments084} from './RankingEnrollments084';
 import KingCourt275 from './KingCourt275';
 import {useCallback,useEffect,useState} from 'react';
-import {Trophy,Crown,Users,Target,Heart,TrendingUp,Zap,ArrowRight} from 'lucide-react';
+import {CalendarDays,BookOpen,Trophy,Crown,Users,Target,Heart,TrendingUp,Zap,ArrowRight} from 'lucide-react';
 import {createPortal} from 'react-dom';
 import {supabase} from './supabase';
 
@@ -174,7 +174,7 @@ const style28=`
 @media(max-width:740px){.rk27 .pick28{grid-template-columns:1fr}.rk27 .cover28{padding:20px;flex-direction:column;align-items:stretch}.rk27 .meter28{padding:12px}.rk27 .meter28 b{font-size:22px}.rk27 .pick28 svg{width:58px}.rk27 .pick28 strong,.rk27 .pick28 em{padding-right:54px}.rk27 .wizardFooter{padding:10px;gap:6px;font-size:13px}.rk27 .tabs28{gap:16px}}
 `
 
-type Plan29={ids:string[],team:number,pools:number,gap:number,date:string|null}
+type Plan29={wins?:Wins30;ids:string[],team:number,pools:number,gap:number,date:string|null}
 function rounds29(p:Plan29){
  const groups:string[][][]=Array.from({length:p.pools},()=>[])
  for(let i=0;i<p.ids.length;i+=p.team)groups[(i/p.team)%p.pools].push(p.ids.slice(i,i+p.team))
@@ -192,7 +192,95 @@ function rounds29(p:Plan29){
  })
  return out
 }
-function Calendar29({l,members,reload}:{l:League;members:Member[];reload:()=>Promise<void>}){
+type Wins30=Record<string,number>
+const key30=(a:number,b:number)=>Math.min(a,b)+'-'+Math.max(a,b)
+function table30(n:number,pools:number,w:Wins30){
+ return Array.from({length:pools},(_,g)=>{
+ const rows=Array.from({length:n},(_,i)=>({i,won:0,lost:0,h2h:0,pos:0})).filter(x=>x.i%pools===g)
+ for(const x of rows)for(const y of rows){
+ const win=w[key30(x.i,y.i)]
+ if(x.i!==y.i&&win!==undefined){if(win===x.i)x.won++;else if(win===y.i)x.lost++}
+ }
+ for(const x of rows)for(const y of rows)if(x.won===y.won&&w[key30(x.i,y.i)]===x.i)x.h2h++
+ rows.sort((a,b)=>b.won-a.won||b.h2h-a.h2h)
+ rows.forEach((x,i)=>{const prev=rows[i-1];x.pos=prev&&prev.won===x.won&&prev.h2h===x.h2h?prev.pos:i+1})
+ return rows
+ })
+}
+const css30=`
+.rk27 .nav30{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.rk27 .nav30 button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;cursor:pointer;background:white;color:#1b2944;border:1px solid #dce1ec;box-shadow:0 3px 7px #12203a09;border-radius:14px;padding:17px 4px;font-size:14px;font-weight:750}
+.rk27 .nav30 button svg{color:#bc1239}
+.rk27 .nav30 button:hover{border-color:#be163a}
+.rk27 .nav30 button[aria-pressed=true]{background:#c91038;color:white;border-color:#c91038}
+.rk27 .nav30 button[aria-pressed=true] svg{color:white}
+.rk27 .nav30 sup{font-size:12px;background:#8195b526;padding:3px 7px;border-radius:9px}
+.rk27 .nav30 button[aria-pressed=true] sup{background:#ffffff33}
+.rk27 .cal29{container-type:inline-size}
+.cal29 .stats30{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cal29 .stats30 span{display:grid;gap:4px;padding:14px;background:#f2f5fa;color:#51627a;border-radius:14px;font-size:13px}
+.cal29 .stats30 b{font-size:24px;color:#152341}
+.cal29 .stats30 span:last-child{background:#fff1f4;color:#a71034}
+.cal29 .stats30 span:last-child b{color:inherit}
+.cal29 .strip30{display:flex;gap:7px;overflow:auto;min-width:0;padding:4px 0}
+.cal29 .strip30 button{flex:none;padding:10px 15px}
+.cal29 .strip30 button[aria-pressed=true]{background:#162441;color:white;border-color:#162441}
+.cal29 .day30{background:linear-gradient(115deg,#11213e 40%,#551b39 82%,#a9163c);color:white;display:flex;align-items:center;gap:12px;padding:18px;border-radius:16px}
+.cal29 .day30 b{display:block;font-size:19px;margin-bottom:4px}
+.cal29 .day30 small{color:#ffe0e8}
+.cal29 .grid30{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:12px}
+.cal29 .fixture30{border:1px solid #dde4ee;border-radius:16px;padding:16px;box-shadow:0 4px 14px #18325c09;display:grid;gap:14px;align-content:start}
+.cal29 .fixture30 header{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#52637c;font-size:12px;font-weight:700}
+.cal29 .fixture30 header span{background:#eef2f8;padding:5px 9px;border-radius:15px}
+.cal29 .fixture30 header span.done30{background:#dff6ec;color:#10624d}
+.cal29 .duel30{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center}
+.cal29 .duel30 strong{display:grid;justify-items:center;gap:8px;font-size:15px;color:#13213c}
+.cal29 .duel30 i{font-style:normal;font-size:13px;border-radius:50%;display:grid;place-items:center;width:42px;height:42px;background:#162443;color:white}
+.cal29 .duel30 strong:last-child i{background:#bf1439}
+.cal29 .duel30 small{color:#8a96aa;font-weight:800}
+.cal29 .result30{display:flex;gap:6px;flex-wrap:wrap}
+.cal29 .result30 button{flex:1;font-size:13px;padding:10px 6px}
+.cal29 .result30 button:hover{background:#fff2f5;color:#bb143a}
+.cal29 .row30{display:grid;grid-template-columns:35px minmax(0,1fr) repeat(4,minmax(30px,8%));align-items:center;text-align:center;border-bottom:1px solid #e6ebf2;padding:13px 6px;color:#42526a;font-size:14px}
+.cal29 .row30 strong{text-align:left;color:#142340}.cal29 .row30 b{color:#b30e35}
+.cal29 .head30{background:#162443;color:white;border-radius:10px;font-weight:bold;font-size:12px}
+.cal29 .head30 strong{color:white}.cal29 .lead30{background:#fff3f6}
+.cal29 .fields29{background:#f4f6fb;padding:14px;border-radius:14px}
+@media(max-width:850px){.rk27 .nav30{grid-template-columns:1fr 1fr;gap:7px}.rk27 .nav30 button{font-size:13px;padding:13px 2px;gap:5px}.rk27 .cal29{padding:12px!important}}
+@container(max-width:450px){.cal29 .stats30 span{padding:9px;font-size:11px}.cal29 .row30{font-size:12px;grid-template-columns:24px minmax(0,1fr) repeat(4,26px)}}
+`
+function Board30({p,side,date,ranking,save,demo,custom,busy}:{p:Plan29;side:(a:string[])=>string;date:(j:number)=>string;ranking:boolean;save?:(a:number,b:number,v:number|null)=>void;demo:boolean;custom:boolean;busy:boolean}){
+ const [round,R]=useState(0),[sample,S]=useState<Wins30>({}),[show,H]=useState(false)
+ const rounds=rounds29(p),j=Math.min(round,rounds.length-1)
+ const teams=Array.from({length:p.ids.length/p.team},(_,i)=>p.ids.slice(i*p.team,(i+1)*p.team))
+ const idx=(a:string[])=>p.ids.indexOf(a[0])/p.team
+ const wins=demo?sample:p.wins||{}
+ const total=rounds.flat().filter(x=>x.b.length).length,done=Object.keys(wins).length
+ const avatar=(a:string[])=><strong><i>{a.map(x=>side([x]).split(' ').map(t=>t[0]).join('').slice(0,a.length===1?2:1)).join('').toUpperCase()}</i>{side(a)}</strong>
+ if(ranking||show)return <>
+ <div className="bar29"><h3>{demo?'Clasificación de ejemplo':'Clasificación provisional'}</h3>{demo&&<button onClick={()=>H(false)}>Volver a jornadas</button>}</div>
+ <p>{custom?'Referencia estándar. El texto personalizado no se aplica automáticamente. ':''}3 puntos por victoria y 0 por derrota. En igualdad de puntos cuentan las victorias entre empatados. Si persiste el empate, comparten puesto hasta el sorteo.</p>
+ {table30(teams.length,p.pools,wins).map((rows,g)=><div key={g}>{p.pools>1&&<h4>Grupo {g+1}</h4>}<div className="row30 head30"><span>#</span><strong>{p.team===2?'Pareja':'Jugador'}</strong><span>PJ</span><span>G</span><span>P</span><span>Pts</span></div>
+ {rows.map(x=><div key={x.i} className={'row30 '+(x.pos===1&&x.won?'lead30':'')}><span>{rows.some(y=>y.won)?x.pos:'–'}</span><strong>{side(teams[x.i])}</strong><span>{x.won+x.lost}</span><span>{x.won}</span><span>{x.lost}</span><b>{3*x.won}</b></div>)}</div>)}
+ <small>PJ · Jugados　 G · Ganados　 P · Perdidos　 Pts · Puntos</small></>
+ return <>
+ <div className="stats30"><span><b>{rounds.length}</b>Jornadas</span><span><b>{total}</b>Partidos</span><span><b>{done} / {total}</b>Confirmados</span></div>
+ {demo&&<button onClick={()=>H(true)}>Ver clasificación del ejemplo →</button>}
+ <div className="strip30">{rounds.map((_,i)=><button key={i} aria-pressed={i===j} onClick={()=>R(i)}>Jornada {i+1}</button>)}</div>
+ <div className="day30"><CalendarDays size={30}/><div><b>Jornada {j+1}</b><small>{date(j)} · {p.team===2?'Dobles':'Individual'}</small></div></div>
+ <div className="grid30">{rounds[j].map(({a,b,group},i)=>{
+ const x=idx(a),y=idx(b),key=key30(x,y),winner=wins[key]
+ function choose(v:number|null){
+ if(demo){const copy={...sample};if(v===null)delete copy[key];else copy[key]=v;S(copy)}
+ else if(save&&confirm(v===null?'¿Anular esta victoria y recalcular la clasificación?':'¿Confirmas la victoria de '+side(teams[v])+'?'))save(x,y,v)
+ }
+ return <article className="fixture30" key={i}><header>{p.pools>1?'Grupo '+(group+1)+' · ':''}{b.length?'Partido '+(i+1):'Descanso'}<span className={winner!==undefined?'done30':''}>{!b.length?'Sin rival':winner!==undefined?'Confirmado':'Pendiente'}</span></header>
+ {b.length?<><div className="duel30">{avatar(a)}<small>VS</small>{avatar(b)}</div>
+ {winner!==undefined&&<b>✓ Victoria de {side(teams[winner])}</b>}
+ {(demo||save)&&<div className="result30">{winner===undefined?[x,y].map(v=><button key={v} disabled={busy} onClick={()=>choose(v)}>Gana {side(teams[v])}</button>):<button disabled={busy} onClick={()=>choose(null)}>Anular resultado</button>}</div>}</>:<strong>{side(a)} descansa</strong>}</article>
+ })}</div></>
+}
+function Calendar29({l,members,reload,ranking}:{ranking:boolean;l:League;members:Member[];reload:()=>Promise<void>}){
  const list=members.filter(m=>m.status==='active')
  const owner=l.role==='owner',saved=l.calendar29
  const [editing,E]=useState(false),[demo,D]=useState(false),[busy,B]=useState(false),[msg,M]=useState(''),[notice,N]=useState('')
@@ -205,22 +293,29 @@ function Calendar29({l,members,reload}:{l:League;members:Member[];reload:()=>Pro
  const side=(a:string[])=>a.map(name).join(' / ')
  const count=p?p.ids.length/p.team:0
  const valid=p&&count>=2*p.pools&&Number.isInteger(count)
- const rounds=valid&&p?rounds29(p):[]
+ async function saveWin(a:number,b:number,v:number|null){
+ if(!owner||!supabase||busy||editing||!saved)return
+ B(true);M('');N('')
+ try{const {error}=await supabase.rpc('rk_win30',{p_id:l.id,p_expected:saved,p_a:a,p_b:b,p_win:v})
+ if(error)throw Error(error.message);await reload();N(v===null?'Victoria anulada':'Victoria confirmada · Clasificación actualizada')}
+ catch(e){M((e as Error).message)}finally{B(false)}
+ }
  function date(j:number){if(!p?.date)return 'Fecha por acordar';const d=new Date(p.date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+j*p.gap);return d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}
  async function publish(){
  if(!supabase||busy||demo||!valid||!owner)return
- if(saved&&!confirm('¿Sustituir el calendario publicado para todos los participantes?'))return
+ if(saved&&!confirm('¿Sustituir el calendario? Cambiar las parejas o los grupos reinicia la clasificación.'))return
  B(true);M('')
  try{const {error}=await supabase.rpc('rk_calendar29',{p_id:l.id,p_plan:draft,p_previous:saved??null});if(error)throw Error(error.message);await reload();E(false);N('Calendario publicado. Ya pueden consultarlo los participantes.')}
  catch(e){M((e as Error).message)}finally{B(false)}
  }
  return <section className="cal29" style={card}>
  <style>{`.cal29{min-width:0}.cal29 .bar29{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}.cal29 button{cursor:pointer;border:1px solid #d6dbe4;background:white;padding:11px 15px;border-radius:10px;font-weight:bold;color:#18233a}.cal29 button:disabled{opacity:.55}.cal29 .fields29{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:12px}.cal29 details{border:1px solid #dee4ee;border-radius:12px;overflow:hidden}.cal29 summary{padding:15px;cursor:pointer;background:#f3f5fa;font-weight:bold}.cal29 details[open] summary{color:white;background:#16213b}.cal29 .match29{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;padding:16px 8px;gap:12px;border-top:1px solid #edf0f5;font-weight:bold}.match29 small{color:#bc1539}.cal29 p{color:#475569;line-height:1.55}.cal29 button.primary29{background:#bd1035;color:white;border:0}`}</style>
- <div className="bar29"><h3>{editing?demo?'Ejemplo · 8 jugadores ficticios':'Vista previa':saved?'Calendario publicado':'Calendario de liga'}</h3>
+ {ranking?<div className="bar29"><strong>{saved?'Resultados de liga':'Clasificación'}</strong><button disabled={busy} onClick={()=>void reload().catch(e=>M(e.message))}>Actualizar</button></div>:<div className="bar29"><h3>{editing?demo?'Ejemplo · 8 jugadores ficticios':'Vista previa':saved?'Calendario publicado':'Calendario de liga'}</h3>
  {editing?<button disabled={busy} onClick={()=>{D(false);E(false);M('')}}>{demo?'Cerrar ejemplo':'Descartar cambios'}</button>:<>
  {!saved&&<button onClick={()=>start(true)}>Ver ejemplo</button>}
- {owner&&l.status==='registration'&&list.length>=2&&<button className="primary29" onClick={()=>start(false)}>{saved?'Modificar calendario':'Generar calendario'}</button>}</>}</div>
- {!p&&<p>{owner?l.status==='draft'?'Abre las inscripciones desde Participantes.':list.length<2?'Necesitas dos participantes activos para individuales o cuatro para dobles.':'Genera los cruces, revisa las jornadas y publica cuando estén listas.':'La organización todavía no ha publicado las jornadas.'}</p>}
+ {owner&&l.status==='registration'&&list.length>=2&&<button className="primary29" onClick={()=>start(false)}>{saved?'Modificar calendario':'Generar calendario'}</button>}</>}</div>}
+ {ranking&&!p&&<p>Al publicar el calendario aparecerán aquí los jugadores o parejas de cada grupo. Puedes probar la clasificación en Calendario → Ver ejemplo.</p>}
+ {!ranking&&!p&&<p>{owner?l.status==='draft'?'Abre las inscripciones desde Participantes.':list.length<2?'Necesitas dos participantes activos para individuales o cuatro para dobles.':'Genera los cruces, revisa las jornadas y publica cuando estén listas.':'La organización todavía no ha publicado las jornadas.'}</p>}
  {notice&&<b role="status">{notice}</b>}
  {editing&&<><div className="fields29">
  <label>Modalidad<select value={draft.team} onChange={e=>P({...draft,team:+e.target.value,pools:1})}><option value={1}>Individual</option><option value={2}>Dobles · parejas fijas</option></select></label>
@@ -232,8 +327,7 @@ function Calendar29({l,members,reload}:{l:League;members:Member[];reload:()=>Pro
  <p>Una vuelta por grupo. Las fechas son orientativas. {demo?'Esta simulación no se guarda.':'Si entra o sale un participante activo, deberás volver a generar el calendario.'}</p>
  {!demo&&<button className="primary29" disabled={busy} onClick={publish}>{busy?'Guardando…':'Publicar calendario'}</button>}</>}</>}
  {msg&&<b role="alert">{msg}</b>}
- {p&&valid&&<><strong>{rounds.length} {rounds.length===1?'jornada':'jornadas'} · {rounds.flat().filter(x=>x.b.length).length} partido(s) · {p.team===2?'Dobles':'Individual'}</strong>
- {rounds.map((row,j)=><details key={j} open={j===0}><summary>Jornada {j+1}　·　{date(j)}</summary>{row.map(({a,b,group},i)=><div key={i} className="match29"><span>{side(a)}</span><small>{p.pools>1?'G'+(group+1)+' · ':''}{b.length?'VS':'—'}</small><span>{b.length?side(b):'Descansa'}</span></div>)}</details>)}</>}
+ {p&&valid&&<Board30 key={JSON.stringify([p.ids,p.pools,p.team,demo,editing])} p={editing?{...p,wins:undefined}:p} custom={!!l.custom_rules} side={side} date={date} demo={demo} ranking={ranking} busy={busy} save={!editing&&owner?saveWin:undefined}/>}
  </section>
 }
 
@@ -278,8 +372,11 @@ export function PlayerLeagues({userId}:{userId:string}){
  {step===0&&tab==='clubs'&&<PlayerEnrollments084 userId={userId}/>}
  {step===0&&tab==='formats'&&<><h3>RACKETON Originals</h3><p>Nuevas formas de competir · motores en desarrollo</p><div className="tiles">{originals.map((o,i)=>{const Icon=o.icon;return <button className="originalTile" key={o.id} style={{...card,textAlign:'left',background:palette[i],color:'white',cursor:'pointer'}} onClick={()=>setRuleId(o.id)}><Icon size={30}/><strong style={{fontSize:18}}>{o.title}</strong><small>{o.desc}</small><small>Ver funcionamiento y normativa <ArrowRight size={14}/></small></button>})}</div><h3>RACKETON Classic</h3><div className="tiles">{classics.map(o=><button key={o.id} style={{...card,textAlign:'left',cursor:'pointer'}} onClick={()=>setRuleId(o.id)}><Trophy size={24} color="#c8102e"/><strong>{o.title}</strong><small>{o.desc}</small><small>Ver normativa <ArrowRight size={14}/></small></button>)}</div></>}
  {step===0&&tab==='mine'&&current&&<>{lab26&&<><div className="back28">{btn('← Mis ligas',()=>setSelected(''))}</div><Cover28 l={current}/>{current.description&&<div>{current.description}</div>}
-<div className="tabs28"><button aria-pressed={!reading} onClick={()=>setPane29(0)}>Participantes ({current.participants})</button>{current.member_status==='active'&&<button aria-pressed={pane29===1} onClick={()=>setPane29(1)}>Calendario</button>}<button aria-pressed={pane29===2} onClick={()=>setPane29(2)}>Reglamento</button></div>
-{pane29===1&&current.member_status==='active'&&<Calendar29 key={current.id} l={current} members={members} reload={load}/>}<div hidden={pane29!==2}><Read27 key={current.id} data={current} save={current.role==='owner'?async v=>{await leagueRpc('racketon_league_rules_270',{p_league_id:current.id,p_rules:v});await load()}:undefined} expanded/></div></>}<div className={lab26&&reading?"hide28":"leagueDetail"} style={{...card,padding:16,...(lab26&&reading?{display:"none"}:{})}}>{!lab26&&<>{btn('← Volver a mis ligas',()=>setSelected(''))}{current.format!=='king'&&<><h2>{current.name}</h2><p>{formatName(current.format)} · {sportName(current.sport)} · {statusName(current.status)}</p><p>{current.description}</p></>}<small>{current.participants} participantes · {current.member_status==='pending'?'Solicitud pendiente':'Miembro activo'}</small></>}{current.role==='owner'&&current.status==='draft'&&classics.some(c=>c.id===current.format)&&btn('Abrir inscripciones',()=>void mutate('racketon_league_publish_250',{p_league_id:current.id},'Inscripciones abiertas'),true)}{current.visibility==='invite'&&current.invite_code&&<label>Código de acceso<input readOnly style={field} value={current.invite_code} onFocus={e=>e.target.select()}/></label>}{current.role!=='owner'&&btn('Abandonar liga',()=>{if(window.confirm('¿Abandonar esta liga?'))void mutate('racketon_league_leave_251',{p_league_id:current.id},'Has abandonado la liga')})}{!lab26&&btn('Consultar normativa',()=>setRuleId(current.format))}{!lab26&&current.format!=='king'&&<small>Calendario y motor competitivo pendientes.</small>}</div>
+<style>{css30}</style><nav className="nav30" aria-label="Secciones de liga">
+<button aria-pressed={!reading} onClick={()=>setPane29(0)}><Users size={19}/>Participantes <sup>{current.participants}</sup></button>
+{current.member_status==='active'&&<><button aria-pressed={pane29===1} onClick={()=>setPane29(1)}><CalendarDays size={19}/>Calendario</button><button aria-pressed={pane29===3} onClick={()=>setPane29(3)}><Trophy size={19}/>Clasificación</button></>}
+<button aria-pressed={pane29===2} onClick={()=>setPane29(2)}><BookOpen size={19}/>Reglamento</button></nav>
+{(pane29===1||pane29===3)&&current.member_status==='active'&&<Calendar29 ranking={pane29===3} key={current.id+pane29} l={current} members={members} reload={load}/>}<div hidden={pane29!==2}><Read27 key={current.id} data={current} save={current.role==='owner'?async v=>{await leagueRpc('racketon_league_rules_270',{p_league_id:current.id,p_rules:v});await load()}:undefined} expanded/></div></>}<div className={lab26&&reading?"hide28":"leagueDetail"} style={{...card,padding:16,...(lab26&&reading?{display:"none"}:{})}}>{!lab26&&<>{btn('← Volver a mis ligas',()=>setSelected(''))}{current.format!=='king'&&<><h2>{current.name}</h2><p>{formatName(current.format)} · {sportName(current.sport)} · {statusName(current.status)}</p><p>{current.description}</p></>}<small>{current.participants} participantes · {current.member_status==='pending'?'Solicitud pendiente':'Miembro activo'}</small></>}{current.role==='owner'&&current.status==='draft'&&classics.some(c=>c.id===current.format)&&btn('Abrir inscripciones',()=>void mutate('racketon_league_publish_250',{p_league_id:current.id},'Inscripciones abiertas'),true)}{current.visibility==='invite'&&current.invite_code&&<label>Código de acceso<input readOnly style={field} value={current.invite_code} onFocus={e=>e.target.select()}/></label>}{current.role!=='owner'&&btn('Abandonar liga',()=>{if(window.confirm('¿Abandonar esta liga?'))void mutate('racketon_league_leave_251',{p_league_id:current.id},'Has abandonado la liga')})}{!lab26&&btn('Consultar normativa',()=>setRuleId(current.format))}{!lab26&&current.format!=='king'&&<small>Calendario y motor competitivo pendientes.</small>}</div>
  {current.format==='king'&&current.member_status==='active'&&<KingCourt275 key={current.id} leagueId={current.id} leagueName={current.name} sportLabel={sportName(current.sport)} participants={current.participants} manager={!!manager} status={current.status||''} members={members} startsAt={current.starts_at} endsAt={current.ends_at} onChanged={async()=>{await load();await details(current.id,!!manager)}} />}
  <div className={lab26?'people28':''} style={lab26&&reading?{display:'none'}:undefined}>{current.member_status==='active'&&<div className="team27" style={card}><h3><Users size={20}/>Participantes</h3>{members.map(m=><div className="line" key={m.player_id}>{lab26&&<b className="avatar27">{m.display_name.slice(0,1)}</b>}<div style={{flex:1}}><strong>{m.display_name}</strong><small>{m.role==='owner'?'Organizador':m.role==='admin'?'Administrador':'Jugador'} · {m.status==='active'?'Activo':'Pendiente'}{m.rating!=null?' · Rating '+m.rating:''}</small></div>{manager&&m.player_id!==userId&&m.role!=='owner'&&<>{(m.status==='pending'?['approve','reject']:m.role==='admin'?(current.role==='owner'?['demote','expel']:[]):current.role==='owner'?['promote','expel']:['expel']).map(a=><span key={a}>{btn(({approve:'Aceptar',reject:'Rechazar',promote:'Nombrar admin',demote:'Quitar admin',expel:'Expulsar'} as Record<string,string>)[a]||a,()=>{if(window.confirm('¿Confirmar operación?'))void mutate('racketon_league_manage_251',{p_league_id:current.id,p_player_id:m.player_id,p_action:a},'Participante actualizado')})}</span>)}</>}</div>)}</div>}
  {manager&&current.status==='registration'&&<div style={card}><h3><Users size={20}/>Invitar jugadores</h3><small>Busca por nombre o localidad y elige a quién invitar.</small><div className="search27"><input style={field} aria-label="Nombre o localidad" placeholder="Ej. Alex" onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.parentElement?.querySelector("button")?.click()}} value={query} onChange={e=>setQuery(e.target.value)}/>{btn('Buscar',()=>void run(async()=>setPlayers(await leagueRpc<Player[]>('racketon_league_search_players_255',{p_sport:current.sport,p_query:query}))),true)}</div>{players.map(p=><div className="line" key={p.player_id}><span style={{flex:1}}>{p.display_name} · {p.municipality} · {p.rating??'Sin rating'}</span>{btn('Invitar',()=>void mutate('racketon_league_invite_251',{p_league_id:current.id,p_player_id:p.player_id},'Invitación enviada'))}</div>)}{!!sent.length&&<h3>Invitaciones enviadas</h3>}{sent.map(i=><div className="line" key={i.id}><span>{i.display_name||players.find(p=>p.player_id===i.player_id)?.display_name||members.find(m=>m.player_id===i.player_id)?.display_name||'Jugador invitado'} · {statusName(i.status)}</span>{i.status==='pending'&&btn('Cancelar',()=>void mutate('racketon_league_cancel_invite_252',{p_invitation_id:i.id},'Invitación cancelada'))}</div>)}</div>}</div></>}
