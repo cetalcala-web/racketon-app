@@ -269,10 +269,89 @@ function useScores33(id?:string){
  }catch(e){if(i===seq.current)X((e as Error).message);return false}
  finally{if(q){lock.current=false;B(false)}}
  }
- useEffect(()=>{if(!id)return;void run();const t=setInterval(()=>void run(),10000);return()=>{seq.current++;clearInterval(t)}},[id])
+ useEffect(()=>{if(!id)return;void run();const sync=()=>void run();window.addEventListener('rk35change',sync);const t=setInterval(sync,10000);return()=>{seq.current++;clearInterval(t);window.removeEventListener('rk35change',sync)}},[id])
  return {data,err,busy,run,clear:()=>X('')}
 }
 type Scores33=ReturnType<typeof useScores33>
+const styles35=`
+.board35,.board35 *,.alerts35,.alerts35 *{box-sizing:border-box;min-width:0}
+.board35{border-radius:16px;background:linear-gradient(120deg,#101932,#212c47);color:white;padding:15px;box-shadow:0 6px 16px #13213a17;container-type:inline-size}
+.board35 .top35{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;letter-spacing:1px;color:#cad2e7;text-transform:uppercase;font-weight:800;margin-bottom:12px}
+.board35 .top35 span{color:white;border-left:4px solid #fe315e;padding-left:7px}
+.board35 .line35{display:grid;align-items:center;gap:6px;grid-template-columns:minmax(0,1fr) repeat(var(--cols35),minmax(29px,42px)) 34px;padding:7px 0}
+.board35 .line35+.line35{border-top:1px solid #ffffff20}
+.board35 .line35 span{font-size:14px;font-weight:700;overflow-wrap:anywhere;line-height:1.35}
+.board35 .line35 em{font:700 11px system-ui;color:#c7cfe3;text-align:center}
+.board35 .cell35,.board35 .sum35,.rk27 .board35 .line35 input{background:#ffffff12;border:1px solid transparent;border-radius:8px;font:bold 18px/38px system-ui;text-align:center;color:#e1e6f4;font-variant-numeric:tabular-nums}
+.board35 .cell35.won35{background:#fff;color:#152341}
+.board35 .sum35{background:#c91038;color:white}
+.rk27 .board35 .line35 input{min-width:0!important;width:100%!important;padding:0!important;height:40px!important;background:#fff!important;color:#17233a!important}
+.rk27 .board35 .line35 input:focus{outline:3px solid #f33260}
+.board35 .scoreEnd35{font-size:12px;padding-top:10px;color:#d0d9eb}
+@container(max-width:360px){.board35 .line35{grid-template-columns:repeat(var(--cols35),minmax(0,1fr)) 34px;gap:5px}.board35 .line35 span{grid-column:1/-1}.board35 .line35 span:empty{display:none}}
+.alerts35{margin:0 0 16px}
+.alerts35 button{cursor:pointer;border:none;font-weight:750;border-radius:12px;padding:12px 16px;font-size:14px;min-height:44px}
+.alerts35 .pill35{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;width:100%;text-align:left;background:#fff1f4;color:#9e0d30;border:1px solid #ffced9}
+.alerts35 .pill35 span{display:flex;align-items:center;gap:9px}
+.alerts35 .pill35 b{background:#c91038;color:white;border-radius:25px;padding:4px 10px}
+.alerts35 .body35{padding:16px;background:#fff;border-radius:16px;box-shadow:0 8px 26px #18274512;display:grid;gap:12px;margin-top:8px}
+.alerts35 .body35 h3{margin:0;font-size:18px;color:#131c32}
+.alerts35 .choices35{display:flex;flex-wrap:wrap;gap:8px}
+.alerts35 .choices35 button{flex:auto;color:#9b1032;background:#fff1f4}
+.alerts35 .choices35 .ok35{background:#08775e;color:white}
+.alerts35 .body35 textarea{border:1px solid #ced5e1;padding:12px;border-radius:10px;width:100%;font:inherit}
+.alerts35 [role=alert],.alerts35 [role=status]{padding:12px;background:white;color:#94203b}
+.alerts35 [role=status]{color:#05614b}
+`
+function Board35({names,rows,change,caption}:{names:string[];rows:string[][];change?:(i:number,j:number,v:string)=>void;caption:string}){
+ const total=[0,0]
+ for(const [a,b] of rows)if(a&&b&&+a!==+b)total[+a>+b?0:1]++
+ return <div className="board35" style={{'--cols35':rows.length} as React.CSSProperties}><style>{styles35}</style>
+ <div className="top35"><span>RACKETON</span>{caption}</div>
+ <div className="line35"><span/>{rows.map((_,i)=><em key={i}>P{i+1}</em>)}<em>Total</em></div>
+ {names.map((n,j)=><div className="line35" key={j}><span>{n}</span>{rows.map((r,i)=>change?<input key={i} inputMode="numeric" placeholder="–" maxLength={2} aria-label={n+' parcial '+(i+1)} value={r[j]} onFocus={e=>e.target.select()} onChange={e=>change(i,j,e.target.value.replace(/\D/g,''))}/>:<div key={i} className={'cell35 '+(+r[j]>+r[1-j]?'won35':'')}>{r[j]}</div>)}<div className="sum35">{total[j]}</div></div>)}
+ <div className="scoreEnd35">Total de parciales ganados{change?' · Vista previa':''}</div></div>
+}
+type Pending35={id:string;league:string;plan:Plan29;name:string;sport:string;home:string;away:string;score:string;a:number;b:number;at:string}
+function Review35({row,done,refresh}:{row:Pending35;done:(id:string,n:string)=>void;refresh:()=>void}){
+ const [reject,R]=useState(false),[note,N]=useState(''),[busy,B]=useState(false),[err,X]=useState('')
+ async function submit(){
+ if(!supabase||busy||reject&&!note.trim())return
+ if(!reject&&!window.confirm('¿Confirmas el marcador '+row.score+' de '+row.name+'?'))return
+ B(true);X('')
+ try{
+ const {error}=await supabase.rpc('rk_score33',{p_id:row.league,q:{op:reject?'challenge':'accept',a:row.a,b:row.b,plan:row.plan,previous:row.id,reason:reject?note.trim():''}})
+ if(error)throw Error(error.message)
+ done(row.id,reject?'Reclamación enviada al organizador. El resultado queda sin puntuar.':'Resultado confirmado. Clasificación actualizada.')
+ window.dispatchEvent(new Event('rk35change'))
+ }catch(e){X((e as Error).message);refresh()}finally{B(false)}
+ }
+ return <div className="body35"><h3>{row.name} · {sportName(row.sport)}</h3>
+ <Board35 names={[row.home,row.away]} rows={row.score.split(' ').map(v=>v.split('-'))} caption="Por confirmar"/>
+ {reject&&<textarea value={note} rows={2} autoFocus placeholder="¿Qué dato hay que corregir?" aria-label="Motivo de la reclamación" maxLength={400} onChange={e=>N(e.target.value)}/>}
+ {err&&<div role="alert">{err}</div>}
+ <div className="choices35"><button type="button" className="ok35" disabled={busy||reject&&!note.trim()} onClick={submit}>{reject?'Enviar reclamación':'✓ Confirmar resultado'}</button>
+ <button type="button" disabled={busy} onClick={()=>R(!reject)}>{reject?'Volver':'Rechazar y reclamar'}</button></div></div>
+}
+export function Pending35Alert(){
+ const [rows,S]=useState<Pending35[]>([]),[open,O]=useState(false),[msg,M]=useState(''),[error,X]=useState(''),seq=useRef(0)
+ const load=useCallback(async()=>{
+ if(!lab26||!supabase||document.hidden)return
+ const id=++seq.current
+ try{const r=await supabase.rpc('rk_pending35');if(r.error)throw Error(r.error.message)
+ if(id===seq.current){S(r.data||[]);X('')}}
+ catch{if(id===seq.current)X('No se pudieron consultar los marcadores pendientes.')}
+ },[])
+ useEffect(()=>{if(!lab26)return;void load();const t=setInterval(load,15000);window.addEventListener('focus',load);window.addEventListener('rk35change',load);return()=>{seq.current++;clearInterval(t);window.removeEventListener('focus',load);window.removeEventListener('rk35change',load)}},[load])
+ useEffect(()=>{if(msg){const t=setTimeout(()=>M(''),5500);return()=>clearTimeout(t)}},[msg])
+ if(!rows.length&&!msg&&!error)return null
+ return <section className="alerts35"><style>{styles35}</style>
+ {error&&<div role="alert">{error} <button type="button" onClick={()=>void load()}>Reintentar</button></div>}
+ {msg&&<div role="status">{msg}</div>}
+ {!!rows.length&&<><button type="button" className="pill35" aria-expanded={open} onClick={()=>O(!open)}><span><b>{rows.length}</b>{rows.length===1?'Resultado por confirmar':'Resultados por confirmar'}</span>{open?'Ocultar ↑':'Revisar ahora →'}</button>
+ {open&&rows.map(row=><Review35 key={row.id} row={row} refresh={load} done={(id,n)=>{seq.current++;S(old=>old.filter(x=>x.id!==id));M(n)}}/>)}</>}</section>
+}
+
 function Score33({p,x,y,side,sport,owner,results}:{p:Plan29;x:number;y:number;side:(a:string[])=>string;sport:string;owner:boolean;results:Scores33}){
  const {user}=useContext(Context31)
  const a=Math.min(x,y),b=Math.max(x,y),key=key30(a,b)
@@ -288,19 +367,19 @@ function Score33({p,x,y,side,sport,owner,results}:{p:Plan29;x:number;y:number;si
  if(blocked)return
  const score=scores.slice(0,best).map(row=>row[0]||row[1]?row.join('-'):'').join(' ').trim()
  if(['accept','resolve','void','withdraw'].includes(op)&&!confirm(({accept:'¿Confirmas este marcador?',resolve:'¿Aplicar este marcador a la clasificación?',void:'¿Anular este resultado?',withdraw:'¿Retirar el marcador enviado?'} as Record<string,string>)[op]))return
- if(await results.run({op,score,reason:note.trim(),previous:v?.id??null,plan:p,a,b,best})){E(false);N('')}
+ if(await results.run({op,score,reason:note.trim(),previous:v?.id??null,plan:p,a,b,best})){window.dispatchEvent(new Event('rk35change'));E(false);N('')}
  }
  const dispute=v?.stage==='disputed',pending=v?.stage==='pending',free=!legacy&&(!v||v.stage==='void')
  const explain=<textarea value={note} rows={2} maxLength={400} aria-label="Motivo" placeholder="Motivo de la reclamación o decisión" onChange={e=>N(e.target.value)}/>
  return <section className="sc33">
- {v&&v.stage!=='void'&&<><b>{verbs33[v.action]} · {v.name}</b><strong>{team(a)}　{v.score}　{team(b)}</strong>{v.reason&&<small>{v.reason}</small>}</>}
+ {v&&v.stage!=='void'&&<><b>{verbs33[v.action]} · {v.name}</b> {v.score&&<Board35 names={[team(a),team(b)]} rows={v.score.split(' ').map(z=>z.split('-'))} caption={pending?'Por confirmar':dispute?'En revisión':'Confirmado'}/>}{v.reason&&<small>{v.reason}</small>}</>}
  {legacy&&<small>Victoria anterior sin marcador detallado</small>}
  {pending&&player&&other&&<><button className="primary29" disabled={blocked} onClick={()=>send('accept')}>Confirmar marcador</button>{explain}<button disabled={blocked||!note.trim()} onClick={()=>send('challenge')}>Reclamar resultado</button></>}
  {pending&&v?.actor===user&&<button disabled={blocked} onClick={()=>send('withdraw')}>Retirar envío</button>}
  {((free&&player)||(owner&&dispute))&&<button className="primary29" disabled={blocked} onClick={()=>E(!edit)}>{edit?'Cerrar editor':dispute?'Resolver reclamación':'Introducir resultado'}</button>}
  {edit&&<><label>Formato<select value={best} onChange={e=>F(+e.target.value)}>{[1,3,5].map(i=><option key={i} value={i}>{i===1?'Un parcial':'Al mejor de '+i}</option>)}</select></label>
  <small>{sets?'Sets a 6 juegos. Al mejor de 3 se admite desempate final a 10.':sport==='badminton'?'Juegos a 21, máximo 30.':'Juegos a 11 con dos de ventaja.'} Deja vacías las columnas que no se jugaron.</small>
- <div style={{overflowX:'auto'}}><table><thead><tr><th>Equipo</th>{scores.slice(0,best).map((_,i)=><th key={i}>{i+1}</th>)}</tr></thead><tbody>{[a,b].map((t,j)=><tr key={t}><th>{team(t)}</th>{scores.slice(0,best).map((r,i)=><td key={i}><input inputMode="numeric" maxLength={2} aria-label={team(t)+' parcial '+(i+1)} value={r[j]} onChange={e=>{const val=e.target.value.replace(/\D/g,'');S(scores.map((row,h)=>h===i?row.map((z,k)=>k===j?val:z):row))}}/></td>)}</tr>)}</tbody></table></div>
+ <Board35 names={[team(a),team(b)]} rows={scores.slice(0,best)} caption="Nuevo marcador" change={(i,j,val)=>S(scores.map((r,h)=>h===i?r.map((z,k)=>k===j?val:z):r))}/>
  {!dispute&&<button disabled={blocked} onClick={()=>send('submit')}>Enviar al rival</button>}</>}
  {owner&&!free&&!(pending&&player&&other)&&<details open={dispute&&edit}><summary>Gestión del organizador</summary>{explain}
  {dispute&&edit&&<button className="primary29" disabled={blocked||!note.trim()} onClick={()=>send('resolve')}>Confirmar resolución</button>}

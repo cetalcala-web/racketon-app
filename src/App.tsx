@@ -28,7 +28,7 @@ import RacketonDoubles107 from './RacketonDoubles107';
 import TennisRatingHistory from './TennisRatingHistory';
 import TennisRatingSimulation1091 from './TennisRatingSimulation1091';
 import TennisCompetitiveProfile from './TennisCompetitiveProfile';
-import {ClubPortal,PlayerLeagues} from './RacketonAccess085';
+import {ClubPortal,PlayerLeagues,Pending35Alert} from './RacketonAccess085';
 import ClubRankingsAdmin084 from './ClubRankingsAdmin084';
 
 type Tab = 'Inicio'|'Jugadores'|'Desafíos'|'Rankings'|'Mis ligas'|'Clubes'|'Escuelas'|'Torneos'|'Reservas'|'Perfil';
@@ -1319,6 +1319,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   `}</style>
   <aside className="rkt-sidebar" aria-label="Navegación del jugador"><div className="rkt-sidebar-title"><strong>RACKET<span>ON</span></strong><small>ESPACIO JUGADOR</small></div>{playerArchitecture.map((x,i)=>{const NavIcon=[Home,Trophy,ChartNoAxesColumnIncreasing,CalendarDays][i];return <div key={x.name}><button type="button" className={'rkt-nav-btn '+(area===x.name?'active':'')} onClick={()=>go(x.name)}><NavIcon size={19}/><span>{x.name}</span></button>{area===x.name&&<div className="rkt-nav-sub">{x.children.map(child=><button key={child} type="button" className={sub===child?'active':''} onClick={()=>setSub(child)}>{child}{child==='Mensajes'&&unread>0?` (${unread})`:null}</button>)}</div>}</div>})}</aside>
   <div className="rkt-workspace"><div className="rkt-topline"><div className="rkt-breadcrumb">RACKETON / {area.toUpperCase()} / <strong>{sub.toUpperCase()}</strong></div><div className="rkt-header-actions"><button type="button" className="rkt-header-chip" onClick={()=>{setDataTab('Mi monedero');go('Inicio','Mis datos')}}><Wallet size={15}/> Mi monedero</button><button type="button" className="rkt-header-chip" onClick={()=>go('Inicio','Avisos')} aria-label="Avisos"><Bell size={15}/> Avisos</button></div></div>
+  <Pending35Alert key={user.id}/>
   <div className="rkt-section-heading" style={sub==='Mi panel'?undefined:{display:'none'}}><h1>{sub==='Mi panel'?'Mi RACKETON':sub}</h1><p>{sub==='Mi panel'?'Tu actividad deportiva, tus rivales y tu evolución en un solo lugar.':area+' · '+sub}</p></div>
   <div className="rkt-mobile-sub">{playerArchitecture.find(x=>x.name===area)!.children.map(child=><button key={child} className={sub===child?'active':''} onClick={()=>setSub(child)}>{child}{child==='Mensajes'&&unread>0?` (${unread})`:null}</button>)}</div>
   <div className={'rkt-screen-body'+(sub==='Mi panel'?'':' rk236-interior')}>
