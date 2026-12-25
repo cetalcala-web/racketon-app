@@ -333,25 +333,84 @@ function Review35({row,done,refresh}:{row:Pending35;done:(id:string,n:string)=>v
  <div className="choices35"><button type="button" className="ok35" disabled={busy||reject&&!note.trim()} onClick={submit}>{reject?'Enviar reclamación':'✓ Confirmar resultado'}</button>
  <button type="button" disabled={busy} onClick={()=>R(!reject)}>{reject?'Volver':'Rechazar y reclamar'}</button></div></div>
 }
+type Task36={type:'time'|'league'|'partner'|'join'|'tennis'|'double'|'game';id:string;league?:string;title:string;detail:string;sport?:string;date?:string;place?:string;format?:string;custom_rules?:string;rev?:number;a?:number;b?:number}
+type Extra36={my_tennis_challenges?:{id:string;status:string;challenged_id:string;challenger_name:string;proposed_at?:string;location:string}[];my_doubles_107?:{id:string;sport:string;status:string;players:{user_id:string;accepted:boolean|null;name:string}[];location:string;proposed_at?:string}[];rk_list08?:{id:string;sport:string;state:string;yes_ids:string[];players:string[];names:string[];venue:string;starts:string}[]}
+function tasks36(items:Task36[],extra:Extra36,user:string){
+ const list=items.slice()
+ for(const t of extra.my_tennis_challenges||[])if(t.status==='pending'&&t.challenged_id===user)list.push({type:'tennis',id:t.id,title:'Tenis',detail:t.challenger_name,place:t.location,date:t.proposed_at})
+ for(const d of extra.my_doubles_107||[])if(d.status==='invited'&&d.players.some(p=>p.user_id===user&&p.accepted===null))list.push({type:'double',id:d.id,title:d.sport,detail:d.players.map(p=>p.name).join(' · '),place:d.location,date:d.proposed_at})
+ for(const g of extra.rk_list08||[])if(g.state==='pending'&&g.players.includes(user)&&!g.yes_ids.includes(user))list.push({type:'game',id:g.id,title:g.sport,detail:g.names.join(' · '),date:g.starts,place:g.venue})
+ return list
+}
+const labels36={time:'Propuesta de horario',league:'Invitación a liga',partner:'Solicitud de pareja',join:'Solicitud de acceso',tennis:'Desafío',double:'Desafío de dobles',game:'Desafío'}
+function request36(t:Task36,yes:boolean):[string,Record<string,unknown>]{
+ switch(t.type){
+ case 'time':return ['rk_match31',{op:yes?'accept':'reject',q:{league:t.league,id:t.id,a:t.a,b:t.b,rev:t.rev}}]
+ case 'league':return ['rk_leagues26',{op:'respond',args:{p_invitation_id:t.id,p_accept:yes}}]
+ case 'join':return ['rk_leagues26',{op:'manage',args:{p_league_id:t.league,p_player_id:t.id,p_action:yes?'approve':'reject'}}]
+ case 'partner':return ['racketon_confirm_partner_135',{p_entry_id:t.id,p_accept:yes}]
+ case 'tennis':return ['respond_tennis_challenge',{p_challenge_id:t.id,p_action:yes?'accepted':'declined'}]
+ case 'double':return ['respond_doubles_107',{p_match:t.id,p_accept:yes}]
+ case 'game':return ['rk_reply08',{p_id:t.id,p_action:yes?'accept':'decline'}]
+ }
+}
+const id36=(t:Task36)=>[t.type,t.league,t.id,t.rev].join(':')
+function TaskCard36({t,finish,refresh}:{t:Task36;finish:(s:string)=>void;refresh:()=>void}){
+ const [busy,B]=useState(false),[err,X]=useState('')
+ async function respond(yes:boolean){
+ if(!supabase||busy)return
+ if(!yes&&!confirm('¿Rechazar esta solicitud de '+t.title+'?'))return
+ if(yes&&t.type==='join'&&!confirm('¿Admitir a '+t.detail+'? Si hay un calendario publicado, habrá que generarlo de nuevo.'))return
+ B(true);X('')
+ try{
+ const [name,args]=request36(t,yes)
+ const {data,error}=await supabase.rpc(name,args)
+ if(error)throw Error(error.message)
+ finish(!yes?'Solicitud rechazada.':t.type==='time'?data?.state==='confirmed'?'Partido confirmado en Mi agenda. La pista se reserva aparte.':'Has aceptado. Faltan respuestas del resto de jugadores.':'Has aceptado · '+t.title)
+ }catch(e){X((e as Error).message);refresh()}finally{B(false)}
+ }
+ return <article className="body35"><div className="tag36">{labels36[t.type]}{t.sport?' · '+sportName(t.sport):''}</div>
+ <h3>{t.title}</h3>{t.detail&&<span>{t.detail}</span>}
+ {t.date&&<b>{new Date(t.date).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Madrid'})} · Madrid</b>}
+ {t.place&&<span>{t.place}</span>}
+ {t.type==='league'&&t.format&&<Read27 data={{format:t.format,custom_rules:t.custom_rules}}/>}
+ {t.type==='time'&&<small>La hora se confirma cuando todos aceptan. La reserva de pista se gestiona aparte.</small>}
+ {err&&<div role="alert">{err}</div>}
+ <div className="choices35"><button type="button" className="ok35" disabled={busy} onClick={()=>respond(true)}>✓ Aceptar</button><button type="button" disabled={busy} onClick={()=>respond(false)}>Rechazar</button></div></article>
+}
 export function Pending35Alert(){
- const [rows,S]=useState<Pending35[]>([]),[open,O]=useState(false),[msg,M]=useState(''),[error,X]=useState(''),seq=useRef(0)
+ const [rows,S]=useState<Pending35[]>([]),[tasks,T]=useState<Task36[]>([]),[open,O]=useState(false),[msg,M]=useState(''),[error,X]=useState(''),seq=useRef(0)
  const load=useCallback(async()=>{
  if(!lab26||!supabase||document.hidden)return
  const id=++seq.current
- try{const r=await supabase.rpc('rk_pending35');if(r.error)throw Error(r.error.message)
- if(id===seq.current){S(r.data||[]);X('')}}
- catch{if(id===seq.current)X('No se pudieron consultar los marcadores pendientes.')}
+ try{const r=await supabase.rpc('rk_pending36');if(r.error)throw Error(r.error.message)
+ if(id===seq.current){const d=r.data;S(d.scores||[]);T(tasks36(d.items||[],d.extras||{},d.user));X(Object.values(d.extras||{}).includes(null)?'Algunos desafíos no se han podido consultar.':'')}}
+ catch{if(id===seq.current)X('No se pudieron consultar todos los avisos.')}
  },[])
- useEffect(()=>{if(!lab26)return;void load();const t=setInterval(load,15000);window.addEventListener('focus',load);window.addEventListener('rk35change',load);return()=>{seq.current++;clearInterval(t);window.removeEventListener('focus',load);window.removeEventListener('rk35change',load)}},[load])
+ useEffect(()=>{if(!lab26)return;void load();const t=setInterval(load,20000);window.addEventListener('focus',load);window.addEventListener('rk35change',load);return()=>{seq.current++;clearInterval(t);window.removeEventListener('focus',load);window.removeEventListener('rk35change',load)}},[load])
  useEffect(()=>{if(msg){const t=setTimeout(()=>M(''),5500);return()=>clearTimeout(t)}},[msg])
- if(!rows.length&&!msg&&!error)return null
- return <section className="alerts35"><style>{styles35}</style>
+ const count=rows.length+tasks.length
+ useEffect(()=>{if(!count)O(false)},[count])
+ if(!count&&!msg&&!error)return null
+ const summary=Array.from(new Set([...(rows.length?['Resultados']:[]),...tasks.map(t=>labels36[t.type])])).join(' · ')
+ return <section className="alerts35" aria-label="Acciones pendientes"><style>{styles35+`
+ .alerts35 .pill35{background:linear-gradient(115deg,#121c35,#30203b);color:white;border:0;border-radius:17px;padding:16px 20px;box-shadow:0 6px 16px #17213916}
+ .alerts35 .pill35 b{font-size:18px;min-width:36px;text-align:center;padding:6px 10px}
+ .alerts35 .pill35 small{display:block;color:#dde2f2;font-weight:450;margin-top:3px}
+ .alerts35 .pill35 i{font-style:normal;background:#ffffff18;padding:9px 14px;border-radius:20px}
+ .alerts35 .cards36{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:10px;align-items:start}
+ .alerts35 .tag36{font-size:12px;font-weight:800;letter-spacing:1px;color:#b31038;text-transform:uppercase}
+ .alerts35 .body35{border:1px solid #e4e6ed;overflow-wrap:anywhere}
+ .alerts35 .body35 details summary{cursor:pointer;color:#a71035;font-weight:bold}
+ .alerts35 .body35 details p{white-space:pre-wrap}
+ `}</style>
  {error&&<div role="alert">{error} <button type="button" onClick={()=>void load()}>Reintentar</button></div>}
  {msg&&<div role="status">{msg}</div>}
- {!!rows.length&&<><button type="button" className="pill35" aria-expanded={open} onClick={()=>O(!open)}><span><b>{rows.length}</b>{rows.length===1?'Resultado por confirmar':'Resultados por confirmar'}</span>{open?'Ocultar ↑':'Revisar ahora →'}</button>
- {open&&rows.map(row=><Review35 key={row.id} row={row} refresh={load} done={(id,n)=>{seq.current++;S(old=>old.filter(x=>x.id!==id));M(n)}}/>)}</>}</section>
+ {!!count&&<><button type="button" className="pill35" aria-expanded={open} onClick={()=>{O(!open);if(!open)void load()}}><span><b>{count}</b><span style={{display:'block'}}>{count===1?'Una acción pendiente':'Acciones pendientes'}<small>{summary}</small></span></span><i>{open?'Ocultar ↑':'Revisar ahora →'}</i></button>
+ {open&&<div className="cards36">{rows.map(row=><Review35 key={row.id} row={row} refresh={load} done={(id,n)=>{seq.current++;S(old=>old.filter(x=>x.id!==id));M(n)}}/>)}
+ {tasks.map(t=><TaskCard36 key={id36(t)} t={t} refresh={load} finish={s=>{seq.current++;T(old=>old.filter(x=>id36(x)!==id36(t)));M(s);window.dispatchEvent(new Event('rk35change'));window.dispatchEvent(new Event('rk36updated'))}}/>)}</div>}</>}
+ </section>
 }
-
 function Score33({p,x,y,side,sport,owner,results}:{p:Plan29;x:number;y:number;side:(a:string[])=>string;sport:string;owner:boolean;results:Scores33}){
  const {user}=useContext(Context31)
  const a=Math.min(x,y),b=Math.max(x,y),key=key30(a,b)
@@ -481,7 +540,7 @@ export function PlayerLeagues({userId}:{userId:string}){
  const [pane29,setPane29]=useState(0);const reading=pane29!==0;useEffect(()=>{setPane29(0);setQuery("")},[selected]);
  const current=mine.find(l=>l.id===selected);const manager=current?.role==='owner'||current?.role==='admin';
  const load=useCallback(async()=>{const [a,b,c]=await Promise.all([leagueRpc<League[]>('racketon_league_mine_250'),leagueRpc<League[]>('racketon_league_explore_250'),leagueRpc<Invitation[]>('racketon_league_inbox_252')]);setMine(a);setPublics(b);setInbox(c)},[]);
- useEffect(()=>{void load().catch(e=>setError(e.message))},[userId,load]);
+ useEffect(()=>{const refresh=()=>void load().catch(e=>setError(e.message));refresh();window.addEventListener('rk36updated',refresh);return()=>window.removeEventListener('rk36updated',refresh)},[userId,load]);
  const details=useCallback(async(id:string,admin:boolean)=>{setMembers(await leagueRpc<Member[]>('racketon_league_members_255',{p_league_id:id}));setSent(admin?await leagueRpc<Sent[]>('racketon_league_sent_252',{p_league_id:id}):[])},[]);
  useEffect(()=>{setMembers([]);setSent([]);setPlayers([]);if(current?.member_status==='active')void details(current.id,!!manager).catch(e=>setError(e.message))},[current?.id,current?.member_status,manager,details]);
  async function run(fn:()=>Promise<void>){if(busy)return;setBusy(true);setError('');setNotice('');try{await fn()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
