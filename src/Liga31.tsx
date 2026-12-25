@@ -94,6 +94,14 @@ function Thread({target,book,close}:{close:()=>void;target:Ref31;book:()=>void})
  fit();window.visualViewport?.addEventListener('resize',fit)
  return()=>{window.visualViewport?.removeEventListener('resize',fit);document.body.style.overflow=old;node.close()}
  },[])
+ const marked37=useRef(0)
+ function mark37(){
+ const last=r?.messages.filter(m=>!m.mine&&m.kind==='message').pop()?.id
+ if(!supabase||!r?.id||!last||last<=marked37.current||document.hidden||!bottom.current||!modal.current?.open)return
+ marked37.current=last
+ void supabase.rpc('rk_unread37',{room_id:r.id,through_id:last}).then(({error})=>{if(error)marked37.current=0;else window.dispatchEvent(new Event('read37'))})
+ }
+ useEffect(()=>{mark37();document.addEventListener('visibilitychange',mark37);return()=>document.removeEventListener('visibilitychange',mark37)},[r])
  async function run(op='read'){
  if(lock.current)return
  const write=op!=='read',id=++seq.current
@@ -134,7 +142,7 @@ function Thread({target,book,close}:{close:()=>void;target:Ref31;book:()=>void})
  </div>
 
  </details>
- <div className="wall32" ref={log} role="log" onScroll={e=>{const el=e.currentTarget;bottom.current=el.scrollHeight-el.scrollTop-el.clientHeight<70}}>
+ <div className="wall32" ref={log} role="log" onScroll={e=>{const el=e.currentTarget;bottom.current=el.scrollHeight-el.scrollTop-el.clientHeight<70;mark37()}}>
  {!r.messages.length&&<div className="day32">Aún no hay mensajes. Escribe para acordar cuándo jugar.</div>}
  {r.messages.flatMap((m,i)=>[
  (!i||day32(m.at)!==day32(r.messages[i-1].at))&&<div className="day32" key={'day'+m.id}>{day32(m.at)}</div>,
@@ -152,10 +160,63 @@ export function Match31({target}:{target:Ref31}){
  if(!lab||!target.players?.includes(user))return null
  return <><button type="button" className="primary29" aria-expanded={open} onClick={()=>O(!open)}><MessageCircle size={15}/> {open?'Cerrar conversación':'Chat y horario'}</button>{open&&<Thread close={()=>O(false)} target={target} book={book}/>}</>
 }
-export function Inbox31({user,book}:{user:string;book:()=>void}){
+export function Inbox31({user,book,counts}:{counts:Record<string,number>;user:string;book:()=>void}){
  const {rows,err}=useMatches31(user),[id,I]=useState('')
  if(!lab||(!rows.length&&!err))return null
- return <section className="r31"><style>{css}</style><strong><CalendarDays size={16}/> Partidos de liga</strong>{err&&<small>{err}</small>}
- {rows.map(x=><div key={x.id}><button style={{display:'grid',width:'100%',gap:6,textAlign:'left'}} onClick={()=>I(id===x.id?'':x.id)}>{x.title} · {x.names}<small>{label(x.state)} {x.date&&['confirmed','pending'].includes(x.state)?time(x.date):''}</small><span>{x.last}</span></button>
+ return <section id="rooms37" className="r31"><style>{css}</style><strong><CalendarDays size={16}/> Partidos de liga</strong>{err&&<small>{err}</small>}
+ {[...rows].sort((a,b)=>Number(!!counts[b.id])-Number(!!counts[a.id])).map(x=><div key={x.id}><button style={{display:'grid',width:'100%',gap:6,textAlign:'left'}} onClick={()=>I(id===x.id?'':x.id)}><span>{x.title} · {x.names}<Badge37 n={counts[x.id]||0}/></span><small>{label(x.state)} {x.date&&['confirmed','pending'].includes(x.state)?time(x.date):''}</small><span>{x.last}</span></button>
  {id===x.id&&<Thread close={()=>I('')} target={{league:x.league,id:x.id,a:x.a,b:x.b}} book={book}/>}</div>)}</section>
+}
+
+export function Badge37({n}:{n:number}){
+ return n>0?<span aria-live="polite" style={{display:'inline-grid',placeItems:'center',marginLeft:5,minWidth:21,height:21,padding:'0 6px',borderRadius:24,background:'#ce1038',color:'white',font:'800 12px system-ui',boxShadow:'0 0 0 2px #fff'}}>{n}</span>:null
+}
+export function useLeague37(user:string){
+ const [rooms,set]=useState<Record<string,number>>({}),[failed,F]=useState(false)
+ useEffect(()=>{set({});F(false);if(!lab||!user)return
+ let seq=0
+ async function sync(){
+ if(!supabase||document.hidden)return
+ const id=++seq
+ try{const r=await supabase.rpc('rk_unread37').abortSignal(AbortSignal.timeout(9000))
+ if(id!==seq)return
+ if(r.error)throw r.error
+ set(r.data||{});F(false)
+ }catch{if(id===seq)F(true)}
+ }
+ void sync();const timer=setInterval(sync,10000)
+ window.addEventListener('read37',sync);window.addEventListener('focus',sync)
+ return()=>{seq++;clearInterval(timer);window.removeEventListener('read37',sync);window.removeEventListener('focus',sync)}
+ },[user])
+ return {rooms,failed}
+}
+type Result37={sport:string;won:boolean;home:string[];away:string[]}
+export function simulate37(rows:Result37[],user:string){
+ const ratings=new Map<string,number>(),stats=new Map<string,{played:number;wins:number;value:number}>()
+ for(const {sport,won,home,away} of rows){
+ const get=(id:string)=>ratings.get(sport+':'+id)??1000
+ const mean=(team:string[])=>team.reduce((n,id)=>n+get(id),0)/team.length
+ const delta=24*(Number(won)-1/(1+10**((mean(away)-mean(home))/400)))
+ for(const id of [...home,...away]){
+ const win=home.includes(id)
+ const value=get(id)+(win?delta:-delta)
+ ratings.set(sport+':'+id,value)
+ if(id===user){const prev=stats.get(sport);stats.set(sport,{played:(prev?.played||0)+1,wins:(prev?.wins||0)+Number(win===won),value:Math.round(value)})}
+ }
+ }
+ return [...stats]
+}
+export function Rating37({user}:{user:string}){
+ const [data,set]=useState<Result37[]>(),[failed,F]=useState(false)
+ useEffect(()=>{if(!lab||!supabase)return;let live=true
+ void supabase.rpc('rk_rating37').then(({data,error})=>{if(live){F(!!error);set(data||[])}})
+ return()=>{live=false}},[])
+ if(!lab)return null
+ const stats=simulate37(data||[],user)
+ return <section style={{background:'linear-gradient(112deg,#111a31,#312139 68%,#931433)',padding:22,color:'white',borderRadius:18,marginBottom:18}}>
+ <b style={{color:'#ffd1dc',letterSpacing:1.6,fontSize:11}}>LIGAS · SIMULACIÓN LAB</b>
+ <h2 style={{color:'white',margin:'8px 0'}}>Mi evolución en liga</h2>
+ {stats.map(([s,v])=><div key={s} style={{padding:'14px 0',borderTop:'1px solid #ffffff30'}}><b>{s.toUpperCase()}</b>　<strong style={{fontSize:24}}>{v.value}</strong>　{v.wins} victorias · {v.played-v.wins} derrotas</div>)}
+ {!stats.length&&<p>{failed?'No se pudieron consultar los resultados.':data?'Aún no tienes resultados confirmados en ligas activas.':'Cargando…'}</p>}
+ <small>Elo experimental por deporte · Base 1000 · K 24 · En dobles se usa la media de la pareja. Solo cuentan resultados confirmados de calendarios vigentes. Sin efecto en tu rating oficial.</small></section>
 }

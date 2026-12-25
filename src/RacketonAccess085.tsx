@@ -422,7 +422,7 @@ function TaskCard36({t,finish,refresh}:{t:Task36;finish:(s:string)=>void;refresh
  {err&&<div role="alert">{err}</div>}
  <div className="choices35"><button type="button" className="ok35" disabled={busy} onClick={()=>respond(true)}>✓ Aceptar</button><button type="button" disabled={busy} onClick={()=>respond(false)}>Rechazar</button></div></article>
 }
-export function Pending35Alert(){
+export function Pending35Alert({onCount,reviewing}:{onCount:(n:number)=>void;reviewing:boolean}){
  const [rows,S]=useState<Pending35[]>([]),[tasks,T]=useState<Task36[]>([]),[open,O]=useState(false),[msg,M]=useState(''),[error,X]=useState(''),seq=useRef(0)
  const load=useCallback(async()=>{
  if(!lab26||!supabase||document.hidden)return
@@ -434,7 +434,7 @@ export function Pending35Alert(){
  useEffect(()=>{if(!lab26)return;void load();const t=setInterval(load,20000);window.addEventListener('focus',load);window.addEventListener('rk35change',load);return()=>{seq.current++;clearInterval(t);window.removeEventListener('focus',load);window.removeEventListener('rk35change',load)}},[load])
  useEffect(()=>{if(msg){const t=setTimeout(()=>M(''),5500);return()=>clearTimeout(t)}},[msg])
  const count=rows.length+tasks.length
- useEffect(()=>{if(!count)O(false)},[count])
+ useEffect(()=>{onCount(count);O(reviewing&&count>0)},[count,reviewing,onCount])
  if(!count&&!msg&&!error)return null
  const summary=Array.from(new Set([...(rows.length?['Resultados']:[]),...tasks.map(t=>labels36[t.type])])).join(' · ')
  return <section className="alerts35" aria-label="Acciones pendientes"><style>{styles35+`
