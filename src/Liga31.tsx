@@ -1,7 +1,8 @@
+import {Trophy as Trophy38,ChevronRight as Next38} from 'lucide-react'
 import {createPortal} from 'react-dom'
 import {X as Close32,Send,Users} from 'lucide-react'
 import {useEffect,useRef,useState,createContext,useContext} from 'react'
-import {MessageCircle,CalendarDays} from 'lucide-react'
+import {MessageCircle} from 'lucide-react'
 import {supabase} from './supabase'
 const lab=import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/,'')==='https://fktnnyqpwcxddusxdmqq.supabase.co'
 type Ref31={league:string;a:number;b:number;id?:string;players?:string[]}
@@ -160,14 +161,41 @@ export function Match31({target}:{target:Ref31}){
  if(!lab||!target.players?.includes(user))return null
  return <><button type="button" className="primary29" aria-expanded={open} onClick={()=>O(!open)}><MessageCircle size={15}/> {open?'Cerrar conversación':'Chat y horario'}</button>{open&&<Thread close={()=>O(false)} target={target} book={book}/>}</>
 }
-export function Inbox31({user,book,counts}:{counts:Record<string,number>;user:string;book:()=>void}){
- const {rows,err}=useMatches31(user),[id,I]=useState('')
- if(!lab||(!rows.length&&!err))return null
- return <section id="rooms37" className="r31"><style>{css}</style><strong><CalendarDays size={16}/> Partidos de liga</strong>{err&&<small>{err}</small>}
- {[...rows].sort((a,b)=>Number(!!counts[b.id])-Number(!!counts[a.id])).map(x=><div key={x.id}><button style={{display:'grid',width:'100%',gap:6,textAlign:'left'}} onClick={()=>I(id===x.id?'':x.id)}><span>{x.title} · {x.names}<Badge37 n={counts[x.id]||0}/></span><small>{label(x.state)} {x.date&&['confirmed','pending'].includes(x.state)?time(x.date):''}</small><span>{x.last}</span></button>
- {id===x.id&&<Thread close={()=>I('')} target={{league:x.league,id:x.id,a:x.a,b:x.b}} book={book}/>}</div>)}</section>
+export function Inbox31({user,book,counts,full=false}:{full?:boolean;counts:Record<string,number>;user:string;book:()=>void}){
+ const {rows,err}=useMatches31(user),[id,I]=useState(''),[search,Q]=useState('')
+ if(!full&&(!lab||(!rows.length&&!err)))return null
+ const clean=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()
+ const list=rows.filter(x=>clean(x.title+' '+x.names).includes(clean(search))).sort((a,b)=>Number(!!counts[b.id])-Number(!!counts[a.id]))
+ const room=rows.find(x=>x.id===id)
+ return <section id="rooms37" className="rooms38"><style>{css+`
+ .rooms38{border:1px solid #dfe4ed;border-radius:19px;background:white;color:#142038;margin-bottom:16px;container-type:inline-size;box-shadow:0 7px 25px #1421350a}
+ .rooms38 .tools38{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px;flex-wrap:wrap}
+ .rooms38 .tools38 strong{font:750 18px system-ui}
+ .rooms38 .tools38 input{box-sizing:border-box;font:14px system-ui;background:#f5f7fb;padding:12px 15px;border:1px solid #dfe4ec;border-radius:12px;width:min(100%,300px);color:#13213c}
+ .rooms38 button.match38{display:grid!important;grid-template-columns:48px minmax(0,1fr) auto 18px!important;align-items:center;gap:15px;text-align:left!important;justify-items:start!important;width:100%;border:0;border-top:1px solid #e7eaf0;border-radius:0;padding:19px 20px;background:white;color:#142039;box-shadow:none;font:14px system-ui;cursor:pointer;text-decoration:none!important;white-space:normal}
+ .rooms38 button.match38:last-child{border-radius:0 0 19px 19px}
+ .rooms38 button.match38:hover{background:#f5f7fc}
+ .rooms38 button.match38.fresh38{background:#fff6f8;box-shadow:inset 4px 0 #c81036}
+ .rooms38 .mark38{display:grid;place-items:center;aspect-ratio:1;width:100%;border-radius:16px;background:#182742;color:white}
+ .rooms38 .copy38{display:grid;gap:5px;min-width:0;width:100%}
+ .rooms38 .copy38>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;text-transform:none}
+ .rooms38 .copy38 b{font-size:16px}
+ .rooms38 .copy38 small{font:bold 12px system-ui;color:#ab1033}
+ .rooms38 .copy38 span,.rooms38 .note38{color:#54647a;font:14px system-ui}
+ .rooms38 .note38{padding:24px;text-align:center}
+ .rooms38 .date38{background:#eff3f9;border-radius:10px;padding:8px 11px;color:#384c66;font:600 12px system-ui}
+ .rooms38 .date38.ok38{background:#dcf7ee;color:#066049}
+ @container(max-width:600px){.rooms38 button.match38{grid-template-columns:38px minmax(0,1fr) 18px!important;padding:14px;gap:10px}.rooms38 .date38{grid-column:2;grid-row:2}.rooms38 .tools38 input{width:100%}.rooms38 .tools38{padding:15px}}
+ `}</style>
+ <div className="tools38"><strong>Chats de liga</strong>{(full||rows.length>3)&&<input aria-label="Buscar liga o jugador" placeholder="Buscar liga o jugador…" value={search} onChange={e=>Q(e.target.value)}/>}</div>
+ {err&&<div role="alert" className="note38">No se han podido actualizar los chats de liga.</div>}
+ {!list.length&&!err&&<div className="note38">{rows.length?'Prueba con otro nombre.':'Aquí aparecerán las conversaciones de tus partidos de liga.'}</div>}
+ {list.map(x=><button type="button" className={'match38'+(counts[x.id]?' fresh38':'')} key={x.id} onClick={()=>I(x.id)}>
+ <span className="mark38"><Trophy38 size={21}/></span>
+ <span className="copy38"><small>{x.title}<Badge37 n={counts[x.id]||0}/></small><b>{x.names}</b><span>{x.last||'Iniciar conversación'}</span></span>
+ <span className={'date38'+(x.state==='confirmed'?' ok38':'')}>{x.state==='open'?'Fecha por acordar':label(x.state)}{x.date&&['confirmed','pending'].includes(x.state)?' · '+time(x.date):''}</span><Next38 size={18}/></button>)}
+ {room&&<Thread close={()=>I('')} target={{league:room.league,id:room.id,a:room.a,b:room.b}} book={book}/>}</section>
 }
-
 export function Badge37({n}:{n:number}){
  return n>0?<span aria-live="polite" style={{display:'inline-grid',placeItems:'center',marginLeft:5,minWidth:21,height:21,padding:'0 6px',borderRadius:24,background:'#ce1038',color:'white',font:'800 12px system-ui',boxShadow:'0 0 0 2px #fff'}}>{n}</span>:null
 }
