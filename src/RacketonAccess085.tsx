@@ -1,4 +1,5 @@
-import {Match31} from './Liga31';
+import {useRef,useContext} from 'react'
+import {Match31,Context31} from './Liga31';
 import {PlayerEnrollments084} from './RankingEnrollments084';
 import KingCourt275 from './KingCourt275';
 import {useCallback,useEffect,useState} from 'react';
@@ -250,22 +251,87 @@ const css30=`
 @media(max-width:850px){.rk27 .nav30{grid-template-columns:1fr 1fr;gap:7px}.rk27 .nav30 button{font-size:13px;padding:13px 2px;gap:5px}.rk27 .cal29{padding:12px!important}}
 @container(max-width:450px){.cal29 .stats30 span{padding:9px;font-size:11px}.cal29 .row30{font-size:12px;grid-template-columns:24px minmax(0,1fr) repeat(4,26px)}}
 `
-function Board30({league,p,side,date,ranking,save,demo,custom,busy}:{league?:string;p:Plan29;side:(a:string[])=>string;date:(j:number)=>string;ranking:boolean;save?:(a:number,b:number,v:number|null)=>void;demo:boolean;custom:boolean;busy:boolean}){
+type Event33={id:string;pair:string;actor:string;name:string;stage:string;score:string|null;action:string;at:string;reason:string|null;archived:boolean;winner:number|null}
+type Data33={events:Event33[];plan:Plan29|null}
+const verbs33:Record<string,string>={submit:'Enviado',accept:'Confirmado',challenge:'Reclamado',resolve:'Resuelto',void:'Anulado',withdraw:'Retirado'}
+function useScores33(id?:string){
+ const [data,set]=useState<Data33>(),[err,X]=useState(''),[busy,B]=useState(false)
+ const seq=useRef(0),lock=useRef(false)
+ async function run(q?:object){
+ if(!id||!supabase||lock.current)return false
+ const i=++seq.current
+ if(q){lock.current=true;B(true)}
+ try{
+ const r=await supabase.rpc('rk_score33',{p_id:id,q:q||{}})
+ if(r.error)throw Error(r.error.message)
+ if(i===seq.current){set(r.data as Data33);if(q)X('')}
+ return true
+ }catch(e){if(i===seq.current)X((e as Error).message);return false}
+ finally{if(q){lock.current=false;B(false)}}
+ }
+ useEffect(()=>{if(!id)return;void run();const t=setInterval(()=>void run(),10000);return()=>{seq.current++;clearInterval(t)}},[id])
+ return {data,err,busy,run,clear:()=>X('')}
+}
+type Scores33=ReturnType<typeof useScores33>
+function Score33({p,x,y,side,sport,owner,results}:{p:Plan29;x:number;y:number;side:(a:string[])=>string;sport:string;owner:boolean;results:Scores33}){
+ const {user}=useContext(Context31)
+ const a=Math.min(x,y),b=Math.max(x,y),key=key30(a,b)
+ const v=results.data?.events.find(z=>!z.archived&&z.pair===key)
+ const me=Math.floor(p.ids.indexOf(user)/p.team),other=v&&Math.floor(p.ids.indexOf(v.actor)/p.team)!==me
+ const player=me===a||me===b
+ const team=(i:number)=>side(p.ids.slice(i*p.team,(i+1)*p.team))
+ const sets=['tennis','beach_tennis','padel'].includes(sport)
+ const [best,F]=useState(['table_tennis','squash'].includes(sport)?5:3),[scores,S]=useState<string[][]>(Array.from({length:5},()=>['',''])),[note,N]=useState(''),[edit,E]=useState(false)
+ const legacy=p.wins?.[key]!==undefined&&!v
+ const blocked=results.busy||!results.data
+ async function send(op:string){
+ if(blocked)return
+ const score=scores.slice(0,best).map(row=>row[0]||row[1]?row.join('-'):'').join(' ').trim()
+ if(['accept','resolve','void','withdraw'].includes(op)&&!confirm(({accept:'¿Confirmas este marcador?',resolve:'¿Aplicar este marcador a la clasificación?',void:'¿Anular este resultado?',withdraw:'¿Retirar el marcador enviado?'} as Record<string,string>)[op]))return
+ if(await results.run({op,score,reason:note.trim(),previous:v?.id??null,plan:p,a,b,best})){E(false);N('')}
+ }
+ const dispute=v?.stage==='disputed',pending=v?.stage==='pending',free=!legacy&&(!v||v.stage==='void')
+ const explain=<textarea value={note} rows={2} maxLength={400} aria-label="Motivo" placeholder="Motivo de la reclamación o decisión" onChange={e=>N(e.target.value)}/>
+ return <section className="sc33">
+ {v&&v.stage!=='void'&&<><b>{verbs33[v.action]} · {v.name}</b><strong>{team(a)}　{v.score}　{team(b)}</strong>{v.reason&&<small>{v.reason}</small>}</>}
+ {legacy&&<small>Victoria anterior sin marcador detallado</small>}
+ {pending&&player&&other&&<><button className="primary29" disabled={blocked} onClick={()=>send('accept')}>Confirmar marcador</button>{explain}<button disabled={blocked||!note.trim()} onClick={()=>send('challenge')}>Reclamar resultado</button></>}
+ {pending&&v?.actor===user&&<button disabled={blocked} onClick={()=>send('withdraw')}>Retirar envío</button>}
+ {((free&&player)||(owner&&dispute))&&<button className="primary29" disabled={blocked} onClick={()=>E(!edit)}>{edit?'Cerrar editor':dispute?'Resolver reclamación':'Introducir resultado'}</button>}
+ {edit&&<><label>Formato<select value={best} onChange={e=>F(+e.target.value)}>{[1,3,5].map(i=><option key={i} value={i}>{i===1?'Un parcial':'Al mejor de '+i}</option>)}</select></label>
+ <small>{sets?'Sets a 6 juegos. Al mejor de 3 se admite desempate final a 10.':sport==='badminton'?'Juegos a 21, máximo 30.':'Juegos a 11 con dos de ventaja.'} Deja vacías las columnas que no se jugaron.</small>
+ <div style={{overflowX:'auto'}}><table><thead><tr><th>Equipo</th>{scores.slice(0,best).map((_,i)=><th key={i}>{i+1}</th>)}</tr></thead><tbody>{[a,b].map((t,j)=><tr key={t}><th>{team(t)}</th>{scores.slice(0,best).map((r,i)=><td key={i}><input inputMode="numeric" maxLength={2} aria-label={team(t)+' parcial '+(i+1)} value={r[j]} onChange={e=>{const val=e.target.value.replace(/\D/g,'');S(scores.map((row,h)=>h===i?row.map((z,k)=>k===j?val:z):row))}}/></td>)}</tr>)}</tbody></table></div>
+ {!dispute&&<button disabled={blocked} onClick={()=>send('submit')}>Enviar al rival</button>}</>}
+ {owner&&!free&&!(pending&&player&&other)&&<details open={dispute&&edit}><summary>Gestión del organizador</summary>{explain}
+ {dispute&&edit&&<button className="primary29" disabled={blocked||!note.trim()} onClick={()=>send('resolve')}>Confirmar resolución</button>}
+ <button disabled={blocked||!note.trim()} onClick={()=>send('void')}>Anular resultado</button></details>}
+ </section>
+}
+function Board30({league,p,side,date,ranking,owner,sport,demo,custom,busy}:{owner:boolean;sport:string;league?:string;p:Plan29;side:(a:string[])=>string;date:(j:number)=>string;ranking:boolean;demo:boolean;custom:boolean;busy:boolean}){
  const [round,R]=useState(0),[sample,S]=useState<Wins30>({}),[show,H]=useState(false)
  const rounds=rounds29(p),j=Math.min(round,rounds.length-1)
  const teams=Array.from({length:p.ids.length/p.team},(_,i)=>p.ids.slice(i*p.team,(i+1)*p.team))
  const idx=(a:string[])=>p.ids.indexOf(a[0])/p.team
- const wins=demo?sample:p.wins||{}
+ const results=useScores33(league)
+ const live=results.data?.plan
+ const wins=demo?sample:(live||p).wins||{}
  const total=rounds.flat().filter(x=>x.b.length).length,done=Object.keys(wins).length
  const avatar=(a:string[])=><strong><i>{a.map(x=>side([x]).split(' ').map(t=>t[0]).join('').slice(0,a.length===1?2:1)).join('').toUpperCase()}</i>{side(a)}</strong>
- if(ranking||show)return <>
+ if(league&&results.data&&(!live||JSON.stringify(live.ids)!==JSON.stringify(p.ids)||p.team!==live.team||p.pools!==live.pools))return <p>Ha cambiado el calendario. Actualiza la página.</p>
+ const info=league&&<>
+ <style>{`.sc33{display:grid;gap:9px;min-width:0}.sc33 table{width:100%;font-size:13px}.sc33 th:first-child{text-align:left;min-width:75px}.rk27 .sc33 td input{padding:9px 2px!important;text-align:center;min-width:36px}.sc33 strong{text-align:center;background:#eff4fa;padding:12px;border-radius:10px}.sc33 summary{cursor:pointer}.sc33 details button{width:100%}.cal29 .history33{padding:12px;line-height:1.55;border-bottom:1px solid #dfe4ef}`}</style>
+ {results.err&&<div role="alert" style={{color:'#a51032'}}>{results.err} <button onClick={()=>{results.clear();void results.run()}}>Actualizar</button></div>}
+ <details><summary>Historial de resultados · {results.data?.events.length||0}</summary>
+ {!results.data?.events.length&&<p>No hay marcadores registrados en esta versión.</p>}
+ {results.data?.events.map(e=>{const [a,b]=e.pair.split('-').map(Number);return <div key={e.id} className="history33"><b>{e.archived?'Calendario anterior':side(teams[a])+' / '+side(teams[b])} · {e.score||'Sin marcador'}</b><br/>{verbs33[e.action]} · {e.name} · {new Date(e.at).toLocaleString('es-ES')}{e.reason&&<p>{e.reason}</p>}</div>})}</details></>
+ if(ranking||show)return <>{info}
  <div className="bar29"><h3>{demo?'Clasificación de ejemplo':'Clasificación provisional'}</h3>{demo&&<button onClick={()=>H(false)}>Volver a jornadas</button>}</div>
  <p>{custom?'Referencia estándar. El texto personalizado no se aplica automáticamente. ':''}3 puntos por victoria y 0 por derrota. En igualdad de puntos cuentan las victorias entre empatados. Si persiste el empate, comparten puesto hasta el sorteo.</p>
  {table30(teams.length,p.pools,wins).map((rows,g)=><div key={g}>{p.pools>1&&<h4>Grupo {g+1}</h4>}<div className="row30 head30"><span>#</span><strong>{p.team===2?'Pareja':'Jugador'}</strong><span>PJ</span><span>G</span><span>P</span><span>Pts</span></div>
  {rows.map(x=><div key={x.i} className={'row30 '+(x.pos===1&&x.won?'lead30':'')}><span>{rows.some(y=>y.won)?x.pos:'–'}</span><strong>{side(teams[x.i])}</strong><span>{x.won+x.lost}</span><span>{x.won}</span><span>{x.lost}</span><b>{3*x.won}</b></div>)}</div>)}
  <small>PJ · Jugados　 G · Ganados　 P · Perdidos　 Pts · Puntos</small></>
  return <>
- <div className="stats30"><span><b>{rounds.length}</b>Jornadas</span><span><b>{total}</b>Partidos</span><span><b>{done} / {total}</b>Confirmados</span></div>
+ {info}<div className="stats30"><span><b>{rounds.length}</b>Jornadas</span><span><b>{total}</b>Partidos</span><span><b>{done} / {total}</b>Confirmados</span></div>
  {demo&&<button onClick={()=>H(true)}>Ver clasificación del ejemplo →</button>}
  <div className="strip30">{rounds.map((_,i)=><button key={i} aria-pressed={i===j} onClick={()=>R(i)}>Jornada {i+1}</button>)}</div>
  <div className="day30"><CalendarDays size={30}/><div><b>Jornada {j+1}</b><small>{date(j)} · {p.team===2?'Dobles':'Individual'}</small></div></div>
@@ -273,13 +339,14 @@ function Board30({league,p,side,date,ranking,save,demo,custom,busy}:{league?:str
  const x=idx(a),y=idx(b),key=key30(x,y),winner=wins[key]
  function choose(v:number|null){
  if(demo){const copy={...sample};if(v===null)delete copy[key];else copy[key]=v;S(copy)}
- else if(save&&confirm(v===null?'¿Anular esta victoria y recalcular la clasificación?':'¿Confirmas la victoria de '+side(teams[v])+'?'))save(x,y,v)
+
  }
  return <article className="fixture30" key={key}><header>{p.pools>1?'Grupo '+(group+1)+' · ':''}{b.length?'Partido '+(i+1):'Descanso'}<span className={winner!==undefined?'done30':''}>{!b.length?'Sin rival':winner!==undefined?'Confirmado':'Pendiente'}</span></header>
  {b.length?<><div className="duel30">{avatar(a)}<small>VS</small>{avatar(b)}</div>
  {winner!==undefined&&<b>✓ Victoria de {side(teams[winner])}</b>}
  {league&&<Match31 target={{league,a:Math.min(x,y),b:Math.max(x,y),players:x<y?[...a,...b]:[...b,...a]}}/>}
- {(demo||save)&&<div className="result30">{winner===undefined?[x,y].map(v=><button key={v} disabled={busy} onClick={()=>choose(v)}>Gana {side(teams[v])}</button>):<button disabled={busy} onClick={()=>choose(null)}>Anular resultado</button>}</div>}</>:<strong>{side(a)} descansa</strong>}</article>
+ {league&&<Score33 key={key+(results.data?.events.find(z=>!z.archived&&z.pair===key)?.id||'')} results={results} p={live||p} x={x} y={y} side={side} owner={owner} sport={sport}/>}
+ {demo&&<div className="result30">{winner===undefined?[x,y].map(v=><button key={v} disabled={busy} onClick={()=>choose(v)}>Gana {side(teams[v])}</button>):<button disabled={busy} onClick={()=>choose(null)}>Anular resultado</button>}</div>}</>:<strong>{side(a)} descansa</strong>}</article>
  })}</div></>
 }
 function Calendar29({l,members,reload,ranking}:{ranking:boolean;l:League;members:Member[];reload:()=>Promise<void>}){
@@ -295,13 +362,6 @@ function Calendar29({l,members,reload,ranking}:{ranking:boolean;l:League;members
  const side=(a:string[])=>a.map(name).join(' / ')
  const count=p?p.ids.length/p.team:0
  const valid=p&&count>=2*p.pools&&Number.isInteger(count)
- async function saveWin(a:number,b:number,v:number|null){
- if(!owner||!supabase||busy||editing||!saved)return
- B(true);M('');N('')
- try{const {error}=await supabase.rpc('rk_win30',{p_id:l.id,p_expected:saved,p_a:a,p_b:b,p_win:v})
- if(error)throw Error(error.message);await reload();N(v===null?'Victoria anulada':'Victoria confirmada · Clasificación actualizada')}
- catch(e){M((e as Error).message)}finally{B(false)}
- }
  function date(j:number){if(!p?.date)return 'Fecha por acordar';const d=new Date(p.date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+j*p.gap);return d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}
  async function publish(){
  if(!supabase||busy||demo||!valid||!owner)return
@@ -329,7 +389,7 @@ function Calendar29({l,members,reload,ranking}:{ranking:boolean;l:League;members
  <p>Una vuelta por grupo. Las fechas son orientativas. {demo?'Esta simulación no se guarda.':'Si entra o sale un participante activo, deberás volver a generar el calendario.'}</p>
  {!demo&&<button className="primary29" disabled={busy} onClick={publish}>{busy?'Guardando…':'Publicar calendario'}</button>}</>}</>}
  {msg&&<b role="alert">{msg}</b>}
- {p&&valid&&<Board30 league={editing?undefined:l.id} key={JSON.stringify([p.ids,p.pools,p.team,demo,editing])} p={editing?{...p,wins:undefined}:p} custom={!!l.custom_rules} side={side} date={date} demo={demo} ranking={ranking} busy={busy} save={!editing&&owner?saveWin:undefined}/>}
+ {p&&valid&&<Board30 league={editing?undefined:l.id} key={JSON.stringify([p.ids,p.pools,p.team,demo,editing])} p={editing?{...p,wins:undefined}:p} custom={!!l.custom_rules} side={side} date={date} demo={demo} ranking={ranking} busy={busy} owner={owner} sport={l.sport}/>}
  </section>
 }
 
