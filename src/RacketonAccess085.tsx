@@ -1,3 +1,4 @@
+import {Clock as Clock361,Check as Check361,Search as Search361,UserPlus as Plus361} from 'lucide-react'
 import {useRef,useContext} from 'react'
 import {Match31,Context31} from './Liga31';
 import {PlayerEnrollments084} from './RankingEnrollments084';
@@ -333,6 +334,48 @@ function Review35({row,done,refresh}:{row:Pending35;done:(id:string,n:string)=>v
  <div className="choices35"><button type="button" className="ok35" disabled={busy||reject&&!note.trim()} onClick={submit}>{reject?'Enviar reclamación':'✓ Confirmar resultado'}</button>
  <button type="button" disabled={busy} onClick={()=>R(!reject)}>{reject?'Volver':'Rechazar y reclamar'}</button></div></div>
 }
+const inviteStyle361=`
+.iv361{container-type:inline-size;min-width:0;background:white;color:#131d33;border:1px solid #dfe4ed;border-radius:19px;overflow:hidden;box-shadow:0 6px 21px #101f3810;margin:12px 0;text-align:left;overflow-wrap:anywhere}
+.iv361 *{box-sizing:border-box}
+.iv361 .hero361{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(112deg,#10192e 38%,#34203b 73%,#ab1236);color:white;padding:22px}
+.hero361:after{content:'';position:absolute;z-index:-1;right:-34px;top:3%;width:174px;height:90px;transform:rotate(-29deg);opacity:.19;border:2px solid white;background:linear-gradient(90deg,transparent 49%,white 49% 50%,transparent 50%),linear-gradient(transparent 11%,white 11% 13%,transparent 13% 87%,white 87% 89%,transparent 89%)}
+.iv361 .ey361,.iv361 .row361,.iv361 .btn361,.iv361 .line361{display:flex;align-items:center;gap:9px}
+.iv361 .ey361{font:bold 11px/1.5 system-ui;letter-spacing:1.55px;text-transform:uppercase;color:#ffbecd}
+.iv361 .name361{font:800 clamp(21px,5cqi,28px)/1.15 system-ui;letter-spacing:-.6px;margin:9px 0 6px;color:white}
+.iv361 .meta361{font-size:14px;line-height:1.5;color:#e5e9f4}
+.iv361 .pad361{padding:18px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.iv361 .line361{padding:13px 0;border-top:1px solid #edf0f5;flex-wrap:wrap;font-size:14px}
+.iv361 .who361{flex:1;min-width:90px;display:grid;gap:4px}
+.iv361 .mut361{font-size:13px;color:#59677c}
+.iv361 .avatar361{border-radius:50%;background:#eef1fa;color:#293d73;display:grid;place-items:center;width:42px;height:42px;font-weight:800}
+.iv361 button.btn361{justify-content:center;min-height:44px;width:auto;border-radius:12px;padding:10px 16px;cursor:pointer;background:white;border:1px solid #d8deea;color:#35425b;font:bold 14px system-ui}
+.iv361 button.hot361{background:#c61033;color:white;border-color:#c61033}
+.iv361 button.btn361:hover{filter:brightness(.94)}
+.iv361 button.btn361:disabled{opacity:.55;cursor:wait}
+.iv361 .find361{display:flex;align-items:center;gap:9px;flex:1;min-width:0;padding:0 12px;border:1px solid #dce1ea;border-radius:12px;background:#f7f9fc;color:#62718b}
+.iv361 .find361:focus-within{outline:2px solid #c61033}
+.iv361 .find361 input{background:none;border:none;box-shadow:none;padding:0;outline:none;height:46px;font-size:16px;min-width:0;width:100%;color:#182139}
+.iv361 .pill361{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:6px 10px;background:#edf2fa;color:#38496a;font:bold 12px system-ui}
+.iv361 .waiting361{background:#fff4db;color:#805000}
+.iv361 .yes361{background:#ddf7eb;color:#08634b}
+.iv361 .reply361{border-top:1px dashed #cdd6e4;padding-top:16px;flex-wrap:wrap}
+.iv361 .reply361 .hot361{flex:1}
+@container(max-width:390px){.iv361 .pad361,.iv361 .hero361{padding:14px}.iv361 button.btn361{padding:9px 11px;font-size:13px}.iv361 .sent361 .who361{min-width:calc(100% - 56px)}.iv361 .sent361 button{margin-left:auto}}
+`
+function Avatar361({name}:{name:string}){
+ return <span aria-hidden className="avatar361">{name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase()}</span>
+}
+function Invite361({title,sport,format,custom_rules,detail,busy,respond,error}:{title:string;sport?:string;format?:string;custom_rules?:string|null;detail?:string;busy:boolean;respond:(v:boolean)=>void;error?:string}){
+ return <article className="iv361"><style>{inviteStyle361}</style>
+ <div className="hero361"><div className="ey361"><Trophy size={17}/>Invitación a liga</div>
+ <div role="heading" aria-level={3} className="name361">{title}</div>
+ <div className="meta361">{[sport&&sportName(sport),format&&formatName(format),detail].filter(Boolean).join(' · ')}</div></div>
+ <div className="pad361"><div><span className="pill361 waiting361"><Clock361 size={14}/>Pendiente de tu respuesta</span></div>
+ {format&&<Read27 data={{format,custom_rules}}/>}
+ {error&&<div role="alert">{error}</div>}
+ <div className="row361 reply361"><button type="button" className="btn361 hot361" disabled={busy} onClick={()=>respond(true)}><Check361 size={17}/>Aceptar invitación</button><button type="button" className="btn361" disabled={busy} onClick={()=>respond(false)}>Rechazar</button></div></div></article>
+}
+
 type Task36={type:'time'|'league'|'partner'|'join'|'tennis'|'double'|'game';id:string;league?:string;title:string;detail:string;sport?:string;date?:string;place?:string;format?:string;custom_rules?:string;rev?:number;a?:number;b?:number}
 type Extra36={my_tennis_challenges?:{id:string;status:string;challenged_id:string;challenger_name:string;proposed_at?:string;location:string}[];my_doubles_107?:{id:string;sport:string;status:string;players:{user_id:string;accepted:boolean|null;name:string}[];location:string;proposed_at?:string}[];rk_list08?:{id:string;sport:string;state:string;yes_ids:string[];players:string[];names:string[];venue:string;starts:string}[]}
 function tasks36(items:Task36[],extra:Extra36,user:string){
@@ -369,11 +412,12 @@ function TaskCard36({t,finish,refresh}:{t:Task36;finish:(s:string)=>void;refresh
  finish(!yes?'Solicitud rechazada.':t.type==='time'?data?.state==='confirmed'?'Partido confirmado en Mi agenda. La pista se reserva aparte.':'Has aceptado. Faltan respuestas del resto de jugadores.':'Has aceptado · '+t.title)
  }catch(e){X((e as Error).message);refresh()}finally{B(false)}
  }
+ if(t.type==='league')return <Invite361 {...t} busy={busy} respond={respond} error={err}/>
  return <article className="body35"><div className="tag36">{labels36[t.type]}{t.sport?' · '+sportName(t.sport):''}</div>
  <h3>{t.title}</h3>{t.detail&&<span>{t.detail}</span>}
  {t.date&&<b>{new Date(t.date).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Madrid'})} · Madrid</b>}
  {t.place&&<span>{t.place}</span>}
- {t.type==='league'&&t.format&&<Read27 data={{format:t.format,custom_rules:t.custom_rules}}/>}
+
  {t.type==='time'&&<small>La hora se confirma cuando todos aceptan. La reserva de pista se gestiona aparte.</small>}
  {err&&<div role="alert">{err}</div>}
  <div className="choices35"><button type="button" className="ok35" disabled={busy} onClick={()=>respond(true)}>✓ Aceptar</button><button type="button" disabled={busy} onClick={()=>respond(false)}>Rechazar</button></div></article>
@@ -579,8 +623,22 @@ export function PlayerLeagues({userId}:{userId:string}){
 {(pane29===1||pane29===3)&&current.member_status==='active'&&<Calendar29 ranking={pane29===3} key={current.id+pane29} l={current} members={members} reload={load}/>}<div hidden={pane29!==2}><Read27 key={current.id} data={current} save={current.role==='owner'?async v=>{await leagueRpc('racketon_league_rules_270',{p_league_id:current.id,p_rules:v});await load()}:undefined} expanded/></div></>}<div className={lab26&&reading?"hide28":"leagueDetail"} style={{...card,padding:16,...(lab26&&reading?{display:"none"}:{})}}>{!lab26&&<>{btn('← Volver a mis ligas',()=>setSelected(''))}{current.format!=='king'&&<><h2>{current.name}</h2><p>{formatName(current.format)} · {sportName(current.sport)} · {statusName(current.status)}</p><p>{current.description}</p></>}<small>{current.participants} participantes · {current.member_status==='pending'?'Solicitud pendiente':'Miembro activo'}</small></>}{current.role==='owner'&&current.status==='draft'&&classics.some(c=>c.id===current.format)&&btn('Abrir inscripciones',()=>void mutate('racketon_league_publish_250',{p_league_id:current.id},'Inscripciones abiertas'),true)}{current.visibility==='invite'&&current.invite_code&&<label>Código de acceso<input readOnly style={field} value={current.invite_code} onFocus={e=>e.target.select()}/></label>}{current.role!=='owner'&&btn('Abandonar liga',()=>{if(window.confirm('¿Abandonar esta liga?'))void mutate('racketon_league_leave_251',{p_league_id:current.id},'Has abandonado la liga')})}{!lab26&&btn('Consultar normativa',()=>setRuleId(current.format))}{!lab26&&current.format!=='king'&&<small>Calendario y motor competitivo pendientes.</small>}</div>
  {current.format==='king'&&current.member_status==='active'&&<KingCourt275 key={current.id} leagueId={current.id} leagueName={current.name} sportLabel={sportName(current.sport)} participants={current.participants} manager={!!manager} status={current.status||''} members={members} startsAt={current.starts_at} endsAt={current.ends_at} onChanged={async()=>{await load();await details(current.id,!!manager)}} />}
  <div className={lab26?'people28':''} style={lab26&&reading?{display:'none'}:undefined}>{current.member_status==='active'&&<div className="team27" style={card}><h3><Users size={20}/>Participantes</h3>{members.map(m=><div className="line" key={m.player_id}>{lab26&&<b className="avatar27">{m.display_name.slice(0,1)}</b>}<div style={{flex:1}}><strong>{m.display_name}</strong><small>{m.role==='owner'?'Organizador':m.role==='admin'?'Administrador':'Jugador'} · {m.status==='active'?'Activo':'Pendiente'}{m.rating!=null?' · Rating '+m.rating:''}</small></div>{manager&&m.player_id!==userId&&m.role!=='owner'&&<>{(m.status==='pending'?['approve','reject']:m.role==='admin'?(current.role==='owner'?['demote','expel']:[]):current.role==='owner'?['promote','expel']:['expel']).map(a=><span key={a}>{btn(({approve:'Aceptar',reject:'Rechazar',promote:'Nombrar admin',demote:'Quitar admin',expel:'Expulsar'} as Record<string,string>)[a]||a,()=>{if(window.confirm('¿Confirmar operación?'))void mutate('racketon_league_manage_251',{p_league_id:current.id,p_player_id:m.player_id,p_action:a},'Participante actualizado')})}</span>)}</>}</div>)}</div>}
- {manager&&current.status==='registration'&&<div style={card}><h3><Users size={20}/>Invitar jugadores</h3><small>Busca por nombre o localidad y elige a quién invitar.</small><div className="search27"><input style={field} aria-label="Nombre o localidad" placeholder="Ej. Alex" onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.parentElement?.querySelector("button")?.click()}} value={query} onChange={e=>setQuery(e.target.value)}/>{btn('Buscar',()=>void run(async()=>setPlayers(await leagueRpc<Player[]>('racketon_league_search_players_255',{p_sport:current.sport,p_query:query}))),true)}</div>{players.map(p=><div className="line" key={p.player_id}><span style={{flex:1}}>{p.display_name} · {p.municipality} · {p.rating??'Sin rating'}</span>{btn('Invitar',()=>void mutate('racketon_league_invite_251',{p_league_id:current.id,p_player_id:p.player_id},'Invitación enviada'))}</div>)}{!!sent.length&&<h3>Invitaciones enviadas</h3>}{sent.map(i=><div className="line" key={i.id}><span>{i.display_name||players.find(p=>p.player_id===i.player_id)?.display_name||members.find(m=>m.player_id===i.player_id)?.display_name||'Jugador invitado'} · {statusName(i.status)}</span>{i.status==='pending'&&btn('Cancelar',()=>void mutate('racketon_league_cancel_invite_252',{p_invitation_id:i.id},'Invitación cancelada'))}</div>)}</div>}</div></>}
+ {manager&&current.status==='registration'&&<section className="iv361"><style>{inviteStyle361}</style>
+ <div className="hero361"><div className="ey361"><Users size={17}/>{current.name}</div>
+ <div className="name361" role="heading" aria-level={3}>Invitar jugadores</div>
+ <div className="meta361">Busca por nombre o localidad para invitar a tu liga.</div></div>
+ <div className="pad361">
+ <div className="row361"><label className="find361"><Search361 size={19}/><input aria-label="Nombre o localidad" placeholder="Nombre o localidad" onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.closest('div')?.querySelector('button')?.click()}}} value={query} onChange={e=>setQuery(e.target.value)}/></label>
+ <button type="button" className="btn361 hot361" disabled={busy} onClick={()=>void run(async()=>setPlayers(await leagueRpc<Player[]>('racketon_league_search_players_255',{p_sport:current.sport,p_query:query})))}>Buscar</button></div>
+ {!!players.length&&<div><h3>Resultados · {players.length}</h3>{players.map(p=><div className="line361" key={p.player_id}><Avatar361 name={p.display_name||'Jugador'}/><div className="who361"><strong>{p.display_name}</strong><span className="mut361">{p.municipality&&p.municipality+' · '}{p.rating==null?'Sin rating':'Rating '+p.rating}</span></div>
+ <button type="button" className="btn361 hot361" disabled={busy} onClick={()=>void mutate('racketon_league_invite_251',{p_league_id:current.id,p_player_id:p.player_id},'Invitación enviada')}><Plus361 size={16}/>Invitar</button></div>)}</div>}
+ <div><h3>Invitaciones enviadas · {sent.length}</h3>
+ {!sent.length&&<span className="mut361">Aquí verás quién ha respondido a tu invitación.</span>}
+ {sent.map(i=>{const name=i.display_name||players.find(p=>p.player_id===i.player_id)?.display_name||members.find(m=>m.player_id===i.player_id)?.display_name||'Jugador invitado'
+ return <div className="line361 sent361" key={i.id}><Avatar361 name={name}/><strong className="who361">{name}</strong><span className={'pill361 '+(i.status==='pending'?'waiting361':String(i.status)==='accepted'?'yes361':'')}>{i.status==='pending'&&<Clock361 size={14}/>}{statusName(i.status)}</span>
+ {i.status==='pending'&&<button type="button" className="btn361" disabled={busy} onClick={()=>void mutate('racketon_league_cancel_invite_252',{p_invitation_id:i.id},'Invitación cancelada')}>Cancelar</button>}</div>})}</div></div></section>}</div></>}
+
  {tab==='explore'&&<><div style={card}><h3>Acceder por código</h3><input style={field} value={code} onChange={e=>{setCode(e.target.value);setFound(null)}} placeholder="Código de invitación"/>{btn('Localizar liga',()=>void run(async()=>setFound(await leagueRpc<League>('racketon_league_find_code_252',{p_code:code.trim().toLowerCase()}))))}{found&&<><strong>{found.name}</strong>{lab26&&<Read27 data={found}/>}{btn('Solicitar incorporación',()=>void mutate('racketon_league_join_251',{p_league_id:found.id,p_invite_code:code.trim().toLowerCase()},'Solicitud enviada'),true)}</>}</div><h3>Ligas públicas</h3><div className="tiles">{publics.filter(l=>!mine.some(m=>m.id===l.id)).map(l=>tile(l,false))}</div></>}
- {tab==='invites'&&<div style={card}><h3>Invitaciones recibidas</h3>{!inbox.length&&<p>No hay invitaciones pendientes.</p>}{inbox.map(i=><div className="line" key={i.invitation_id}><strong style={{flex:1}}>{i.league_name} · {sportName(i.sport)}</strong>{lab26&&<Read27 data={i}/>}{btn('Aceptar',()=>void mutate('racketon_league_respond_251',{p_invitation_id:i.invitation_id,p_accept:true},'Respuesta registrada'),true)}{btn('Rechazar',()=>void mutate('racketon_league_respond_251',{p_invitation_id:i.invitation_id,p_accept:false},'Respuesta registrada'))}</div>)}</div>}
+ {tab==='invites'&&<div style={card}><h3>Invitaciones recibidas</h3>{!inbox.length&&<p>No hay invitaciones pendientes.</p>}{inbox.map(i=><Invite361 key={i.invitation_id} title={i.league_name} sport={i.sport} format={lab26?i.format:undefined} custom_rules={i.custom_rules} busy={busy} respond={yes=>void mutate('racketon_league_respond_251',{p_invitation_id:i.invitation_id,p_accept:yes},'Respuesta registrada')}/>)}</div>}
  </section>;
 }
