@@ -21,7 +21,7 @@ function Score41({m}:{m:Match39}){
  <div className="row41"><span className={'chip41 '+(m.won?'yes41':'no41')}>{m.won?'Victoria':'Derrota'}　{winCount} – {sets.length-winCount}</span><small>{new Date(m.at).toLocaleDateString('es-ES',{dateStyle:'medium',timeZone:'Europe/Madrid'})}</small></div>
  <div className="row41"><h3>{m.league}</h3><span className={'origin44 '+m.origin}>{m.origin==='league'?'Liga · ':''}{factor44(m.weight)}</span></div>
  <div className="table41"><table><thead><tr><th>{m.size===2?'Parejas':'Jugadores'}</th>{sets.map((_,i)=><th key={i}>{tie&&i===2?'STB':i+1}</th>)}</tr></thead>
- <tbody>{teams.map((team,i)=><tr key={i}><th scope="row">{team} {i===0&&<em>{m.size===2?'Tu pareja':'Tú'}</em>}</th>
+ <tbody>{teams.map((team,i)=><tr key={i}><th scope="row">{m.size===2?<><small style={{display:'block',color:i?'#58667a':'#ab1035'}}>{i?'Rivales':'Tu pareja'}{m.ready?' · '+show(i?m.otherAvg:m.ownAvg,m.sport):''}</small>{team.split(' / ').map((name,j)=><div key={j}>{name}</div>)}</>:team} {i===0&&m.size!==2&&<em>Tú</em>}</th>
  {sets.map((s,j)=><td key={j}><span className={s[i^ix]>s[1-(i^ix)]?'set41':''}>{s[i^ix]}</span></td>)}</tr>)}</tbody></table></div>
  {tie&&<small>STB · Súper tie-break</small>}
  </div>
@@ -100,7 +100,7 @@ const style41=`
 .r41 .options43 button{flex:1 1 105px;background:#f4f6fb;min-height:50px}
 .r41 .options43 button:hover{background:#17243d;color:white}
 .r41 .review43{display:grid;grid-template-columns:1fr 170px;gap:12px;padding:12px 0;align-items:center;border-bottom:1px solid #edf0f7}
-.r41 .mode43{background:#e5eaf2;border-radius:15px;padding:4px;display:flex}
+.r41 .avg45{grid-column:1/-1;display:flex;justify-content:space-around;background:#eef3fa;padding:12px;border-radius:12px;font-size:13px}.avg45 b{display:block;font-size:19px}.r41 .mode43{background:#e5eaf2;border-radius:15px;padding:4px;display:flex}
 .r41 .mode43 button{background:transparent;border:none}
 .r41 .mode43 button[aria-pressed=true]{background:#15233f;color:#fff}
 .r41 .status43{border-radius:14px;padding:15px;background:#fff3d8;color:#784400;font-size:14px}
@@ -137,15 +137,21 @@ function Initial42({sport,done}:{sport:string;done:()=>void}){
  {!current&&<button type="button" aria-pressed="true" disabled={busy} onClick={save}>{busy?'Guardando…':'Confirmar nivel inicial'}</button>}</div>
  {error&&<p role="alert">{error}</p>}</div>
 }
-function Simulator({base,sport,n}:{base:number;sport:string;n:number}){
+function Simulator({base,sport,n,pair}:{pair:boolean;base:number;sport:string;n:number}){
  const [lo,hi,d,k,w]=bounds(sport)
  const [kind,K]=useState<Kind44>('league')
  const [opp,set]=useState(String(base)),[share,H]=useState(55)
- const expected=1/(1+10**((Number(opp)-base)/d))
+ const [mate,A]=useState(String(base)),[second,C]=useState(String(base))
+ const own=pair?(base+Number(mate))/2:base,other=pair?(Number(opp)+Number(second))/2:Number(opp)
+ const valid=(pair?[mate,opp,second]:[opp]).every(v=>v.trim()!==''&&Number(v)>=lo&&Number(v)<=hi)
+ const expected=1/(1+10**((other-own)/d))
  const calc=(won:number)=>show(Math.min(hi,Math.max(lo,base+k*weights44[kind]*(won*(1-w)+share/100*w-expected)/Math.sqrt(1+Math.min(n,30)/10))),sport)
- return <details className="card40"><summary><Calculator/> Simular individual <ChevronDown/></summary><select style={{width:'100%',marginTop:14}} aria-label="Tipo de partido" value={kind} onChange={e=>K(e.target.value as Kind44)}>{(Object.keys(kinds44) as Kind44[]).map(o=><option key={o} value={o}>{kinds44[o]} · {factor44(weights44[o])}</option>)}</select><div className="fields40"><label>Nivel rival<input type="number" step="0.001" min={lo} max={hi} value={opp} onChange={e=>set(e.target.value)}/></label>
- <label>{['tennis','padel','beach_tennis'].includes(sport)?'Juegos':'Puntos'} ganados · {share}%<input type="range" min="0" max="100" value={share} onChange={e=>H(Number(e.target.value))}/></label></div>
- <p>{opp&&Number(opp)>=lo&&Number(opp)<=hi?'Victoria · '+calc(1)+' / Derrota · '+calc(0):'Revisa el nivel del rival.'}</p><small>Estimación con datos redondeados. No guarda resultados.</small></details>
+ return <details className="card40"><summary><Calculator/> Simular {pair?'dobles':'individual'} <ChevronDown/></summary><select style={{width:'100%',marginTop:14}} aria-label="Tipo de partido" value={kind} onChange={e=>K(e.target.value as Kind44)}>{(Object.keys(kinds44) as Kind44[]).map(o=><option key={o} value={o}>{kinds44[o]} · {factor44(weights44[o])}</option>)}</select><div className="fields40">{pair&&<><label>Tu nivel<input type="number" readOnly value={base}/></label><label>Tu compañero/a<input type="number" min={lo} max={hi} step="0.001" value={mate} onChange={e=>A(e.target.value)}/></label></>}
+ <label>{pair?'Rival 1':'Nivel rival'}<input type="number" step="0.001" min={lo} max={hi} value={opp} onChange={e=>set(e.target.value)}/></label>
+ {pair&&<label>Rival 2<input type="number" min={lo} max={hi} step="0.001" value={second} onChange={e=>C(e.target.value)}/></label>}
+ {pair&&valid&&<div className="avg45"><span>Tu pareja <b>{show(own,sport)}</b></span><span>Rivales <b>{show(other,sport)}</b></span></div>}
+ <label style={{gridColumn:'1/-1'}}>{['tennis','padel','beach_tennis'].includes(sport)?'Juegos':'Puntos'} ganados · {share}%<input type="range" min="0" max="100" value={share} onChange={e=>H(Number(e.target.value))}/></label></div>
+ <p>{valid?'Victoria · '+calc(1)+' / Derrota · '+calc(0):'Introduce niveles entre '+lo+' y '+hi+'.'}</p><small>Estimación con datos redondeados. No guarda resultados.</small></details>
 }
 export function Rating40({user}:{user:string}){
  const [levels,L]=useState<Record<string,number|null>>({}),[mode,M]=useState(0)
@@ -165,7 +171,7 @@ export function Rating40({user}:{user:string}){
  const keys=Object.keys(sports39)
  const selected=sport||rows?.at(-1)?.sport||keys.find(s=>levels[s]!=null)||'padel'
  const matches=(rows||[]).filter(r=>r.sport===selected)
- const size=mode||matches.at(-1)?.size||1
+ const size=mode||(selected==='padel'?2:matches.at(-1)?.size||1)
  const data=matches.filter(r=>r.size===size),last=data.at(-1),wins=data.filter(r=>r.won).length
  const rated=data.filter(r=>r.ready)
  const raw=levels[selected]
@@ -179,14 +185,14 @@ export function Rating40({user}:{user:string}){
  const pct=last?Math.round(wins*100/data.length):0
  return <section className="r41"><style>{style41}</style>
  <div className="row41"><h2>Mi rating</h2><button type="button" disabled={busy} onClick={()=>R(refresh+1)}><RefreshCw size={16}/>{busy?'Cargando…':'Actualizar'}</button></div>
- {failed&&<div role="alert">No se pudo actualizar el historial de liga. Pulsa Actualizar para reintentar.</div>}
+ {failed&&<div role="alert">No se pudo actualizar el historial. Pulsa Actualizar para reintentar.</div>}
  <div className="row41"><select style={{maxWidth:'100%'}} aria-label="Deporte" value={selected} onChange={e=>{S(e.target.value);M(0);more(5);filter("all")}}>{keys.map(s=><option key={s} value={s}>{sports39[s]}</option>)}</select>
- <div className="mode43">{[1,2].map(n=><button type="button" key={n} aria-pressed={size===n} onClick={()=>{M(n);more(5);filter("all")}}>{n===1?'Individual':'Dobles'} · {matches.filter(x=>x.size===n).length}</button>)}</div></div>
+ <div className="mode43">{(selected==='padel'?[2,1]:[1,2]).map(n=><button type="button" key={n} aria-pressed={size===n} onClick={()=>{M(n);more(5);filter("all")}}>{n===1?'Individual':'Dobles'} · {matches.filter(x=>x.size===n).length}</button>)}</div></div>
  {rows&&levels[selected]==null&&<Initial42 key={selected} sport={selected} done={()=>{S(selected);R(refresh+1)}}/>}
  {rows&&pending>0&&<div className="status43" role="status"><strong>{pending===1?'1 partido pendiente de cálculo':pending+' partidos pendientes de cálculo'}</strong><br/>{raw==null?'Completa el cuestionario de este deporte.':'Falta el nivel de otro participante. Cuando lo complete, pulsa Actualizar.'} El marcador ya está guardado.</div>}
  {rows&&<><div className="duo41"><div className="hero41">
  <svg className="court41" viewBox="0 0 300 200" aria-hidden="true"><g transform="rotate(-28 150 100)" stroke="#ffffff55" fill="none" strokeWidth="2"><rect x="30" y="24" width="300" height="152"/><path d="M30 41H330M30 159H330M180 24V176M97 41V159M263 41V159M97 100H263"/></g><g transform="translate(165 91) rotate(30)"><circle cy="10" r="26" fill="#10092844"/><circle r="26" fill="#e1f860"/><path d="M-19 -18Q4 0 -19 18M19 -18Q-4 0 19 18" fill="none" stroke="white" strokeWidth="3"/></g></svg>
- <div className="cap41">{sports39[selected]||selected||'Ligas'} · Rating LAB</div>
+ <div className="cap41">{sports39[selected]||selected||'Ligas'} · {size===2?'Dobles':'Individual'} · LAB</div>
  <div><b>{value==null?"—":show(value,selected)}</b>{last?.ready&&value!=null&&<span className={'chip41 '+(value>=last.before?'yes41':'no41')}>{signed39(value-last.before)}</span>}</div>
  <small>{'Escala '+lo+' – '+hi+' · RACKETON'}</small></div>
  <div className="balance41"><div className="circle41" style={{background:'conic-gradient(#0e997a '+pct+'%, #e8edf5 0)'}}><div><b>{last?pct+' %':'—'}</b><small>Victorias</small></div></div>
@@ -194,7 +200,7 @@ export function Rating40({user}:{user:string}){
  {last?<><h3>Último partido</h3><Score41 m={last}/>
  {data.length>1&&<>{rated.length>1&&<details className="chart41"><summary>Evolución · {rated.length} partidos <ChevronDown/></summary><Trend39 rows={rated}/></details>}
  <h3>Partidos anteriores</h3>{sources.length>1&&<div className="banner44">{['all',...sources].map(o=><button type="button" key={o} aria-pressed={active===o} onClick={()=>{filter(o);more(5)}}>{o==='all'?'Todos':kinds44[o as Kind44]}</button>)}</div>}{visible44.slice(0,limit).map((m,i)=><details className="card40" key={selected+m.at+i}><summary><span className={'origin44 '+m.origin}>{kinds44[m.origin]}</span>{m.mine?m.away:m.home} · {m.won?'Victoria':'Derrota'} · {m.ready?signed39(m.after-m.before):'Pendiente'} <ChevronDown/></summary><Score41 m={m}/></details>)}
- {visible44.length>limit&&<button type="button" onClick={()=>more(limit+5)}>Ver más partidos</button>}</>}</>:<div className="card40">El marcador aparecerá al confirmar tu primer resultado.</div>}
- <div className="tools41">{value!=null&&size===1&&<Simulator key={selected+String(value)} sport={selected} base={value} n={rated.length}/>}<details className="card40"><summary><Info/>Cómo se calcula<ChevronDown/></summary><p>Modelo experimental de RACKETON. Resultados confirmados y actas válidas. La estimación inicial es común y la evolución se separa por modalidad. En dobles se usa la media de la pareja.</p><div>{(Object.keys(kinds44) as Kind44[]).map(o=><div key={o} className="factor44"><span>{kinds44[o]}</span><b>{factor44(weights44[o])}</b></div>)}</div><p>Estos pesos son de prueba. Solo los torneos verificados reciben el factor oficial.</p><p>El marcador pesa un {Math.round(bounds(selected)[4]*100)} % y el resto depende de la victoria. Con más partidos se reduce el ajuste. Un súper tie-break cuenta como un juego.</p><small>Sin conexión con ratings oficiales.</small></details></div></>}
+ {visible44.length>limit&&<button type="button" onClick={()=>more(limit+5)}>Ver más partidos</button>}</>}</>:<div className="card40">Aún no tienes partidos de {size===2?'dobles':'individual'} en {sports39[selected]}.</div>}
+ <div className="tools41">{value!=null&&<Simulator pair={size===2} key={selected+size+String(value)} sport={selected} base={value} n={rated.length}/>}<details className="card40"><summary><Info/>Cómo se calcula<ChevronDown/></summary><p>Modelo experimental de RACKETON. Resultados confirmados y actas válidas. La estimación inicial es común y la evolución se separa por modalidad. En dobles se usa la media de la pareja.</p><div>{(Object.keys(kinds44) as Kind44[]).map(o=><div key={o} className="factor44"><span>{kinds44[o]}</span><b>{factor44(weights44[o])}</b></div>)}</div><p>Estos pesos son de prueba. Solo los torneos verificados reciben el factor oficial.</p><p>El marcador pesa un {Math.round(bounds(selected)[4]*100)} % y el resto depende de la victoria. Con más partidos se reduce el ajuste. Un súper tie-break cuenta como un juego.</p><small>Sin conexión con ratings oficiales.</small></details></div></>}
  </section>
 }
