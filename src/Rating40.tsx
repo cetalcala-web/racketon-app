@@ -2,7 +2,11 @@ import {useEffect,useState} from 'react'
 import {RefreshCw,ChevronDown,Calculator,Info} from 'lucide-react'
 import {supabase} from './supabase'
 export const lab40=import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/,'')==='https://fktnnyqpwcxddusxdmqq.supabase.co'
-type Match39={sport:string;league:string;at:string;home:string;away:string;mine:boolean;won:boolean;score:string;before:number;after:number;ready:boolean;share:number;size:number;ownAvg:number;otherAvg:number}
+const kinds44={friendly:'Amistoso',challenge:'Desafío',league:'Liga',tournament:'Torneo',official:'Torneo oficial'}
+type Kind44=keyof typeof kinds44
+const weights44:Record<Kind44,number>={friendly:.6,challenge:.85,league:1,tournament:1.15,official:1.5}
+const factor44=(v:number)=>'× '+v.toFixed(2).replace('.',',')
+type Match39={origin:Kind44;weight:number;sport:string;league:string;at:string;home:string;away:string;mine:boolean;won:boolean;score:string;before:number;after:number;ready:boolean;share:number;size:number;ownAvg:number;otherAvg:number}
 const sports39:Record<string,string>={tennis:'Tenis',padel:'Pádel',pickleball:'Pickleball',squash:'Squash',badminton:'Bádminton',beach_tennis:'Tenis playa',table_tennis:'Tenis de mesa'}
 const signed39=(n:number)=>(n>0?'+':'')+String(Math.round(n*1000)/1000).replace('.',',')
 function Score41({m}:{m:Match39}){
@@ -15,7 +19,7 @@ function Score41({m}:{m:Match39}){
  return <article className="game41">
  <div className="board41">
  <div className="row41"><span className={'chip41 '+(m.won?'yes41':'no41')}>{m.won?'Victoria':'Derrota'}　{winCount} – {sets.length-winCount}</span><small>{new Date(m.at).toLocaleDateString('es-ES',{dateStyle:'medium',timeZone:'Europe/Madrid'})}</small></div>
- <h3>{m.league}</h3>
+ <div className="row41"><h3>{m.league}</h3><span className={'origin44 '+m.origin}>{m.origin==='league'?'Liga · ':''}{factor44(m.weight)}</span></div>
  <div className="table41"><table><thead><tr><th>{m.size===2?'Parejas':'Jugadores'}</th>{sets.map((_,i)=><th key={i}>{tie&&i===2?'STB':i+1}</th>)}</tr></thead>
  <tbody>{teams.map((team,i)=><tr key={i}><th scope="row">{team} {i===0&&<em>{m.size===2?'Tu pareja':'Tú'}</em>}</th>
  {sets.map((s,j)=><td key={j}><span className={s[i^ix]>s[1-(i^ix)]?'set41':''}>{s[i^ix]}</span></td>)}</tr>)}</tbody></table></div>
@@ -24,7 +28,7 @@ function Score41({m}:{m:Match39}){
  <div className="impact41">{!m.ready?<strong>Rating pendiente</strong>:<><div className="row41"><strong>Cambio de rating</strong><span className={'chip41 '+(diff>=0?'yes41':'no41')}>{signed39(diff)}</span></div>
  <div className="flow41"><div><small>Antes</small><b>{show(m.before,m.sport)}</b></div><span>⟶</span><div><small>Después</small><b>{show(m.after,m.sport)}</b></div></div>
  <div className="why41">{m.ownAvg===m.otherAvg?'Nivel inicial igualado.':m.ownAvg<m.otherAvg?'Rival con mayor rating.':'Rival con menor rating.'} {m.size===2?'Medias de pareja':'Rating previo'} · {show(m.ownAvg,m.sport)} frente a {show(m.otherAvg,m.sport)}.</div>
- <details><summary>Ver cálculo <ChevronDown size={16}/></summary><p>Tu parte del marcador · {m.share} % de los {['tennis','padel','beach_tennis'].includes(m.sport)?'juegos':'puntos'}. Comparamos el resultado y ese porcentaje con lo esperado según el nivel rival.</p></details></>}</div>
+ <details><summary>Ver cálculo <ChevronDown size={16}/></summary><p>{kinds44[m.origin]} · {factor44(m.weight)} sobre el ajuste base.</p><p>Tu parte del marcador · {m.share} % de los {['tennis','padel','beach_tennis'].includes(m.sport)?'juegos':'puntos'}. Comparamos el resultado y ese porcentaje con lo esperado según el nivel rival.</p></details></>}</div>
  </article>
 }
 const style41=`
@@ -83,6 +87,12 @@ const style41=`
 .r41 .chart41 small{color:white}
 @container(max-width:800px){.r41 .duo41,.r41 .game41{grid-template-columns:minmax(0,1fr)}.r41 .impact41{border:0;border-top:1px solid var(--edge)}.r41 .circle41{width:100px}.r41 .balance41{padding:12px 20px}.r41 .balance41 .row41{padding:4px 0}.r41 .flow41{justify-content:start;gap:24px}}
 @container(max-width:520px){.r41 .tools41{grid-template-columns:minmax(0,1fr)}.r41 .board41,.r41 .impact41,.r41 .hero41{padding:15px}.r41 .hero41 b{font-size:50px}.r41 table td span{width:26px;height:31px;font-size:15px}.r41 table th{font-size:13px}.r41 .hero41 svg.court41{opacity:.6;right:-16%}.r41 h2{font-size:24px}.r41 .balance41{gap:10px}.r41 .circle41{width:min(100%,96px)}}
+.r41 .origin44{font:750 13px system-ui;color:#264272;background:#e8effb;padding:6px 11px;border-radius:20px}
+.r41 .origin44.official{background:#fff0c7;color:#714200}
+.r41 .origin44.friendly{background:#dbf7eb;color:#08634b}
+.r41 .factor44{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #e8ebf3}
+.r41 .banner44{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.r41 .banner44 button{font:650 13px system-ui;min-height:40px;padding:8px 12px}
 .r41 .wizard43{border-top:4px solid #c81036}
 .r41 .steps43,.r41 .options43{display:flex;gap:8px;margin:18px 0}
 .r41 .steps43 span{height:5px;border-radius:4px;flex:1}
@@ -129,10 +139,11 @@ function Initial42({sport,done}:{sport:string;done:()=>void}){
 }
 function Simulator({base,sport,n}:{base:number;sport:string;n:number}){
  const [lo,hi,d,k,w]=bounds(sport)
+ const [kind,K]=useState<Kind44>('league')
  const [opp,set]=useState(String(base)),[share,H]=useState(55)
  const expected=1/(1+10**((Number(opp)-base)/d))
- const calc=(won:number)=>show(Math.min(hi,Math.max(lo,base+k*(won*(1-w)+share/100*w-expected)/Math.sqrt(1+Math.min(n,30)/10))),sport)
- return <details className="card40"><summary><Calculator/> Simular individual <ChevronDown/></summary><div className="fields40"><label>Nivel rival<input type="number" step="0.001" min={lo} max={hi} value={opp} onChange={e=>set(e.target.value)}/></label>
+ const calc=(won:number)=>show(Math.min(hi,Math.max(lo,base+k*weights44[kind]*(won*(1-w)+share/100*w-expected)/Math.sqrt(1+Math.min(n,30)/10))),sport)
+ return <details className="card40"><summary><Calculator/> Simular individual <ChevronDown/></summary><select style={{width:'100%',marginTop:14}} aria-label="Tipo de partido" value={kind} onChange={e=>K(e.target.value as Kind44)}>{(Object.keys(kinds44) as Kind44[]).map(o=><option key={o} value={o}>{kinds44[o]} · {factor44(weights44[o])}</option>)}</select><div className="fields40"><label>Nivel rival<input type="number" step="0.001" min={lo} max={hi} value={opp} onChange={e=>set(e.target.value)}/></label>
  <label>{['tennis','padel','beach_tennis'].includes(sport)?'Juegos':'Puntos'} ganados · {share}%<input type="range" min="0" max="100" value={share} onChange={e=>H(Number(e.target.value))}/></label></div>
  <p>{opp&&Number(opp)>=lo&&Number(opp)<=hi?'Victoria · '+calc(1)+' / Derrota · '+calc(0):'Revisa el nivel del rival.'}</p><small>Estimación con datos redondeados. No guarda resultados.</small></details>
 }
@@ -142,12 +153,13 @@ export function Rating40({user}:{user:string}){
  useEffect(()=>{if(!lab40||!supabase)return
  let live=true;const db=supabase
  async function load(){B(true)
- try{const res=await db.rpc('rk_rating42').abortSignal(AbortSignal.timeout(15000))
+ try{const res=await db.rpc('rk_rating44').abortSignal(AbortSignal.timeout(15000))
  if(res.error||!Array.isArray(res.data?.history))throw Error()
  if(live){L(res.data.levels);set(res.data.history);F(false)}
  }catch{if(live)F(true)}finally{if(live)B(false)}}
  void load();return()=>{live=false}
  },[user,refresh])
+ const [filter44,filter]=useState<string>('all')
  const [limit,more]=useState(5)
  if(!lab40)return null
  const keys=Object.keys(sports39)
@@ -160,12 +172,16 @@ export function Rating40({user}:{user:string}){
  const value=rated.at(-1)?.after??(raw==null?null:Math.round((raw+Number.EPSILON*raw)*(selected==='pickleball'?1000:100))/(selected==='pickleball'?1000:100))
  const pending=data.length-rated.length
  const [lo,hi]=bounds(selected)
+ const prior=data.slice(0,-1).reverse()
+ const sources=[...new Set(prior.map(m=>m.origin))]
+ const active=sources.length>1&&sources.some(o=>o===filter44)?filter44:'all'
+ const visible44=prior.filter(m=>active==='all'||m.origin===active)
  const pct=last?Math.round(wins*100/data.length):0
  return <section className="r41"><style>{style41}</style>
  <div className="row41"><h2>Mi rating</h2><button type="button" disabled={busy} onClick={()=>R(refresh+1)}><RefreshCw size={16}/>{busy?'Cargando…':'Actualizar'}</button></div>
  {failed&&<div role="alert">No se pudo actualizar el historial de liga. Pulsa Actualizar para reintentar.</div>}
- <div className="row41"><select style={{maxWidth:'100%'}} aria-label="Deporte" value={selected} onChange={e=>{S(e.target.value);M(0);more(5)}}>{keys.map(s=><option key={s} value={s}>{sports39[s]}</option>)}</select>
- <div className="mode43">{[1,2].map(n=><button type="button" key={n} aria-pressed={size===n} onClick={()=>{M(n);more(5)}}>{n===1?'Individual':'Dobles'} · {matches.filter(x=>x.size===n).length}</button>)}</div></div>
+ <div className="row41"><select style={{maxWidth:'100%'}} aria-label="Deporte" value={selected} onChange={e=>{S(e.target.value);M(0);more(5);filter("all")}}>{keys.map(s=><option key={s} value={s}>{sports39[s]}</option>)}</select>
+ <div className="mode43">{[1,2].map(n=><button type="button" key={n} aria-pressed={size===n} onClick={()=>{M(n);more(5);filter("all")}}>{n===1?'Individual':'Dobles'} · {matches.filter(x=>x.size===n).length}</button>)}</div></div>
  {rows&&levels[selected]==null&&<Initial42 key={selected} sport={selected} done={()=>{S(selected);R(refresh+1)}}/>}
  {rows&&pending>0&&<div className="status43" role="status"><strong>{pending===1?'1 partido pendiente de cálculo':pending+' partidos pendientes de cálculo'}</strong><br/>{raw==null?'Completa el cuestionario de este deporte.':'Falta el nivel de otro participante. Cuando lo complete, pulsa Actualizar.'} El marcador ya está guardado.</div>}
  {rows&&<><div className="duo41"><div className="hero41">
@@ -177,8 +193,8 @@ export function Rating40({user}:{user:string}){
  <div>{['Partidos','Victorias','Derrotas'].map((name,i)=><div key={name} className="row41"><span>{name}</span><strong>{[data.length,wins,data.length-wins][i]}</strong></div>)}</div></div></div>
  {last?<><h3>Último partido</h3><Score41 m={last}/>
  {data.length>1&&<>{rated.length>1&&<details className="chart41"><summary>Evolución · {rated.length} partidos <ChevronDown/></summary><Trend39 rows={rated}/></details>}
- <h3>Partidos anteriores</h3>{data.slice(0,-1).reverse().slice(0,limit).map((m,i)=><details className="card40" key={selected+m.at+i}><summary>{m.mine?m.away:m.home} · {m.won?'Victoria':'Derrota'} · {m.ready?signed39(m.after-m.before):'Pendiente'} <ChevronDown/></summary><Score41 m={m}/></details>)}
- {data.length-1>limit&&<button type="button" onClick={()=>more(limit+5)}>Ver más partidos</button>}</>}</>:<div className="card40">El marcador aparecerá al confirmar tu primer resultado de liga.</div>}
- <div className="tools41">{value!=null&&size===1&&<Simulator key={selected+String(value)} sport={selected} base={value} n={rated.length}/>}<details className="card40"><summary><Info/>Cómo se calcula<ChevronDown/></summary><p>Modelo experimental de RACKETON. Solo ligas confirmadas. La estimación inicial es común y la evolución se separa por modalidad. En dobles se usa la media de la pareja.</p><p>El marcador pesa un {Math.round(bounds(selected)[4]*100)} % y el resto depende de la victoria. Con más partidos se reduce el ajuste. Un súper tie-break cuenta como un juego.</p><small>Sin conexión con ratings oficiales.</small></details></div></>}
+ <h3>Partidos anteriores</h3>{sources.length>1&&<div className="banner44">{['all',...sources].map(o=><button type="button" key={o} aria-pressed={active===o} onClick={()=>{filter(o);more(5)}}>{o==='all'?'Todos':kinds44[o as Kind44]}</button>)}</div>}{visible44.slice(0,limit).map((m,i)=><details className="card40" key={selected+m.at+i}><summary><span className={'origin44 '+m.origin}>{kinds44[m.origin]}</span>{m.mine?m.away:m.home} · {m.won?'Victoria':'Derrota'} · {m.ready?signed39(m.after-m.before):'Pendiente'} <ChevronDown/></summary><Score41 m={m}/></details>)}
+ {visible44.length>limit&&<button type="button" onClick={()=>more(limit+5)}>Ver más partidos</button>}</>}</>:<div className="card40">El marcador aparecerá al confirmar tu primer resultado.</div>}
+ <div className="tools41">{value!=null&&size===1&&<Simulator key={selected+String(value)} sport={selected} base={value} n={rated.length}/>}<details className="card40"><summary><Info/>Cómo se calcula<ChevronDown/></summary><p>Modelo experimental de RACKETON. Resultados confirmados y actas válidas. La estimación inicial es común y la evolución se separa por modalidad. En dobles se usa la media de la pareja.</p><div>{(Object.keys(kinds44) as Kind44[]).map(o=><div key={o} className="factor44"><span>{kinds44[o]}</span><b>{factor44(weights44[o])}</b></div>)}</div><p>Estos pesos son de prueba. Solo los torneos verificados reciben el factor oficial.</p><p>El marcador pesa un {Math.round(bounds(selected)[4]*100)} % y el resto depende de la victoria. Con más partidos se reduce el ajuste. Un súper tie-break cuenta como un juego.</p><small>Sin conexión con ratings oficiales.</small></details></div></>}
  </section>
 }
