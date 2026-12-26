@@ -21,9 +21,9 @@ function Score41({m}:{m:Match39}){
  {sets.map((s,j)=><td key={j}><span className={s[i^ix]>s[1-(i^ix)]?'set41':''}>{s[i^ix]}</span></td>)}</tr>)}</tbody></table></div>
  {tie&&<small>STB · Súper tie-break</small>}
  </div>
- <div className="impact41">{!m.ready?<strong>Cambio pendiente · Falta el nivel inicial de algún participante.</strong>:<><div className="row41"><strong>Cambio de rating</strong><span className={'chip41 '+(diff>=0?'yes41':'no41')}>{signed39(diff)}</span></div>
+ <div className="impact41">{!m.ready?<strong>Rating pendiente</strong>:<><div className="row41"><strong>Cambio de rating</strong><span className={'chip41 '+(diff>=0?'yes41':'no41')}>{signed39(diff)}</span></div>
  <div className="flow41"><div><small>Antes</small><b>{show(m.before,m.sport)}</b></div><span>⟶</span><div><small>Después</small><b>{show(m.after,m.sport)}</b></div></div>
- <div className="why41">{m.ownAvg===m.otherAvg?'Nivel inicial igualado.':m.ownAvg<m.otherAvg?'Rival con mayor rating.':'Rival con menor rating.'} {m.size===2?'Medias de pareja':'Rating previo'} · {m.ownAvg} frente a {m.otherAvg}.</div>
+ <div className="why41">{m.ownAvg===m.otherAvg?'Nivel inicial igualado.':m.ownAvg<m.otherAvg?'Rival con mayor rating.':'Rival con menor rating.'} {m.size===2?'Medias de pareja':'Rating previo'} · {show(m.ownAvg,m.sport)} frente a {show(m.otherAvg,m.sport)}.</div>
  <details><summary>Ver cálculo <ChevronDown size={16}/></summary><p>Tu parte del marcador · {m.share} % de los {['tennis','padel','beach_tennis'].includes(m.sport)?'juegos':'puntos'}. Comparamos el resultado y ese porcentaje con lo esperado según el nivel rival.</p></details></>}</div>
  </article>
 }
@@ -83,6 +83,18 @@ const style41=`
 .r41 .chart41 small{color:white}
 @container(max-width:800px){.r41 .duo41,.r41 .game41{grid-template-columns:minmax(0,1fr)}.r41 .impact41{border:0;border-top:1px solid var(--edge)}.r41 .circle41{width:100px}.r41 .balance41{padding:12px 20px}.r41 .balance41 .row41{padding:4px 0}.r41 .flow41{justify-content:start;gap:24px}}
 @container(max-width:520px){.r41 .tools41{grid-template-columns:minmax(0,1fr)}.r41 .board41,.r41 .impact41,.r41 .hero41{padding:15px}.r41 .hero41 b{font-size:50px}.r41 table td span{width:26px;height:31px;font-size:15px}.r41 table th{font-size:13px}.r41 .hero41 svg.court41{opacity:.6;right:-16%}.r41 h2{font-size:24px}.r41 .balance41{gap:10px}.r41 .circle41{width:min(100%,96px)}}
+.r41 .wizard43{border-top:4px solid #c81036}
+.r41 .steps43,.r41 .options43{display:flex;gap:8px;margin:18px 0}
+.r41 .steps43 span{height:5px;border-radius:4px;flex:1}
+.r41 .options43{flex-wrap:wrap}
+.r41 .options43 button{flex:1 1 105px;background:#f4f6fb;min-height:50px}
+.r41 .options43 button:hover{background:#17243d;color:white}
+.r41 .review43{display:grid;grid-template-columns:1fr 170px;gap:12px;padding:12px 0;align-items:center;border-bottom:1px solid #edf0f7}
+.r41 .mode43{background:#e5eaf2;border-radius:15px;padding:4px;display:flex}
+.r41 .mode43 button{background:transparent;border:none}
+.r41 .mode43 button[aria-pressed=true]{background:#15233f;color:#fff}
+.r41 .status43{border-radius:14px;padding:15px;background:#fff3d8;color:#784400;font-size:14px}
+@container(max-width:520px){.r41 .review43{grid-template-columns:1fr}.r41 .mode43{width:100%}.r41 .mode43 button{flex:1}.r41 .options43 button{flex-basis:42%}.r41 select{width:100%}.r41 .hero41 b{font-size:38px}}
 `
 function Trend39({rows}:{rows:Match39[]}){
  const values=[rows[0].before,...rows.map(m=>m.after)]
@@ -103,9 +115,17 @@ function Initial42({sport,done}:{sport:string;done:()=>void}){
  const skill:Record<string,string>={padel:'¿Defiendes tras el rebote en pared con control?',tennis:'¿Colocas el segundo servicio bajo presión?',pickleball:'¿Controlas los dinks en la cocina?',badminton:'¿Alternas dejadas y golpes de fondo con precisión?',squash:'¿Recuperas la T después de golpear?',table_tennis:'¿Lees el efecto del saque rival?',beach_tennis:'¿Controlas la volea ante golpes rápidos?'}
  const questions=['¿Mantienes un intercambio de diez golpes a ritmo medio?',skill[sport],'¿Cambias de dirección bajo presión sin perder el control?','¿Ganas partidos contra jugadores de competición regional?']
  async function save(){if(!supabase||busy)return;B(true);try{const r=await supabase.rpc('rk_seed42',{s:sport,answers:a});if(r.error)throw r.error;done()}catch{E('No se pudo guardar. Actualiza para comprobar tu nivel.')}finally{B(false)}}
- return <div className="card40"><strong>Nivel inicial · {sports39[sport]}</strong>
- {a.length<4?<><p>{a.length+1} de 4 · {questions[a.length]}</p><div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{choices.map((c,i)=><button type="button" key={i} onClick={()=>A([...a,i])}>{c}</button>)}</div></>:<><p>Esta estimación de LAB quedará bloqueada al confirmar.</p><button disabled={busy} type="button" onClick={save}>Confirmar nivel inicial</button></>}
- {!!a.length&&<button type="button" disabled={busy} onClick={()=>A(a.slice(0,-1))}>Volver</button>}{error&&<p role="alert">{error}</p>}</div>
+ const current=questions[a.length]
+ return <div className="card40 wizard43">
+ <div className="row41"><strong>Nivel inicial · {sports39[sport]}</strong><small>{current?'Pregunta '+(a.length+1)+' de 4':'Revisa tus respuestas'}</small></div>
+ <div className="steps43">{questions.map((_,i)=><span key={i} style={{background:i<a.length?'#13765b':i===a.length?'#ce1036':'#e5e9f1'}}/>)}</div>
+ {current?<><h3 aria-live="polite">{current}</h3>
+ <div className="options43">{choices.map((c,i)=><button type="button" key={i} onClick={()=>A([...a,i])}>{c}</button>)}</div></>:<>
+ {questions.map((question,i)=><div key={i} className="review43"><span>{question}</span><select disabled={busy} aria-label={question} value={a[i]} onChange={e=>A(a.map((x,j)=>i===j?Number(e.target.value):x))}>{choices.map((c,j)=><option key={j} value={j}>{c}</option>)}</select></div>)}
+ <p>Al confirmar, el nivel inicial de {sports39[sport]} quedará bloqueado para las dos modalidades.</p></>}
+ <div className="row41">{a.length>0?<button type="button" disabled={busy} onClick={()=>A(a.slice(0,-1))}>Volver</button>:<small>Al final podrás revisar las cuatro respuestas.</small>}
+ {!current&&<button type="button" aria-pressed="true" disabled={busy} onClick={save}>{busy?'Guardando…':'Confirmar nivel inicial'}</button>}</div>
+ {error&&<p role="alert">{error}</p>}</div>
 }
 function Simulator({base,sport,n}:{base:number;sport:string;n:number}){
  const [lo,hi,d,k,w]=bounds(sport)
@@ -136,15 +156,18 @@ export function Rating40({user}:{user:string}){
  const size=mode||matches.at(-1)?.size||1
  const data=matches.filter(r=>r.size===size),last=data.at(-1),wins=data.filter(r=>r.won).length
  const rated=data.filter(r=>r.ready)
- const value=rated.at(-1)?.after??levels[selected]
+ const raw=levels[selected]
+ const value=rated.at(-1)?.after??(raw==null?null:Math.round((raw+Number.EPSILON*raw)*(selected==='pickleball'?1000:100))/(selected==='pickleball'?1000:100))
+ const pending=data.length-rated.length
  const [lo,hi]=bounds(selected)
  const pct=last?Math.round(wins*100/data.length):0
  return <section className="r41"><style>{style41}</style>
  <div className="row41"><h2>Mi rating</h2><button type="button" disabled={busy} onClick={()=>R(refresh+1)}><RefreshCw size={16}/>{busy?'Cargando…':'Actualizar'}</button></div>
  {failed&&<div role="alert">No se pudo actualizar el historial de liga. Pulsa Actualizar para reintentar.</div>}
  <div className="row41"><select style={{maxWidth:'100%'}} aria-label="Deporte" value={selected} onChange={e=>{S(e.target.value);M(0);more(5)}}>{keys.map(s=><option key={s} value={s}>{sports39[s]}</option>)}</select>
- <div>{[1,2].map(n=><button type="button" key={n} aria-pressed={size===n} onClick={()=>{M(n);more(5)}}>{n===1?'Individual':'Dobles'}</button>)}</div></div>
- {rows&&levels[selected]==null&&<Initial42 key={selected} sport={selected} done={()=>R(refresh+1)}/>}
+ <div className="mode43">{[1,2].map(n=><button type="button" key={n} aria-pressed={size===n} onClick={()=>{M(n);more(5)}}>{n===1?'Individual':'Dobles'} · {matches.filter(x=>x.size===n).length}</button>)}</div></div>
+ {rows&&levels[selected]==null&&<Initial42 key={selected} sport={selected} done={()=>{S(selected);R(refresh+1)}}/>}
+ {rows&&pending>0&&<div className="status43" role="status"><strong>{pending===1?'1 partido pendiente de cálculo':pending+' partidos pendientes de cálculo'}</strong><br/>{raw==null?'Completa el cuestionario de este deporte.':'Falta el nivel de otro participante. Cuando lo complete, pulsa Actualizar.'} El marcador ya está guardado.</div>}
  {rows&&<><div className="duo41"><div className="hero41">
  <svg className="court41" viewBox="0 0 300 200" aria-hidden="true"><g transform="rotate(-28 150 100)" stroke="#ffffff55" fill="none" strokeWidth="2"><rect x="30" y="24" width="300" height="152"/><path d="M30 41H330M30 159H330M180 24V176M97 41V159M263 41V159M97 100H263"/></g><g transform="translate(165 91) rotate(30)"><circle cy="10" r="26" fill="#10092844"/><circle r="26" fill="#e1f860"/><path d="M-19 -18Q4 0 -19 18M19 -18Q-4 0 19 18" fill="none" stroke="white" strokeWidth="3"/></g></svg>
  <div className="cap41">{sports39[selected]||selected||'Ligas'} · Rating LAB</div>
