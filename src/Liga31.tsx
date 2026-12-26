@@ -218,33 +218,72 @@ export function useLeague37(user:string){
  },[user])
  return {rooms,failed}
 }
-type Result37={sport:string;won:boolean;home:string[];away:string[]}
-export function simulate37(rows:Result37[],user:string){
- const ratings=new Map<string,number>(),stats=new Map<string,{played:number;wins:number;value:number}>()
- for(const {sport,won,home,away} of rows){
- const get=(id:string)=>ratings.get(sport+':'+id)??1000
- const mean=(team:string[])=>team.reduce((n,id)=>n+get(id),0)/team.length
- const delta=24*(Number(won)-1/(1+10**((mean(away)-mean(home))/400)))
- for(const id of [...home,...away]){
- const win=home.includes(id)
- const value=get(id)+(win?delta:-delta)
- ratings.set(sport+':'+id,value)
- if(id===user){const prev=stats.get(sport);stats.set(sport,{played:(prev?.played||0)+1,wins:(prev?.wins||0)+Number(win===won),value:Math.round(value)})}
- }
- }
- return [...stats]
+type Match39={sport:string;league:string;at:string;home:string;away:string;mine:boolean;won:boolean;score:string;before:number;after:number;k:number;size:number;ownAvg:number;otherAvg:number}
+const sports39:Record<string,string>={tennis:'Tenis',padel:'Pádel',pickleball:'Pickleball',squash:'Squash',badminton:'Bádminton',beach_tennis:'Tenis playa',table_tennis:'Tenis de mesa'}
+const signed39=(n:number)=>n>0?'+'+n:String(n)
+function Trend39({rows}:{rows:Match39[]}){
+ const values=[rows[0].before,...rows.map(m=>m.after)]
+ const min=Math.min(...values)-4,max=Math.max(...values)+4
+ const line=values.map((v,i)=>[6+i*348/(values.length-1),92-(v-min)*84/(max-min)])
+ return <div><svg style={{width:'100%',display:'block',maxHeight:145}} viewBox="0 0 360 100" role="img" aria-label={'Evolución de '+values[0]+' a '+values[values.length-1]+' puntos'}>
+ {[20,50,80].map(y=><path key={y} d={'M0 '+y+'h360'} stroke="#ffffff30" strokeDasharray="4 5"/>)}
+ <polygon points={'6,100 '+line.join(' ')+' 354,100'} fill="#ff77972b"/>
+ <polyline points={line.join(' ')} stroke="#ff98ad" strokeWidth="3" strokeLinejoin="round" fill="none"/>
+ {line.map(([x,y],i)=> <circle key={i} cx={x} cy={y} r={i===line.length-1?5:line.length>28?1:3} fill="white"><title>{values[i]} puntos</title></circle>)}</svg>
+ <div className="between39"><small>Inicio · {values[0]}</small><small>Actual · {values.at(-1)}</small></div></div>
 }
 export function Rating37({user}:{user:string}){
- const [data,set]=useState<Result37[]>(),[failed,F]=useState(false)
- useEffect(()=>{if(!lab||!supabase)return;let live=true
- void supabase.rpc('rk_rating37').then(({data,error})=>{if(live){F(!!error);set(data||[])}})
- return()=>{live=false}},[])
+ const [rows,set]=useState<Match39[]>(),[failed,F]=useState(false),[sport,S]=useState(''),[refresh,R]=useState(0),[busy,B]=useState(false)
+ useEffect(()=>{if(!lab||!supabase)return
+ let live=true;const db=supabase
+ async function load(){B(true)
+ try{const res=await db.rpc('rk_rating39').abortSignal(AbortSignal.timeout(15000))
+ if(res.error||!Array.isArray(res.data))throw Error()
+ if(live){set(res.data);F(false)}
+ }catch{if(live)F(true)}finally{if(live)B(false)}}
+ void load();return()=>{live=false}
+ },[user,refresh])
  if(!lab)return null
- const stats=simulate37(data||[],user)
- return <section style={{background:'linear-gradient(112deg,#111a31,#312139 68%,#931433)',padding:22,color:'white',borderRadius:18,marginBottom:18}}>
- <b style={{color:'#ffd1dc',letterSpacing:1.6,fontSize:11}}>LIGAS · SIMULACIÓN LAB</b>
- <h2 style={{color:'white',margin:'8px 0'}}>Mi evolución en liga</h2>
- {stats.map(([s,v])=><div key={s} style={{padding:'14px 0',borderTop:'1px solid #ffffff30'}}><b>{s.toUpperCase()}</b>　<strong style={{fontSize:24}}>{v.value}</strong>　{v.wins} victorias · {v.played-v.wins} derrotas</div>)}
- {!stats.length&&<p>{failed?'No se pudieron consultar los resultados.':data?'Aún no tienes resultados confirmados en ligas activas.':'Cargando…'}</p>}
- <small>Elo experimental por deporte · Base 1000 · K 24 · En dobles se usa la media de la pareja. Solo cuentan resultados confirmados de calendarios vigentes. Sin efecto en tu rating oficial.</small></section>
+ const keys=[...new Set((rows||[]).map(r=>r.sport))]
+ const selected=keys.includes(sport)?sport:keys[0]
+ const data=(rows||[]).filter(r=>r.sport===selected),last=data.at(-1),wins=data.filter(r=>r.won).length
+ return <section className="rk39"><style>{`
+ .rk39{container-type:inline-size;color:#132039;background:white;border-radius:20px;box-shadow:0 6px 25px #1222480d;border:1px solid #e0e5ef;margin-bottom:22px;overflow:hidden;text-align:left}
+ .rk39 .head39{background:linear-gradient(112deg,#111d36 25%,#341c37 68%,#911536);padding:24px;color:white}
+ .rk39 .between39{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+ .rk39 .tag39{font:800 11px system-ui;letter-spacing:1.6px;color:#ffb5c5}
+ .rk39 button{width:auto;min-height:40px;padding:8px 14px;border:1px solid #ffffff50;background:#ffffff0b;border-radius:12px;color:white;font:650 13px system-ui;cursor:pointer}
+ .rk39 button[aria-pressed=true]{color:#10213b;background:white}
+ .rk39 .grid39{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:25px;margin-top:16px}
+ .rk39 .num39{font:800 54px system-ui;letter-spacing:-2px}
+ .rk39 .gain39{font:800 16px system-ui;color:#12654e;background:#def6ec;padding:7px 12px;border-radius:11px}
+ .rk39 .loss39{background:#ffedf1;color:#a21535}
+ .rk39 .body39{padding:22px}
+ .rk39 .entry39{border-top:1px solid #e6e9f1;padding:16px 0}
+ .rk39 summary{cursor:pointer;list-style:none}
+ .rk39 summary::-webkit-details-marker{display:none}
+ .rk39 .detail39{padding:14px;background:#f4f6fb;border-radius:12px;font-size:14px;line-height:1.65;margin-top:12px;overflow-wrap:anywhere}
+ .rk39 .description39{font-size:13px;color:#52637c;margin-top:5px;line-height:1.5}
+ .rk39 .entry39 summary>div:first-child{flex:1;min-width:120px;overflow-wrap:anywhere}
+ .rk39 details[open] .arrow39{transform:rotate(90deg)}
+ @container(max-width:550px){.rk39 .head39,.rk39 .body39{padding:16px}.rk39 .grid39{grid-template-columns:1fr;gap:14px}.rk39 .num39{font-size:43px}}
+ `}</style>
+ <div className="head39"><div className="between39"><span className="tag39">LIGAS · SIMULACIÓN LAB</span><button type="button" disabled={busy} onClick={()=>R(refresh+1)}>{busy?'Actualizando…':'Actualizar'}</button></div>
+ <h2 style={{color:'white',margin:'8px 0 16px'}}>Mi evolución en liga</h2>
+ {failed&&<p role="alert">No se pudo actualizar el historial. Pulsa Actualizar para reintentar.</p>}
+ <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>{keys.map(s=><button type="button" key={s} onClick={()=>S(s)} aria-pressed={selected===s}>{sports39[s]||s}</button>)}</div>
+ {last?<div className="grid39"><div><div style={{display:'flex',alignItems:'center',gap:16}}><span className="num39">{last.after}</span><b className={'gain39 '+(!last.won?'loss39':'')}>{signed39(last.after-last.before)}</b></div>
+ <small>Variación del último partido</small><p>{data.length} {data.length===1?'partido':'partidos'} · {wins} {wins===1?'victoria':'victorias'} · {data.length-wins} {data.length-wins===1?'derrota':'derrotas'}</p></div><Trend39 rows={data}/></div>:rows&&!failed&&<p>Tu gráfica aparecerá cuando se confirme tu primer resultado de liga.</p>}
+ </div>
+ <div className="body39">
+ {last&&<><h3 style={{margin:'0 0 15px'}}>Historial · {sports39[selected]||selected}</h3>
+ {data.slice().reverse().map((m,i)=><details className="entry39" key={selected+m.at+i}>
+ <summary className="between39"><div><span className="description39">{new Date(m.at).toLocaleDateString('es-ES',{dateStyle:'medium',timeZone:'Europe/Madrid'})} · {m.league}</span>
+ <div style={{fontWeight:750,marginTop:4}}>Contra {m.mine?m.away:m.home}</div>
+ <div className="description39"><strong style={{color:m.won?'#11684d':'#ab1637'}}>{m.won?'Victoria':'Derrota'}</strong> · {m.score} · {m.before} → {m.after}</div></div>
+ <b className={'gain39 '+(!m.won?'loss39':'')}>{signed39(m.after-m.before)}</b><Next38 className="arrow39" size={18}/></summary>
+ <div className="detail39"><b>{m.home} vs. {m.away}</b><br/>Marcador en ese orden · {m.score}<br/>{m.size===2?'Dobles · Media de cada pareja':'Individual'} · {m.ownAvg} frente a {m.otherAvg} antes del partido.<br/>{m.k===24?'Liga por puntos':'Liga por grupos'} · Factor {m.k}. {m.ownAvg===m.otherAvg?'Niveles similares.':m.ownAvg<m.otherAvg?'Ante un rival de mayor nivel ganas más al vencer y pierdes menos al caer.':'Ante un rival de menor nivel ganas menos al vencer y pierdes más al caer.'}</div>
+ </details>)}</>}
+ <details><summary style={{fontWeight:700,color:'#b30e32'}}>¿Cómo se calcula el rating de prueba?</summary><div className="detail39">Cada deporte empieza en 1.000 puntos Elo. La diferencia de nivel y el formato determinan el cambio. Probamos un factor de 24 en ligas por puntos y 20 en grupos. En dobles se compara la media de cada pareja. Se conservan decimales para calcular y se muestran puntos redondeados.<br/>Solo se incluyen resultados confirmados de calendarios vigentes. Las anulaciones recalculan el historial. Aquí ves tus ligas con participación activa. El rating oficial se mantiene intacto.</div></details>
+ </div></section>
 }
