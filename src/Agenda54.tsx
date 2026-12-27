@@ -26,9 +26,10 @@ export function useGames54(uid:string,enabled:boolean){
  useEffect(()=>{if(!enabled||!supabase)return
  const db=supabase;let live=true,busy=false
  async function sync(){if(busy||document.hidden)return;busy=true
- const lists=await Promise.allSettled(['rk_list08','my_doubles_107'].map(async(fn,i)=>{
- const r=await db.rpc(fn).abortSignal(AbortSignal.timeout(12000))
+ const lists=await Promise.allSettled(['rk_list08','my_doubles_107','rk_open57'].map(async(fn,i)=>{
+ const r=await (i===2?db.rpc(fn,{op:'list',p:{}}):db.rpc(fn)).abortSignal(AbortSignal.timeout(12000))
  if(r.error||!Array.isArray(r.data))throw Error()
+ if(i===2)return (r.data as {id:string;starts:string;mine:boolean;cancelled:boolean;sport:string;capacity:number;free:number;venue:string;host:string}[]).filter(g=>g.mine&&!g.cancelled).map((g):Item=>({id:'open57-'+g.id,date:local54(g.starts),category:'Desafíos',title:g.sport+' · Partido abierto',subtitle:'Organiza '+g.host,venue:g.venue,status:g.free?'Faltan '+g.free+' · sin completar':'Confirmado · reserva aparte'}))
  return normalize54(r.data,i===1)
  }))
  if(live){L(lists.flatMap(x=>x.status==='fulfilled'?x.value:[]));E(lists.some(x=>x.status==='rejected'))}
@@ -100,6 +101,7 @@ export function label55(x:Item,now:number){
 }
 export function destination55(x:Item){
  if(x.category==='Entrenamientos')return ''
+ if(x.id.startsWith('open57-'))return 'Partidos abiertos'
  if(x.id.startsWith('chat-'))return 'Mensajes'
  if(x.id.startsWith('league31-'))return 'Mis ligas'
  if(x.category==='Competiciones')return 'Mis competiciones'
