@@ -1,3 +1,5 @@
+import {Proposal08} from './Invites08'
+import RacketonDoubles107 from './RacketonDoubles107'
 import {useCallback,useEffect,useState} from 'react';
 import {Trophy,RefreshCw} from 'lucide-react';
 import {supabase} from './supabase';
@@ -45,11 +47,12 @@ const labels49:Record<string,string>={padel:'Pádel',tennis:'Tenis',pickleball:'
 type Entry49={id:string;name:string;level:number|null;played:number;wins:number;shared:boolean}
 export default function RacketonNationalRanking108(props:Parameters<typeof Original108>[0]){
  if(import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/,'')!=='https://fktnnyqpwcxddusxdmqq.supabase.co')return <Original108 {...props}/>
- return <Board49 key={props.userId} uid={props.userId}/>
+ return <Board49 key={props.userId} uid={props.userId} challenge={props.onChallenge}/>
 }
-function Board49({uid}:{uid:string}){
+function Board49({uid,challenge}:{uid:string;challenge?: (p:{id:string;name:string})=>void}){
  const [sport,S]=useState('padel'),[mode,M]=useState(2),[friends,F]=useState(false)
  type Link50={id:string;name:string;state:'incoming'|'sent'|'friend'}
+ const [rival51,V]=useState<Entry49|null>(null)
  const [links,Z]=useState<Link50[]>([]),[working,W]=useState(false),[warning,G]=useState('')
  const incoming=links.filter(x=>x.state==='incoming'),accepted=links.filter(x=>x.state==='friend'),sent=links.filter(x=>x.state==='sent')
  async function change(op:string,peer:string){
@@ -57,7 +60,7 @@ function Board49({uid}:{uid:string}){
  W(true);G('')
  try{const r=await supabase.rpc('rk_friends50',{op,peer})
  if(r.error||!Array.isArray(r.data))throw Error()
- Z(r.data);C('')
+ Z(r.data);C('');window.dispatchEvent(new Event('friends51'))
  }catch{G('No se pudo actualizar la amistad. Actualiza la lista e inténtalo de nuevo.')}finally{W(false)}
  }
  const key='rk49-'+uid
@@ -90,8 +93,19 @@ function Board49({uid}:{uid:string}){
  const fmt=(n:number|null)=>n==null?'—':n.toFixed(sport==='pickleball'?3:2).replace('.',',')
  const shown=list.filter(x=>x.name.toLowerCase().includes(query.trim().toLowerCase()))
  function star(id:string){const next=stars.includes(id)?stars.filter(x=>x!==id):[...stars,id];A(next);C('');try{localStorage.setItem(key,JSON.stringify(next))}catch{E('Favoritos disponibles solo durante esta sesión.')}}
+ function start51(x:Entry49){
+ if(sport==='tennis'&&mode===1&&challenge)challenge({id:x.id,name:x.name})
+ else V(x)
+ window.scrollTo(0,0)
+ }
+ if(rival51){
+ const name=labels49[sport]
+ const close=()=>{V(null);R(v=>v+1)}
+ if(mode===2&&(sport==='padel'||sport==='pickleball'))return <><button type="button" className="outline" onClick={close}>← Volver a clasificación</button><RacketonDoubles107 userId={uid} invite={{sport:sport==='padel'?'Pádel':'Pickleball',id:rival51.id,name:rival51.name,role:'rival'}}/></>
+ return <Proposal08 initialPair={mode===2} sport={name} rival={{user_id:rival51.id,display_name:rival51.name}} people={rows.filter(y=>y.shared&&y.id!==uid).map(y=>({user_id:y.id,display_name:y.name}))} close={close}/>
+ }
  return <section className="board49">
- <style>{'.board49{display:grid;gap:14px;color:#142139;container-type:inline-size;min-width:0}.board49 .line49{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.board49 button,.board49 select,.board49 input{border:1px solid #dfe4ed;background:white;color:#162338;font:inherit;font-weight:600;font-size:14px;min-height:44px;padding:10px 14px;border-radius:12px;max-width:100%;width:auto;cursor:pointer}.board49 button[aria-pressed=true]{background:#142139;color:white}.board49 .box49{background:white;border:1px solid #e3e7ed;border-radius:18px;padding:18px;display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}.board49 .hero49{background:linear-gradient(115deg,#10192f 40%,#95112e);color:white;grid-template-columns:1fr 1fr;padding:22px}.board49 .hero49 b{display:block;font-size:30px;margin-top:6px}.board49 .person49{display:grid;align-items:center;gap:12px;grid-template-columns:38px minmax(0,1fr) auto minmax(180px,auto);border-top:1px solid #edf0f5;padding-top:12px}.board49 .person49 small{display:block;color:#546176;margin-top:4px}.board49 .person49 strong{font-size:21px}.board49 .pos49{background:#f0f3f9;padding:9px 0;border-radius:10px;text-align:center}.board49 .star49{font-size:21px;color:#ad1233}.board49 .compare49{display:grid;grid-template-columns:1fr 1fr;gap:10px}.board49 .compare49 div{padding:14px;border-radius:12px;background:#f3f6fa}.board49 .compare49 b{display:block;font-size:23px;margin:6px 0}@container(max-width:740px){.board49 .person49{grid-template-columns:32px 1fr auto;gap:7px}.board49 .person49 .line49{grid-column:2/-1}.board49 .box49{padding:12px}.board49 .line49 select{width:100%}}'}</style>
+ <style>{'.board49{display:grid;gap:14px;color:#142139;container-type:inline-size;min-width:0}.board49 .line49{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.board49 button,.board49 select,.board49 input{border:1px solid #dfe4ed;background:white;color:#162338;font:inherit;font-weight:600;font-size:14px;min-height:44px;padding:10px 14px;border-radius:12px;max-width:100%;width:auto;cursor:pointer}.board49 button[aria-pressed=true]{background:#142139;color:white}.board49 .box49{background:white;border:1px solid #e3e7ed;border-radius:18px;padding:18px;display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}.board49 .hero49{background:linear-gradient(115deg,#10192f 40%,#95112e);color:white;grid-template-columns:1fr 1fr;padding:22px}.board49 .hero49 b{display:block;font-size:30px;margin-top:6px}.board49 .person49{display:grid;align-items:center;gap:12px;grid-template-columns:38px minmax(0,1fr) auto minmax(180px,420px);border-top:1px solid #edf0f5;padding-top:12px}.board49 .person49 small{display:block;color:#546176;margin-top:4px}.board49 .person49 strong{font-size:21px}.board49 .pos49{background:#f0f3f9;padding:9px 0;border-radius:10px;text-align:center}.board49 .star49{font-size:21px;color:#ad1233}.board49 .compare49{display:grid;grid-template-columns:1fr 1fr;gap:10px}.board49 .compare49 div{padding:14px;border-radius:12px;background:#f3f6fa}.board49 .compare49 b{display:block;font-size:23px;margin:6px 0}@container(max-width:820px){.board49 .person49{grid-template-columns:32px 1fr auto;gap:7px}.board49 .person49 .line49{grid-column:2/-1}.board49 .box49{padding:12px}.board49 .line49 select{width:100%}}'}</style>
  <div className="line49"><select disabled={busy||working} aria-label="Deporte" value={sport} onChange={e=>{reset();S(e.target.value);M(e.target.value==='padel'?2:1)}}>{Object.entries(labels49).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
  {(sport==='padel'?[2,1]:[1,2]).map(n=><button type="button" disabled={busy||working} key={n} aria-pressed={mode===n} onClick={()=>{if(mode!==n){reset();M(n)}}}>{n===2?'Dobles':'Individual'}</button>)}<button type="button" aria-label="Actualizar" disabled={busy||working} onClick={()=>R(rev+1)}><RefreshCw size={16}/></button></div>
  {error&&<div role="alert">{error}</div>}
@@ -108,7 +122,7 @@ function Board49({uid}:{uid:string}){
  {friends&&!accepted.length&&<p>Abre Clasificación LAB y pulsa «Añadir amigo» junto al jugador.</p>}
  {other&&<><div className="compare49">{[mine,other].map(x=><div key={x.id}>{x.id===uid?'Tú':x.name}<b>{fmt(x.level)}</b>{x.wins} victorias de {x.played}</div>)}</div><div className="line49"><strong>{mine.level!=null&&other.level!=null?'Diferencia de nivel · '+fmt(Math.abs(mine.level-other.level)):'Completa tu nivel para comparar'}</strong><button type="button" onClick={()=>C('')}>Cerrar</button></div></>}
  {!shown.length&&<p>{query?'Sin coincidencias.':friends?'Aún no hay niveles compartidos en este grupo.':'Todavía nadie comparte su nivel en esta modalidad.'}</p>}
- {shown.map(x=><div className="person49" key={x.id}><b className="pos49">{rank(x)}</b><div><b>{x.name}{x.id===uid?' · Tú':''}</b><small>{x.played?x.wins+' victorias de '+x.played:'Nivel inicial'}</small></div><strong>{fmt(x.level)}</strong><div className="line49">{x.id!==uid&&<>{links.some(y=>y.id===x.id)?<small>{accepted.some(y=>y.id===x.id)?'✓ Amigos':sent.some(y=>y.id===x.id)?'Solicitud enviada':'Solicitud recibida'}</small>:<button type="button" disabled={working} onClick={()=>change('send',x.id)}>Añadir amigo</button>}<button type="button" className="star49" aria-label={'Favorito '+x.name} aria-pressed={stars.includes(x.id)} onClick={()=>star(x.id)}>{stars.includes(x.id)?'★':'☆'}</button><button type="button" aria-pressed={focus===x.id} onClick={()=>C(focus===x.id?'':x.id)}>Comparar</button></>}</div></div>)}
+ {shown.map(x=><div className="person49" key={x.id}><b className="pos49">{rank(x)}</b><div><b>{x.name}{x.id===uid?' · Tú':''}</b><small>{x.played?x.wins+' victorias de '+x.played:'Nivel inicial'}</small></div><strong>{fmt(x.level)}</strong><div className="line49">{x.id!==uid&&<>{links.some(y=>y.id===x.id)?<small>{accepted.some(y=>y.id===x.id)?'✓ Amigos':sent.some(y=>y.id===x.id)?'Solicitud enviada':'Solicitud recibida'}</small>:<button type="button" disabled={working} onClick={()=>change('send',x.id)}>Añadir amigo</button>} {accepted.some(y=>y.id===x.id)&&<><button type="button" onClick={()=>{window.dispatchEvent(new CustomEvent('racketon-chat-open',{detail:x.id}));window.scrollTo(0,0)}}>Chat</button><button type="button" style={{background:'#bc1132',color:'white'}} onClick={()=>start51(x)}>Desafiar</button></>}<button type="button" className="star49"  aria-label={'Favorito '+x.name} aria-pressed={stars.includes(x.id)} onClick={()=>star(x.id)}>{stars.includes(x.id)?'★':'☆'}</button><button type="button" aria-pressed={focus===x.id} onClick={()=>C(focus===x.id?'':x.id)}>Comparar</button></>}</div></div>)}
  </div></>}
  </section>
 }

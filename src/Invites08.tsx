@@ -16,8 +16,8 @@ const formats:Record<string,string>={
 const box:React.CSSProperties={display:'grid',gap:12,padding:18,border:'1px solid #e1e4ec',borderRadius:18,background:'white',color:'#151c30',marginBlock:12,minWidth:0}
 const row:React.CSSProperties={display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}
 const field:React.CSSProperties={width:'100%',minWidth:0,boxSizing:'border-box',padding:12,border:'1px solid #ccd3de',borderRadius:10,fontSize:16}
-export function Proposal08({sport,rival,people,close}:{sport:string;rival:Person;people:Person[];close:()=>void}){
- const [pair,P]=useState(sport==='Tenis'),[partner,A]=useState(''),[second,B]=useState(''),[busy,L]=useState(false),[note,N]=useState(''),[done,D]=useState(false)
+export function Proposal08({sport,rival,people,close,initialPair}:{initialPair?:boolean;sport:string;rival:Person;people:Person[];close:()=>void}){
+ const [pair,P]=useState(initialPair??(sport==='Tenis')),[partner,A]=useState(''),[second,B]=useState(''),[busy,L]=useState(false),[note,N]=useState(''),[done,D]=useState(false)
 
  async function submit(e:React.FormEvent<HTMLFormElement>){
  e.preventDefault();if(!supabase||busy)return
