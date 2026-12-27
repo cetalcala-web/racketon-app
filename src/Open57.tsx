@@ -1,11 +1,12 @@
+import Results59 from './Results59'
 import {Room58} from './Room58'
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from './supabase'
 import {MapPin,Plus,Users,RefreshCw} from 'lucide-react'
 const sports=['Pádel','Tenis','Pickleball','Bádminton','Squash','Tenis de mesa','Tenis playa']
 type Game={id:string;sport:string;capacity:number;starts:string;venue:string;skill:string;host:string;owner:boolean;mine:boolean;free:number;cancelled:boolean;players:string[]|null}
-export default function Open57({mine=false,counts={}}:{mine?:boolean;counts?:Record<string,number>}){
- const [rows,L]=useState<Game[]>([]),[busy,B]=useState(false),[msg,N]=useState(''),[error,E]=useState(''),[tab,T]=useState(mine?1:0),[filter,F]=useState(''),[form,D]=useState(false)
+export default function Open57({review=false,mine=false,counts={}}:{review?:boolean;mine?:boolean;counts?:Record<string,number>}){
+ const [rows,L]=useState<Game[]>([]),[busy,B]=useState(false),[msg,N]=useState(''),[error,E]=useState(''),[tab,T]=useState(review?2:mine?1:0),[filter,F]=useState(''),[form,D]=useState(false)
  const [sport,S]=useState('Pádel'),[capacity,C]=useState(4),[spots,P]=useState(3)
  const [room,H]=useState<Game|null>(null)
  const lock=useRef(false)
@@ -45,9 +46,10 @@ export default function Open57({mine=false,counts={}}:{mine?:boolean;counts?:Rec
  <p>Plazas cubiertas contigo incluido · {capacity-spots} de {capacity}. El resto se ofrece en LAB.</p>
  <small>Al publicar compartes tu alias y los datos del partido. La pista se reserva aparte.</small>
  <button className="red57" disabled={busy}>Publicar partido</button></form>:<>
- <div className="bar57">{['Buscar partido','Mis partidos'].map((x,i)=><button type="button" key={x} aria-pressed={i===tab} onClick={()=>{T(i);F('')}}>{x}</button>)}
- <select aria-label="Filtrar por deporte" value={filter} onChange={e=>F(e.target.value)}><option value="">Todos los deportes</option>{sports.map(x=><option key={x}>{x}</option>)}</select>
- <button type="button" disabled={busy} aria-label="Actualizar" onClick={()=>run()}><RefreshCw size={17}/></button></div>
+ <div className="bar57">{['Buscar partido','Mis partidos','Resultados'].map((x,i)=><button type="button" key={x} aria-pressed={i===tab} onClick={()=>{T(i);F('')}}>{x}</button>)}
+ {tab!==2&&<><select aria-label="Filtrar por deporte" value={filter} onChange={e=>F(e.target.value)}><option value="">Todos los deportes</option>{sports.map(x=><option key={x}>{x}</option>)}</select>
+ <button type="button" disabled={busy} aria-label="Actualizar" onClick={()=>run()}><RefreshCw size={17}/></button></>}</div>
+ {tab===2?<Results59/>:<>
  <small>El nivel es orientativo. Apuntarte comparte tu alias con el grupo. La reserva de pista se gestiona aparte.</small>
  {!visible.length&&<p>{busy?'Actualizando…':error?'Lista no disponible.':tab?'No tienes partidos próximos con este filtro.':'No hay plazas disponibles. Puedes publicar tu partido.'}</p>}
  <div className="grid57">{visible.map(g=>{
@@ -60,7 +62,7 @@ export default function Open57({mine=false,counts={}}:{mine?:boolean;counts?:Rec
  {g.players&&<small>En RACKETON · {g.players.join(' · ')}</small>}
  {g.mine&&<button type="button" className="red57" onClick={()=>{H(g);window.scrollTo(0,0)}}>Chat del partido{counts[g.id]?' · '+counts[g.id]+' sin leer':''}</button>}
  {!g.cancelled&&<button type="button" disabled={busy} className={g.mine?'':'red57'} onClick={()=>{if(!g.mine||window.confirm(g.owner?'¿Cancelar el partido para todos?':'¿Liberar tu plaza?'))void run(action,{id:g.id})}}>{g.owner?'Cancelar partido':g.mine?'Dejar partido':'Apuntarme'}</button>}</article>
- })}</div></>}
+ })}</div></>}</>}
  </section>
 }
 const css=`
