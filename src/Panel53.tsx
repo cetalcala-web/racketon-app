@@ -1,5 +1,5 @@
 import {useEffect,useState,type ReactNode} from 'react'
-import {Bell,MessageCircle,Trophy,CalendarDays,Users,Swords,ChevronRight,BarChart3} from 'lucide-react'
+import {CalendarCheck,Clock,Medal,UserPlus,Bell,MessageCircle,Trophy,CalendarDays,Users,Swords,ChevronRight,BarChart3} from 'lucide-react'
 import {supabase} from './supabase'
 const sports:Record<string,string>={tennis:'Tenis',padel:'Pádel',pickleball:'Pickleball',badminton:'Bádminton',squash:'Squash',table_tennis:'Tenis de mesa',beach_tennis:'Tenis playa'}
 type Match={sport:string;size:number;won:boolean;mine:boolean;ready:boolean;score:string;at:string;league:string;after:number;home:string;away:string}
@@ -15,6 +15,7 @@ export function Panel53({nav,name,photo,city,play,pick,agenda,quick}:{nav:Nav53;
  if(active){L(r.data);F(false)}
  }catch{if(active)F(true)}}
  void read();return()=>{active=false}},[reload])
+ useEffect(()=>M(play==='Pádel'?2:1),[play])
  const games=(data?.history||[]).filter(m=>m.sport===sport&&m.size===size).reverse()
  const level=games.find(m=>m.ready)?.after??data?.levels[sport]
  const wins=games.filter(m=>m.won).length
@@ -29,14 +30,14 @@ export function Panel53({nav,name,photo,city,play,pick,agenda,quick}:{nav:Nav53;
  <div className="split53">
  <div className="box53 agenda53">{agenda}</div>
  <div className="box53"><h3>Accesos rápidos</h3><div className="quick53">
- {([['book','Reservar pista',CalendarDays],['leagues','Mis ligas',Trophy],['challenge','Desafíos',Swords],['friends','Clasificación y amigos',Users]] as const).map(([k,t,I])=><button type="button" key={k} onClick={()=>open(k)}><I size={20}/>{t}</button>)}</div></div></div>
+ {([['book','Reservar pista',CalendarDays],['reservations','Mis reservas',CalendarCheck],['agenda','Mi agenda',Clock],['matches','Partidos abiertos',UserPlus],['events','Buscar torneos',Medal],['leagues','Mis ligas',Trophy],['challenge','Desafíos',Swords],['friends','Rankings y amigos',Users]] as const).map(([k,t,I])=><button type="button" key={k} onClick={()=>open(k)}><I size={20}/>{t}</button>)}</div></div></div>
  <div className="box53"><div className="row53"><h3>Mi rendimiento</h3><select aria-label="Deporte" value={sport} onChange={e=>{pick(sports[e.target.value]);M(e.target.value==='padel'?2:1)}}>{Object.keys(sports).map(k=><option key={k} value={k}>{sports[k]}</option>)}</select>
  <div className="modes53">{(sport==='padel'?[2,1]:[1,2]).map(n=><button type="button" key={n} aria-pressed={size===n} onClick={()=>M(n)}>{n===2?'Dobles':'Individual'}</button>)}</div></div>
  {failed?<button type="button" onClick={()=>{F(false);R(reload+1)}}>No se pudo cargar el nivel. Reintentar</button>:!data?<p role="status">Consultando resultados…</p>:<>
  <div className="stats53">{['Nivel','Partidos','Victorias','Efectividad'].map((t,i)=><div key={t}>{t}<b>{[level==null?'—':level.toFixed(sport==='pickleball'?3:2).replace('.',','),games.length,wins,games.length?Math.round(wins*100/games.length)+' %':'—'][i]}</b></div>)}</div>
  {games.slice(0,3).map((m,i)=><div key={i} className="match53"><b style={{color:m.won?'#057553':'#b41435'}}>{m.won?'Victoria':'Derrota'}</b><span>{m.mine?m.away:m.home}<small>{m.league} · {new Date(m.at).toLocaleDateString('es-ES',{dateStyle:'medium',timeZone:'Europe/Madrid'})}</small></span><strong>{m.mine?m.score:m.score.split(' ').map(v=>v.split('-').reverse().join('-')).join(' ')}</strong></div>)}
  {!games.length&&<p>Aún no hay resultados de {sports[sport]} en {size===2?'dobles':'individual'}.</p>}
- <div className="row53"><button type="button" onClick={()=>open('rating')}><BarChart3 size={18}/>{level==null?'Completar mi nivel':'Mi rating'}</button>
+ <div className="row53"><button type="button" onClick={()=>open(level==null?'test:'+sports[sport]:'rating')}><BarChart3 size={18}/>{level==null?'Completar mi nivel':'Mi rating'}</button>
  <button type="button" className="play53" onClick={()=>quick(level??0,sports[sport])}>Buscar jugadores · {sports[sport]} <ChevronRight size={17}/></button></div></>}
  </div></section>
 }
@@ -57,7 +58,12 @@ const styles=`
 .dash53 .box53{padding:20px;background:white;border:1px solid #e2e7ef;border-radius:18px;display:grid;gap:14px}
 .dash53 h3,.dash53 p{margin:0}
 .quick53,.modes53,.stats53{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.dash53 .quick53 button{flex-direction:column;background:#f6f8fc;min-height:76px;border:0}
+.dash53 .quick53 button{justify-content:flex-start;text-align:left;background:#f7f9fc;min-height:60px;border:1px solid #e6ebf4;padding:10px;overflow-wrap:normal;hyphens:auto}
+.dash53 .quick53 button:first-child{background:#12203c;color:white}
+.dash53 .quick53 button:first-child svg{color:white;background:#ffffff20}
+.dash53 .quick53 svg{flex:none;background:white;padding:6px;border-radius:10px;width:32px;height:32px}
+.dash53 button:focus-visible{outline:3px solid #ee4566;outline-offset:2px}
+@container(max-width:440px){.dash53 .quick53 button{flex-direction:column;text-align:center;justify-content:center;padding:8px;font-size:13px}}
 .quick53 svg,.agenda53 svg{color:#bb1033}
 .agenda53 article{display:grid;align-content:center;gap:10px}
 .agenda53 .r31-line,.dash53 .row53{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between}

@@ -1371,6 +1371,11 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   <div className={sub==='Mi panel'?undefined:'rk236-module'} style={sub==='Mi panel'?{display:'contents'}:undefined}>
   {['Mis competiciones','Explorar competiciones','Mis ligas'].includes(sub)&&<Nav23 current={sub} go={v=>go('Competir',v)}/>}
   {area==='Inicio'&&sub==='Mi panel'?<PlayerStart key={user.id} id={user.id}><PlayerHome102 nav53={{actions:actions51+total58,messages:unread,open:k=>{
+ if(k==='agenda')go('Inicio','Mi agenda')
+ if(k==='reservations')go('Reservas','Mis reservas')
+ if(k==='matches')go('Competir','Partidos abiertos')
+ if(k==='events')go('Competir','Explorar competiciones')
+ if(k.startsWith('test:'))openTest(k.slice(5))
  if(k==='messages'){setChatPeer('');go('Inicio','Mensajes')}
  if(k==='alerts')go('Inicio','Avisos')
  if(k==='friends')go('Clasificaciones','Clasificaciones RACKETON')
