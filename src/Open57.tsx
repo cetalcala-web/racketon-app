@@ -1,11 +1,13 @@
+import {Room58} from './Room58'
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from './supabase'
 import {MapPin,Plus,Users,RefreshCw} from 'lucide-react'
 const sports=['Pádel','Tenis','Pickleball','Bádminton','Squash','Tenis de mesa','Tenis playa']
 type Game={id:string;sport:string;capacity:number;starts:string;venue:string;skill:string;host:string;owner:boolean;mine:boolean;free:number;cancelled:boolean;players:string[]|null}
-export default function Open57({mine=false}:{mine?:boolean}){
+export default function Open57({mine=false,counts={}}:{mine?:boolean;counts?:Record<string,number>}){
  const [rows,L]=useState<Game[]>([]),[busy,B]=useState(false),[msg,N]=useState(''),[error,E]=useState(''),[tab,T]=useState(mine?1:0),[filter,F]=useState(''),[form,D]=useState(false)
  const [sport,S]=useState('Pádel'),[capacity,C]=useState(4),[spots,P]=useState(3)
+ const [room,H]=useState<Game|null>(null)
  const lock=useRef(false)
  async function run(op='list',p:Record<string,unknown>={},silent=false){
  if(lock.current||!supabase)return
@@ -28,6 +30,7 @@ export default function Open57({mine=false}:{mine?:boolean}){
  void run('create',{sport,capacity,spots,starts:d.toISOString(),venue,skill})
  }
  const visible=rows.filter(g=>(tab?g.mine:!g.mine&&!g.cancelled&&g.free>0)&&(!filter||g.sport===filter))
+ if(room)return <><style>{css}</style><Room58 key={room.id} id={room.id} title={room.sport+' · '+room.venue} capacity={room.capacity} close={()=>{H(null);void run()}}/></>
  return <section className="open57"><style>{css}</style>
  <div className="head57"><div><small>COMPETIR　/　LAB</small><h2>{form?'Publicar partido':'Partidos abiertos'}</h2></div><button type="button" disabled={busy} onClick={()=>{D(!form);N('');E('')}}>{form?'Volver':<><Plus size={18}/> Crear partido</>}</button></div>
  {error&&<p role="alert">{error}</p>}{msg&&<strong role="status">{msg}</strong>}
@@ -55,6 +58,7 @@ export default function Open57({mine=false}:{mine?:boolean}){
  <div className="bar57"><Users size={17}/> {g.capacity-g.free} de {g.capacity} · {g.owner?'Organizas tú':'Organiza '+g.host}</div>
  <div style={{display:'flex',gap:5}}>{Array.from({length:g.capacity},(_,i)=><span key={i} style={{flex:1,borderRadius:6,height:6,background:i<g.capacity-g.free?'#172542':'#dee5ef'}}/>)}</div>
  {g.players&&<small>En RACKETON · {g.players.join(' · ')}</small>}
+ {g.mine&&<button type="button" className="red57" onClick={()=>{H(g);window.scrollTo(0,0)}}>Chat del partido{counts[g.id]?' · '+counts[g.id]+' sin leer':''}</button>}
  {!g.cancelled&&<button type="button" disabled={busy} className={g.mine?'':'red57'} onClick={()=>{if(!g.mine||window.confirm(g.owner?'¿Cancelar el partido para todos?':'¿Liberar tu plaza?'))void run(action,{id:g.id})}}>{g.owner?'Cancelar partido':g.mine?'Dejar partido':'Apuntarme'}</button>}</article>
  })}</div></>}
  </section>

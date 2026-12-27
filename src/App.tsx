@@ -1,3 +1,4 @@
+import {useCounts58} from './Room58'
 import Open57 from './Open57'
 import {Agenda54,useGames54,local54,useClock55,upcoming55,time55,label55} from './Agenda54'
 import {Panel53,type Nav53} from './Panel53'
@@ -1265,10 +1266,12 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  const [actions37,setActions37]=useState(0)
  const social51=useFriends51(user.id,lab40,sub==='Avisos')
  const actions51=actions37+social51.incoming.length
+ const counts58=useCounts58(user.id,lab40)
+ const total58=Object.values(counts58).reduce((a,b)=>a+b,0)
  const counts37=useLeague37(user.id)
  const [chatPeer,setChatPeer]=useState('');const [direct37,setUnread]=useState(0);
  const league37=Object.values(counts37.rooms).reduce((a,b)=>a+b,0)
- const unread=direct37+league37,total37=unread+actions51
+ const unread=direct37+league37,total37=unread+actions51+total58
 
  useEffect(()=>{const open=(e:Event)=>{const id=(e as CustomEvent).detail;if(typeof id==='string'){setChatPeer(id);setArea('Inicio');setSub('Mensajes')}};window.addEventListener('racketon-chat-open',open);return()=>window.removeEventListener('racketon-chat-open',open)},[]);
  useEffect(()=>{let live=true,running=false;setUnread(0);const load=async()=>{if(!supabase||running||document.hidden)return;running=true;try{const r=await supabase.rpc('racketon_chat_unread_187').abortSignal(AbortSignal.timeout(10000));if(live&&!r.error)setUnread(Number(r.data)||0)}catch{}finally{running=false}};void load();const t=setInterval(load,5000);window.addEventListener('focus',load);return()=>{live=false;clearInterval(t);window.removeEventListener('focus',load)}},[user.id]);
@@ -1343,6 +1346,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   <aside className="rkt-sidebar" aria-label="Navegación del jugador"><div className="rkt-sidebar-title"><strong>RACKET<span>ON</span></strong><small>ESPACIO JUGADOR</small></div>{playerArchitecture.map((x,i)=>{const NavIcon=[Home,Trophy,ChartNoAxesColumnIncreasing,CalendarDays][i];return <div key={x.name}><button type="button" className={'rkt-nav-btn '+(area===x.name?'active':'')} onClick={()=>go(x.name)}><NavIcon size={19}/><span>{x.name}</span></button>{area===x.name&&<div className="rkt-nav-sub">{x.children.map(child=><button key={child} type="button" className={sub===child?'active':''} onClick={()=>setSub(child)}>{child}{child==='Mensajes'?<Badge37 n={unread}/>:child==='Avisos'?<Badge37 n={total37}/>:null}</button>)}</div>}</div>})}</aside>
   <div className="rkt-workspace"><div className="rkt-topline"><div className="rkt-breadcrumb">RACKETON / {area.toUpperCase()} / <strong>{sub.toUpperCase()}</strong></div><div className="rkt-header-actions"><button type="button" className="rkt-header-chip" onClick={()=>{setDataTab('Mi monedero');go('Inicio','Mis datos')}}><Wallet size={15}/> Mi monedero</button><button type="button" className="rkt-header-chip" onClick={()=>go('Inicio','Avisos')} aria-label={total37?'Avisos, '+total37+' pendientes':"Avisos"}><Bell size={15}/> Avisos<Badge37 n={total37}/></button></div></div>
   {sub==='Avisos'&&<div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:14,alignItems:'center'}}><strong>{actions51===1?'1 acción pendiente':actions51+' acciones pendientes'}</strong>
+ {!!total58&&<button className="rkt-header-chip" onClick={()=>{go('Competir','Partidos abiertos');setMine57(true)}}>Partidos abiertos <Badge37 n={total58}/> →</button>}
  {!!direct37&&<button className="rkt-header-chip" onClick={()=>{setChatPeer('');go('Inicio','Mensajes')}}>Mensajes directos <Badge37 n={direct37}/> →</button>}
  {!!league37&&<button className="rkt-header-chip" onClick={()=>document.getElementById('rooms37')?.scrollIntoView({block:'center'})}>Chats de liga <Badge37 n={league37}/> ↓</button>}
  {counts37.failed&&<small>No se pudo consultar el contador de liga.</small>}</div>}
@@ -1354,7 +1358,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   {!(lab40&&sub==='Mi rating')&&!['Mi panel','Mis ligas','Mis competiciones','Explorar competiciones','Mensajes','Partidos abiertos'].includes(sub)&&(()=>{const I=area==='Competir'?Trophy:area==='Clasificaciones'?ChartNoAxesColumnIncreasing:area==='Reservas'?MapPin:sub==='Mi agenda'?CalendarDays:sub==='Avisos'?Bell:sub==='Mensajes'?Users:UserRound;const descriptions:Record<string,string>={'Mis datos':'Gestiona tu cuenta y tus preferencias.','Mi agenda':'Organiza tu actividad deportiva.','Avisos':'Consulta las novedades y acciones pendientes.','Mensajes':'Conecta con otros jugadores.','Mis competiciones':'Consulta tu actividad competitiva.','Explorar competiciones':'Encuentra nuevas oportunidades para competir.','Desafíos':'Encuentra rivales y organiza tus partidos.','Clasificaciones RACKETON':'Consulta la clasificación por deporte.','Mi rating':'Conoce tu nivel competitivo.','Historial':'Consulta tu evolución deportiva.','Mis ligas':'Consulta tus ligas y rankings.'};return <header className="rk236-hero"><div><small>RACKETON / {area.toUpperCase()}</small><h2>{sub}</h2><p>{descriptions[sub]|| (area==='Reservas'?'Espacio de pistas, reservas y clubes.':'Tu espacio deportivo.')}</p></div><I aria-hidden="true" size={28}/></header>})()}
   <div className={sub==='Mi panel'?undefined:'rk236-module'} style={sub==='Mi panel'?{display:'contents'}:undefined}>
   {['Mis competiciones','Explorar competiciones','Mis ligas'].includes(sub)&&<Nav23 current={sub} go={v=>go('Competir',v)}/>}
-  {area==='Inicio'&&sub==='Mi panel'?<PlayerStart key={user.id} id={user.id}><PlayerHome102 nav53={{actions:actions51,messages:unread,open:k=>{
+  {area==='Inicio'&&sub==='Mi panel'?<PlayerStart key={user.id} id={user.id}><PlayerHome102 nav53={{actions:actions51+total58,messages:unread,open:k=>{
  if(k==='messages'){setChatPeer('');go('Inicio','Mensajes')}
  if(k==='alerts')go('Inicio','Avisos')
  if(k==='friends')go('Clasificaciones','Clasificaciones RACKETON')
@@ -1366,7 +1370,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  }}} quick={(city,level,sport)=>{go("Competir","Buscar jugadores");setSeed({city,level,sport})}} onWallet={()=>{setDataTab('Mi monedero');go('Inicio','Mis datos')}} onHistory={x=>{setHistorySport(x);go('Clasificaciones','Historial')}} onTest={openTest} user={user} onAgenda={date=>{go('Inicio','Mi agenda');setAgenda55(date)}} onNavigate={(old:Tab)=>{if(old==='Jugadores')go('Competir','Buscar jugadores');else if(old==='Desafíos')go('Competir','Desafíos');else if(old==='Rankings')go('Clasificaciones','Clasificaciones RACKETON');else if(old==='Mis ligas')go('Competir','Mis ligas');else if(old==='Perfil'){setDataTab('Datos personales');go('Inicio','Mis datos')}else if(old==='Reservas')go('Reservas');else if(old==='Torneos')go('Competir','Explorar competiciones');}}/></PlayerStart>:
   area==='Competir'&&sub==='Mis competiciones'?<PlayerCompetitions136 userId={user.id}/>:
   area==='Competir'&&sub==='Explorar competiciones'?<CompetitionExplorer130 userId={user.id}/>:
-  lab40&&area==='Competir'&&sub==='Partidos abiertos'?<Open57 mine={mine57} key={user.id}/>: 
+  lab40&&area==='Competir'&&sub==='Partidos abiertos'?<Open57 counts={counts58} mine={mine57} key={user.id}/>: 
   area==='Competir'&&sub==='Buscar jugadores'?<div style={navCard}><PlayerSearch key={seed?"quick":"manual"} seed={seed} userId={user.id} onChallenge={p=>{onChallenge(p);go('Competir','Desafíos')}}/></div>:
   area==='Competir'&&sub==='Desafíos'?<>{!opponent&&<Invites08 key={user.id} user={user.id}/>}<div style={navCard}>{!opponent&&<button type="button" className="primary" onClick={()=>go('Competir','Buscar jugadores')}>Buscar jugadores</button>}<TennisChallenges userId={user.id} opponent={opponent} onClose={onClearOpponent}/></div><div style={navCard}><h2>Resultados y confirmaciones</h2><TennisResults userId={user.id}/></div><div style={navCard}><h2>Desafíos de dobles</h2><RacketonDoubles107 userId={user.id}/></div></>:
   area==='Clasificaciones'&&sub==='Clasificaciones RACKETON'?<RacketonNationalRanking108 userId={user.id} onChallenge={(p:{id:string;name:string})=>{onChallenge(p);go('Competir','Desafíos')}}/>:
