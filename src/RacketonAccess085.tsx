@@ -531,14 +531,18 @@ function Board30({league,p,side,date,ranking,owner,sport,demo,custom,busy}:{owne
  {demo&&<div className="result30">{winner===undefined?[x,y].map(v=><button key={v} disabled={busy} onClick={()=>choose(v)}>Gana {side(teams[v])}</button>):<button disabled={busy} onClick={()=>choose(null)}>Anular resultado</button>}</div>}</>:<strong>{side(a)} descansa</strong>}</article>
  })}</div></>
 }
+function defaults46(sport:string,format:string,n:number){
+ const team=sport==='padel'?2:1
+ return {team,pools:format==='box'&&n>=4*team?2:1}
+}
 function Calendar29({l,members,reload,ranking}:{ranking:boolean;l:League;members:Member[];reload:()=>Promise<void>}){
  const list=members.filter(m=>m.status==='active')
  const owner=l.role==='owner',saved=l.calendar29
  const [editing,E]=useState(false),[demo,D]=useState(false),[busy,B]=useState(false),[msg,M]=useState(''),[notice,N]=useState('')
- const init=():Plan29=>saved??{ids:list.map(m=>m.player_id),team:1,pools:l.format==='box'&&list.length>=4?2:1,gap:7,date:l.starts_at?new Date(l.starts_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}):null}
+ const init=():Plan29=>saved??{ids:list.map(m=>m.player_id),...defaults46(l.sport,l.format,list.length),gap:7,date:l.starts_at?new Date(l.starts_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}):null}
  const [draft,P]=useState(init)
  if(!['box','points'].includes(l.format))return <div style={card}>{l.format==='ladder'?'En la escalera, los cruces dependen de los retos y de la posición de cada jugador.':'La organización decide los cruces. La programación manual está pendiente.'}</div>
- const start=(sample:boolean)=>{M('');N('');D(sample);P(sample?{ids:Array.from({length:8},(_,i)=>'J'+(i+1)),team:1,pools:l.format==='box'?2:1,gap:7,date:null}:init());E(true)}
+ const start=(sample:boolean)=>{M('');N('');D(sample);P(sample?{ids:Array.from({length:8},(_,i)=>'J'+(i+1)),...defaults46(l.sport,l.format,8),gap:7,date:null}:init());E(true)}
  const p=editing?draft:saved
  const name=(id:string)=>demo?'Jugador '+id.slice(1):list.find(m=>m.player_id===id)?.display_name||'Jugador'
  const side=(a:string[])=>a.map(name).join(' / ')
@@ -562,11 +566,13 @@ function Calendar29({l,members,reload,ranking}:{ranking:boolean;l:League;members
  {!ranking&&!p&&<p>{owner?l.status==='draft'?'Abre las inscripciones desde Participantes.':list.length<2?'Necesitas dos participantes activos para individuales o cuatro para dobles.':'Genera los cruces, revisa las jornadas y publica cuando estén listas.':'La organización todavía no ha publicado las jornadas.'}</p>}
  {notice&&<b role="status">{notice}</b>}
  {editing&&<><div className="fields29">
- <label>Modalidad<select value={draft.team} onChange={e=>P({...draft,team:+e.target.value,pools:1})}><option value={1}>Individual</option><option value={2}>Dobles · parejas fijas</option></select></label>
+ <div style={{gridColumn:'1/-1',display:'flex',gap:10}} role="group" aria-label="Modalidad">
+ {(l.sport==='padel'?[2,1]:[1,2]).map(t=><button type="button" key={t} aria-pressed={draft.team===t} onClick={()=>{if(t!==draft.team)P({...draft,team:t,pools:1})}} style={{flex:1,borderRadius:14,textAlign:'left',padding:14,border:'1px solid #d5deea',background:t===draft.team?'#111c36':'white',color:t===draft.team?'white':'#172139'}}><b>{t===2?'Dobles':'Individual'} {draft.team===t?'✓':''}</b><span style={{display:'block',fontSize:12,marginTop:5}}>{t===2?'2 contra 2 · Parejas fijas':'1 contra 1'}</span></button>)}</div>
  {l.format==='box'&&<label>Grupos<select value={draft.pools} onChange={e=>P({...draft,pools:+e.target.value})}>{Array.from({length:Math.max(1,Math.floor(count/2))},(_,j)=><option key={j}>{j+1}</option>)}</select></label>}
  <label>Primera jornada (opcional)<input type="date" value={draft.date||''} onChange={e=>P({...draft,date:e.target.value||null})}/></label>
  {draft.date&&<label>Frecuencia<select value={draft.gap} onChange={e=>P({...draft,gap:+e.target.value})}>{[1,7,14].map(n=><option key={n} value={n}>{n===1?'Diaria':n===7?'Semanal':'Cada 2 semanas'}</option>)}</select></label>}</div>
- {!valid?<p>Para dobles necesitas un número par de jugadores y al menos dos parejas por grupo.</p>:<>
+ {draft.team===2&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,210px),1fr))',gap:10,margin:'16px 0'}}>{Array.from({length:Math.ceil(draft.ids.length/2)},(_,i)=><div key={i} style={{padding:14,borderRadius:12,background:'#f3f6fb',borderLeft:'4px solid #cc163b',overflowWrap:'anywhere'}}><strong style={{color:'#a40d32',fontSize:12}}>PAREJA {i+1}{draft.pools>1?' · GRUPO '+(1+i%draft.pools):''}</strong><div>{name(draft.ids[i*2])}</div><div>{draft.ids[i*2+1]?name(draft.ids[i*2+1]):'Falta compañero'}</div></div>)}</div>}
+ {!valid?<p role="status">{draft.team===2?'Para jugar dobles necesitas al menos cuatro participantes, un número par y dos parejas por grupo.':'Necesitas al menos dos jugadores por grupo.'}</p>:<>
  {(draft.team===2||draft.pools>1)&&<details><summary>Organizar parejas y grupos</summary>{draft.ids.map((id,i)=><div className="bar29" key={id} style={{padding:8}}><span>Grupo {1+Math.floor(i/draft.team)%draft.pools} · {draft.team===2?'Pareja '+(1+Math.floor(i/2))+' · ':''}{name(id)}</span><button disabled={i===0} onClick={()=>{const ids=[...draft.ids];ids.splice(i-1,0,...ids.splice(i,1));P({...draft,ids})}}>Subir ↑</button></div>)}</details>}
  <p>Una vuelta por grupo. Las fechas son orientativas. {demo?'Esta simulación no se guarda.':'Si entra o sale un participante activo, deberás volver a generar el calendario.'}</p>
  {!demo&&<button className="primary29" disabled={busy} onClick={publish}>{busy?'Guardando…':'Publicar calendario'}</button>}</>}</>}
