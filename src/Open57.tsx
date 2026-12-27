@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from 'react'
 import {supabase} from './supabase'
 import {CalendarDays,Search,Trophy,MapPin,Plus,Users,RefreshCw} from 'lucide-react'
 const sports=['Pádel','Tenis','Pickleball','Bádminton','Squash','Tenis de mesa','Tenis playa']
-type Game={id:string;sport:string;capacity:number;starts:string;venue:string;skill:string;host:string;owner:boolean;mine:boolean;free:number;cancelled:boolean;players:string[]|null}
+type Game={court64:string;end64?:string;id:string;sport:string;capacity:number;starts:string;venue:string;skill:string;host:string;owner:boolean;mine:boolean;free:number;cancelled:boolean;players:string[]|null}
 type Prep=Record<string,{guest:number;free:number}>
 export function usePrep60(uid:string,enabled:boolean){
  const [prep,set]=useState<Prep>({})
@@ -25,7 +25,7 @@ export function usePrep60(uid:string,enabled:boolean){
  },[uid,enabled])
  return prep
 }
-export default function Open57({prep={},review=false,mine=false,counts={}}:{prep?:Prep;review?:boolean;mine?:boolean;counts?:Record<string,number>}){
+export default function Open57({reservas,prep={},review=false,mine=false,counts={}}:{reservas?:()=>void;prep?:Prep;review?:boolean;mine?:boolean;counts?:Record<string,number>}){
  const [rows,L]=useState<Game[]>([]),[busy,B]=useState(false),[msg,N]=useState(''),[error,E]=useState(''),[tab,T]=useState(review?2:mine?1:0),[filter,F]=useState(''),[form,D]=useState(false)
  const [sport,S]=useState('Pádel'),[capacity,C]=useState(4),[spots,P]=useState(3)
  const [room,H]=useState<Game|null>(null)
@@ -34,7 +34,7 @@ export default function Open57({prep={},review=false,mine=false,counts={}}:{prep
  if(lock.current||!supabase)return
  lock.current=true;B(true);if(!silent)N('')
  try{
- const r=await (op==='release'?supabase.rpc('rk_release61',{p}):supabase.rpc('rk_open57',{op,p})).abortSignal(AbortSignal.timeout(15000))
+ const r=await supabase.rpc('rk_open64',{op,p}).abortSignal(AbortSignal.timeout(15000))
  if(r.error||!Array.isArray(r.data))throw r.error
  L(r.data);E('')
  if(op!=='list'){window.dispatchEvent(new Event('prep60'));D(false);T(op==='leave'?0:1);clear();N(({release:'Plaza abierta. Ya puede apuntarse otro jugador.',create:'Partido publicado.',join:'Ya tienes plaza.',leave:'Has liberado tu plaza.',cancel:'Partido cancelado.'} as Record<string,string>)[op])}
@@ -75,27 +75,36 @@ export default function Open57({prep={},review=false,mine=false,counts={}}:{prep
  <select aria-label="Modalidad" value={mode62} onChange={e=>M(+e.target.value)}><option value={0}>Modalidad</option><option value={4}>Dobles</option><option value={2}>Individual</option></select>
  <button type="button" disabled={busy} aria-label="Actualizar" onClick={()=>run()}><RefreshCw size={17}/></button></div>}
  {tab===2?<Results59/>:<>
- <small>El nivel es orientativo. Apuntarte comparte tu alias con el grupo. La reserva de pista se gestiona aparte.</small>
+ <small>El nivel es orientativo. Apuntarte comparte tu alias con el grupo. Comprueba el estado de la pista antes de apuntarte.</small>
  <div className="bar57"><strong>{visible.length} {visible.length===1?'partido':'partidos'}</strong>{(query||mode62||filter)?<button onClick={clear}>Limpiar filtros</button>:null}</div>
  {!visible.length&&<p>{busy?'Actualizando…':error?'Lista no disponible.':(query||mode62||filter)?'No hay coincidencias. Prueba a limpiar los filtros.':tab?'No tienes partidos próximos con este filtro.':'No hay plazas disponibles. Puedes publicar tu partido.'}</p>}
  <div className="grid57 games62">{visible.map(g=>{
+ const linked=g.court64==='reserved'
+ const manual=g.court64==='manual'
  const task=g.owner&&!g.cancelled?prep[g.id]:undefined
  const d=new Date(g.starts),action=g.owner?'cancel':g.mine?'leave':'join'
  return <article className="game62" key={g.id}><div className="bar57"><strong>{g.sport} · {g.capacity===4?'Dobles':'Individual'}</strong><b className="pill62" style={{color:g.cancelled?'#b51231':'#087255'}}>{g.cancelled?'Cancelado':g.free===0?'Completo':g.free===1?'Última plaza':g.free+' plazas libres'}</b></div>
  <div className="date62"><div><b>{d.getDate()}</b>{d.toLocaleDateString('es-ES',{month:'short'})}</div><div><h3>{d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</h3>{d.toLocaleDateString('es-ES',{weekday:'long'})}</div></div>
  <strong><MapPin size={16}/> {g.venue}</strong><span>Nivel · {g.skill}</span>
-  <div className="bar57"><Users size={17}/> {g.capacity-g.free} de {g.capacity} · {g.owner?'Organizas tú':'Organiza '+g.host}</div>
+  {(!g.cancelled||g.owner||g.court64==='cancelled')&&<div className={'court64 '+(linked?'ok64':'')}>
+ <strong>{linked?'✓ Pista reservada':manual?'Sin reserva vinculada':g.court64==='cancelled'?'Reserva cancelada':'Pista pendiente de verificar'}</strong>
+ {linked&&g.end64&&<span>{[g.starts,g.end64].map(t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'})).join(' – ')} · Madrid</span>}
+ <span>{linked?(g.owner?(g.cancelled?'El partido se canceló. Conservas la pista.':'Cancelar el partido mantiene tu reserva. Para liberar la pista, cancela en Mis reservas.'):'El organizador ha reservado la pista. Apuntarte no implica un cobro automático.'):manual?(g.owner?'La pista se gestiona por separado.':'Confirma la pista con el organizador.'):g.court64==='cancelled'?'La reserva de esta pista ya no está activa.':'Consulta la disponibilidad antes de jugar.'}</span>
+ {g.owner&&!manual&&reservas&&<button type="button" onClick={reservas}>Ir a Mis reservas →</button>}
+ </div>}
+ <div className="bar57"><Users size={17}/> {g.capacity-g.free} de {g.capacity} · {g.owner?'Organizas tú':'Organiza '+g.host}</div>
  <div style={{display:'flex',gap:5}}>{Array.from({length:g.capacity},(_,i)=><span key={i} style={{flex:1,borderRadius:6,height:6,background:i<g.capacity-g.free?'#172542':'#dee5ef'}}/>)}</div>
  {g.players&&<small>En RACKETON · {g.players.join(' · ')}</small>}
  {task&&<div className="prep60"><strong>{task.guest?'Partido sin rating':task.free?'Faltan jugadores':'Define las parejas'}</strong>
  {task.guest?<>Hay {task.guest===1?'una plaza reservada sin cuenta':'dos plazas reservadas sin cuenta'}. Para registrar el resultado, cada jugador debe apuntarse con su cuenta.
  <button type="button" disabled={busy} onClick={()=>{if(window.confirm('¿Abrir una plaza de invitado en '+g.venue+'? Cualquier jugador de LAB podrá ocuparla. No podrás volver a reservarla como invitado. Se reiniciarán las parejas.'))void run('release',{id:g.id,expected:task.guest})}}>Abrir una plaza de invitado</button></>:task.free?<>{task.free===1?'Queda una plaza libre.':'Quedan '+task.free+' plazas libres.'} Para registrar el marcador, cada jugador debe apuntarse antes del inicio.</>:<>Elige a tu compañero antes de empezar para poder registrar el marcador.<button onClick={()=>{H(g);window.scrollTo(0,0)}}>Organizar parejas →</button></>}</div>}
  {g.mine&&<button type="button" className="red57" onClick={()=>{H(g);window.scrollTo(0,0)}}>Chat del partido{counts[g.id]?' · '+counts[g.id]+' sin leer':''}</button>}
- {!g.cancelled&&<button type="button" disabled={busy} className={g.mine?'':'red57'} onClick={()=>{if(!g.mine||window.confirm(g.owner?'¿Cancelar el partido para todos?':'¿Liberar tu plaza?'))void run(action,{id:g.id})}}>{g.owner?'Cancelar partido':g.mine?'Dejar partido':'Apuntarme'}</button>}</article>
+ {!g.cancelled&&<button type="button" disabled={busy} className={g.mine?'':'red57'} onClick={()=>{if(!g.mine||window.confirm(g.owner?(linked?'¿Cancelar solo el partido para todos? Tu reserva de pista seguirá activa y se mantienen sus condiciones de pago.':'¿Cancelar el partido para todos? Cualquier reserva se mantiene por separado.'):'¿Dejar el partido? Se liberará tu plaza y el resto del grupo seguirá inscrito.'))void run(action,{id:g.id})}}>{g.owner?(linked?'Cancelar solo el partido':'Cancelar partido'):g.mine?'Dejar partido':'Apuntarme'}</button>}</article>
  })}</div></>}</>}
  </section>
 }
 const css=`
+.open57 .court64{display:grid;gap:6px;padding:13px;border-radius:12px;background:#f2f4f8;color:#354158;font-size:14px;line-height:1.45}.open57 .ok64{background:#e8f8f2;color:#096247}
 .open57 .prep60{display:grid;gap:8px;padding:15px;background:#fff6e6;color:#783c08;border-left:4px solid #e39729;border-radius:12px;line-height:1.45;font-size:14px}
 .open57,.open57 article,.open57 form{display:grid;min-width:0;gap:15px;color:#152239}
 .open57 *{min-width:0;box-sizing:border-box;overflow-wrap:anywhere}
