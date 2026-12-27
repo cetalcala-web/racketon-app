@@ -29,11 +29,18 @@ export function Wallet17({club}:{club?:string}){
  try{
  const r=await supabase.rpc('rk_code17',{p_club:club||null,p_cents:club?Math.round(Number(v)*100):null,p_code:club?null:v})
  if(r.error){N('Revisa el código o los permisos de cobro.');return}
- if(club)C(r.data);else{setFilter('');N('Saldo añadido.');await read()}form.reset()
+ if(club)C(r.data);else{setFilter('');setKind('');period('');N('Saldo añadido.');await read()}form.reset()
  }catch{N('No se pudo verificar la operación. Revisa los movimientos antes de repetir.')}finally{B(false)}
  }
  const [kind,setKind]=useState('')
- const visible=rows.filter(m=>(!filter||m.club===filter)&&(!kind||m.reason===kind))
+ const [month,period]=useState('')
+ const monthKey=(d:string)=>new Date(d).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}).slice(0,7)
+ const months=[...new Set(rows.map(m=>monthKey(m.created)))].sort().reverse()
+ const scope=rows.filter(m=>(!filter||m.club===filter)&&(!month||monthKey(m.created)===month))
+ const visible=scope.filter(m=>!kind||m.reason===kind)
+ const reasons=['Recarga','Reserva','Devolución']
+ const totals=reasons.map(reason=>scope.reduce((n,m)=>m.reason===reason?n+m.cents:n,0))
+ const clear=()=>{setFilter('');period('');setKind('')}
  return <section className="bk16 cash20">
  {!club&&<>
  <div className="bt16"><h2><Wallet size={21}/> Mi monedero</h2><button className="light" disabled={busy||loading} onClick={()=>void read()}><RefreshCw size={15}/> {loading?'Consultando…':'Actualizar'}</button></div>
@@ -47,7 +54,13 @@ export function Wallet17({club}:{club?:string}){
  {notice&&<p role="status">{notice}</p>}
  {!club&&!failed&&!loading&&rows.length>0&&<div className="ledger20">
  <div className="bt16"><h3>Movimientos</h3>{balances.size>1&&<select aria-label="Filtrar por club" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">Todos los clubes</option>{[...balances].map(([id,m])=><option key={id} value={id}>{m.name}</option>)}</select>}</div>
+ <style>{'.cash20 .summary66{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px;margin:12px 0}.cash20 .summary66 div{padding:15px;border-radius:14px;background:#eff4fa;color:#14233d}.cash20 .summary66 strong{display:block;font-size:21px;margin-top:5px}.cash20 .summary66 div:first-child{color:#08583f;background:#e6f7ee}.cash20 .summary66 div:nth-child(2){color:#9e1436;background:#fff0f3}.cash20 .filters66{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cash20 .filters66 select{width:auto;max-width:100%}.cash20 .tabs20{flex-wrap:wrap}.cash20 .ledger20{min-width:0;overflow-wrap:anywhere}'}</style>
+ <div className="filters66"><select aria-label="Periodo de movimientos" value={month} onChange={e=>period(e.target.value)}><option value="">Todo el historial</option>{months.map(m=><option key={m} value={m}>{madrid(m+'-15T12:00:00Z',{month:'long',year:'numeric'})}</option>)}</select>
+ {(month||filter||kind)&&<button className="light" onClick={clear}>Limpiar filtros</button>}</div>
+ <div className="summary66">{['Recargas','Reservas','Devoluciones'].map((label,i)=><div key={label}>{label}<strong>{euros(totals[i])}</strong></div>)}</div>
+ <small>Totales del periodo y club seleccionados. Cada saldo solo se puede usar en su club.</small>
  <div className="tabs20">{[['','Todos'],['Recarga','Recargas'],['Reserva','Reservas'],['Devolución','Devoluciones']].map(([id,title])=><button key={id} aria-pressed={kind===id} onClick={()=>setKind(id)}>{title}</button>)}</div>
+ {visible.length>0&&<div className="bt16" aria-live="polite"><b>{visible.length===1?'1 movimiento':visible.length+' movimientos'}</b><span>Variación neta · {euros(visible.reduce((n,m)=>n+m.cents,0))}</span></div>}
  {!visible.length&&<p>No hay movimientos con estos filtros.</p>}
  {visible.map((x,i)=>{
  const Icon=x.reason==='Devolución'?RotateCcw:x.cents>0?ArrowDownLeft:ArrowUpRight
