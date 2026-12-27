@@ -154,7 +154,13 @@ export default function PlayerStart({id,children,target,onExit}:{id:string;child
  <label>Nombre visible<input autoComplete="nickname" required maxLength={70} value={name} onChange={e=>N(e.target.value)} placeholder="Nombre o alias"/></label>
  <details><summary>Más datos opcionales</summary><div className="rkw-fields"><label>Localidad · Opcional<input value={city} maxLength={80} onChange={e=>C(e.target.value)}/></label><label>Año de nacimiento<input type="number" placeholder="Opcional" min="1900" max={new Date().getFullYear()} value={year} onChange={e=>Y(e.target.value)}/></label></div></details>
  <h3>¿Qué deportes practicas?</h3><div className="rkw-games">{games.map(g=><button type="button" aria-pressed={!!sports[g]?.enabled} key={g} onClick={()=>S({...sports,[g]:{level:'Sin evaluar',...sports[g],enabled:!sports[g]?.enabled}})}>{sports[g]?.enabled?'✓ ':''}{g==='Tenis de mesa'?'Tenis de mesa (ping pong)':g}</button>)}</div>
- <p>Cada deporte tiene un test independiente de 20 preguntas.</p><p>Tu nombre puede aparecer en búsquedas. En Mis datos puedes ajustar la privacidad y añadir una foto si tu perfil lo permite.</p>
+ <div style={{background:'#f1f5fb',padding:16,borderRadius:14,display:'grid',gap:10,color:'#16243e'}}>
+ <strong>{selected.length===0?'Elige al menos un deporte':selected.length===1?'1 deporte seleccionado':selected.length+' deportes seleccionados'}</strong>
+ {pending.length>1&&<label>¿Por qué deporte quieres empezar?<select style={{width:'100%',padding:12,border:'1px solid #cad4e2',borderRadius:10,background:'white',color:'#15253a'}} value={pending[0]} onChange={e=>focus(e.target.value as Game)}>{games.filter(g=>pending.includes(g)).map(g=><option key={g} value={g}>{g}</option>)}</select></label>}
+ {pending.length>0&&<span>Cada test tiene 20 preguntas. Puedes pausarlo y retomarlo en Mis datos → Perfil deportivo.</span>}
+ {selected.some(g=>blocked.includes(g)&&!saved.includes(g)&&!ratings[g])&&<span role="alert">Hay tests temporalmente no disponibles. Podrás volver a intentarlo en Perfil deportivo.</span>}
+ </div>
+ <p>Otros jugadores pueden encontrar tu nombre o alias. Puedes cambiar la visibilidad en Mis datos → Privacidad.</p>
  <button className="rkw-main" disabled={busy}>{busy?'Guardando…':pending.length?'Empezar test de '+pending[0]+' →':'Guardar y continuar →'}</button></form>
  :step==='sports'?<><small>RANKING RACKETON</small><h2>Mis tests y niveles</h2><p>Elige uno de los siete deportes. Si lo pausaste, continuarás desde la última pregunta pendiente.</p>
   {tests()}
