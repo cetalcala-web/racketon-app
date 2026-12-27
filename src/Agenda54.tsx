@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react'
 import {supabase} from './supabase'
 import {ChevronLeft,ChevronRight,MapPin,CalendarDays} from 'lucide-react'
 const palette={Entrenamientos:'#087962',Desafíos:'#c31339',Competiciones:'#6b43b9',Reservas:'#1764bd'}
-type Item={id:string;date:string;title:string;subtitle:string;category:keyof typeof palette;venue:string;status:string}
+type Item={end75?:string;id:string;date:string;title:string;subtitle:string;category:keyof typeof palette;venue:string;status:string}
 const statuses:Record<string,string>={accepted:'Aceptado',pending:'Pendiente',invited:'Invitación pendiente',confirmed:'Confirmado',result_pending:'Resultado en revisión',disputed:'Impugnado',cancelled:'Cancelado',canceled:'Cancelado',declined:'Rechazado',completed:'Finalizado',expired:'Caducado',scheduled:'Programado'}
 export function local54(date:string){
  if(!/[zZ]$|[+-]\d\d:?\d\d$/.test(date))return date
@@ -39,7 +39,23 @@ export function useGames54(uid:string,enabled:boolean){
  },[uid,enabled])
  return {rows,error}
 }
-export function Agenda54({navigate,items,month,change,day,select,open,move,warning,loading,progress}:{navigate?:(target:string)=>void;items:Item[];month:Date;change:(m:Date)=>void;day:number;select:(d:number)=>void;open:(x:Item)=>void;move:(x:Item)=>void;warning:string;loading:boolean;progress?:{planned:number;done:number}}){
+export function coincidencias75(items:Item[]){
+ const grouped=new Map<Item,string[]>()
+ const times=items.filter(x=>x.date.includes('T')&&!/cancel|anulad|declined|rejected|rechazad|expired|caducad/i.test(x.status)&&Number.isFinite(time55(x))).sort((a,b)=>time55(a)-time55(b))
+ function add(x:Item,y:Item){grouped.set(x,[...(grouped.get(x)||[]),y.title+' · '+y.date.slice(11,16)])}
+ times.forEach((x,i)=>{
+  const start=time55(x),end=Date.parse(x.end75||'')
+  for(let j=i+1;j<times.length;j++){
+   const y=times[j],t=time55(y)
+   if(t!==start&&!(t<end))break
+   if(x.id!==y.id){add(x,y);add(y,x)}
+  }
+ })
+ return grouped
+}
+export function Agenda54({navigate,items:source75,month,change,day,select,open,move,warning,loading,progress}:{navigate?:(target:string)=>void;items:Item[];month:Date;change:(m:Date)=>void;day:number;select:(d:number)=>void;open:(x:Item)=>void;move:(x:Item)=>void;warning:string;loading:boolean;progress?:{planned:number;done:number}}){
+ const items=source75.filter(x=>!/cancel|anulad|declined|rejected|rechazad|expired|caducad/i.test(x.status))
+ const clashes=coincidencias75(items)
  const now=useClock55()
  const upcoming=upcoming55(items,now).filter(x=>x.date.length===10?x.date===new Date(now).toLocaleDateString('sv-SE'):time55(x)-now<=86400000)
  const [filter,F]=useState('Todos'),[list,V]=useState(false)
@@ -53,7 +69,7 @@ export function Agenda54({navigate,items,month,change,day,select,open,move,warni
  function shift(n:number){change(new Date(y,m+n,1));select(1)}
  return <section className="agenda54">
  <style>{css}</style>
- <header><div><small>MI AGENDA</small><h2>{month.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</h2><span>{all.length} {all.length===1?'actividad':'actividades'}{progress?.planned?' · '+progress.done+' de '+progress.planned+' entrenamientos completados':''}</span></div>
+ <header><div><small>MI AGENDA · HORA LOCAL</small><h2>{month.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</h2><span>{all.length} {all.length===1?'actividad':'actividades'}{progress?.planned?' · '+progress.done+' de '+progress.planned+' entrenamientos completados':''}</span></div>
  <div className="buttons54"><button aria-label="Mes anterior" onClick={()=>shift(-1)}><ChevronLeft/></button><button onClick={()=>{change(new Date(today.getFullYear(),today.getMonth(),1));select(today.getDate());V(false);F('Todos')}}>Hoy</button><button aria-label="Mes siguiente" onClick={()=>shift(1)}><ChevronRight/></button></div></header>
  {upcoming.length>0&&<div className="soon55"><strong>Recordatorios · {upcoming.length}</strong><small> Próximas 24 h y actividades de hoy sin hora</small>
  {upcoming.map(x=><button type="button" key={x.id} onClick={()=>{const when=new Date(time55(x));change(new Date(when.getFullYear(),when.getMonth(),1));select(when.getDate());F('Todos');V(false);requestAnimationFrame(()=>document.getElementById('event55-'+x.id)?.scrollIntoView({block:'center',behavior:'smooth'}))}}><b>{label55(x,now)}</b><span>{x.title}{x.date.includes('T')?' · '+x.date.slice(11,16):''}</span><ChevronRight size={17}/></button>)}</div>}
@@ -72,6 +88,7 @@ export function Agenda54({navigate,items,month,change,day,select,open,move,warni
  {rows.map(x=><article id={'event55-'+x.id} key={x.id} style={{borderLeft:'4px solid '+palette[x.category]}}>
  <div className="line54"><b style={{color:palette[x.category]}}>{x.category}</b><small>{statuses[x.status]||x.status}</small></div>
  <strong>{list?x.date.slice(0,10).split('-').reverse().join('/')+' · ':''}{x.date.includes('T')?x.date.slice(11,16):'Hora pendiente'}</strong>
+ {clashes.has(x)&&<div style={{background:'#fff4dc',color:'#774004',padding:10,borderRadius:10,fontSize:13}}><b>Coincidencia de horario</b><div>{clashes.get(x)?.join(' · ')}</div><small>Comprueba si corresponden al mismo partido.</small></div>}
  <b>{x.title}</b><span>{x.subtitle}</span>
  {x.venue&&<small><MapPin size={14}/> {x.venue}</small>}
  {navigate&&destination55(x)&&<button type="button" onClick={()=>navigate(destination55(x))}>Abrir {destination55(x)} <ChevronRight size={16}/></button>}

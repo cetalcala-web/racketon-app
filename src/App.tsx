@@ -513,7 +513,7 @@ function TrainingPlanner122({userId}:{userId:string}){
  </div>
 }
 
-type AgendaEvent121={id:string;date:string;title:string;category:'Desafíos'|'Competiciones'|'Reservas'|'Entrenamientos';subtitle:string;status:string;venue:string};
+type AgendaEvent121={end75?:string;id:string;date:string;title:string;category:'Desafíos'|'Competiciones'|'Reservas'|'Entrenamientos';subtitle:string;status:string;venue:string};
 function trainingDate126(date:Date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
 function trainingMonday126(date:Date){const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());d.setDate(d.getDate()-(d.getDay()+6)%7);return d}
 function PlayerAgenda121({userId,compact,initial55,navigate}:{userId:string;compact?:(date?:string)=>void;initial55?:string;navigate?:(target:string)=>void}){
@@ -584,17 +584,22 @@ function PlayerAgenda121({userId,compact,initial55,navigate}:{userId:string;comp
   void fetchEvents().catch(()=>{if(active)markPartial(true)})
   return()=>{active=false}
  },[userId])
+ const [reserveError75,setReserveError75]=useState(false)
  const [reservations,setReservations]=useState<AgendaEvent121[]>([])
  useEffect(()=>{
  let live=true
  async function sync(){
  if(!supabase)return
+ try{
  const r=await supabase.rpc('rk_list16',{p_view:'mine',p_club:null,p_day:null})
- if(!live||r.error)return
- setReservations((r.data||[]).map((x:{booking:string;starts:string;ends:string;court:string;club:string;sport:string;city:string})=>{
+ if(!live)return
+ if(r.error||!Array.isArray(r.data))throw Error()
+ setReserveError75(false)
+ setReservations(r.data.filter((x:{status?:string;state?:string;cancelled?:boolean})=>!x.cancelled&&!/cancel|anulad/i.test([x.status,x.state].join(" "))).map((x:{booking:string;starts:string;ends:string;court:string;club:string;sport:string;city:string})=>{
  const d=new Date(x.starts)
- return {id:'bk-'+x.booking,date:d.toLocaleDateString('sv-SE')+'T'+d.toTimeString().slice(0,8),title:x.sport+' · '+x.court,category:'Reservas',subtitle:x.club+' · hasta las '+new Date(x.ends).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),status:'Confirmada',venue:[x.club,x.city].filter(Boolean).join(' · ')}
+ return {end75:x.ends,id:'bk-'+x.booking,date:d.toLocaleDateString('sv-SE')+'T'+d.toTimeString().slice(0,8),title:x.sport+' · '+x.court,category:'Reservas',subtitle:x.club+' · hasta las '+new Date(x.ends).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),status:'Confirmada',venue:[x.club,x.city].filter(Boolean).join(' · ')}
  }))
+ }catch{if(live)setReserveError75(true)}
  }
  void sync();window.addEventListener('focus',sync);const timer=setInterval(sync,60000)
  return()=>{live=false;clearInterval(timer);window.removeEventListener('focus',sync)}
@@ -640,7 +645,7 @@ function PlayerAgenda121({userId,compact,initial55,navigate}:{userId:string;comp
   <button onClick={()=>compact(next?.date)}>{next?'Ver día en mi agenda':'Abrir mi agenda'} <ArrowRight size={16}/></button></article>
  }
  return <div className="rkt-agenda">
-  {lab40?<Agenda54 navigate={navigate} items={calendarEvents} month={month} change={setMonth} day={selected} select={setSelected} loading={loading} warning={[warning,partial?'Faltan datos de la agenda.':'',extra54.error?'No se pudieron cargar todos los desafíos.':''].filter(Boolean).join(' ')} progress={training?trainingStats:undefined} move={e=>{setMoving(e.id);setTargetDate(e.date.slice(0,10));setMoveError('');setTimeout(()=>document.querySelector('.rkt-agenda-move-panel')?.scrollIntoView({block:'center'}),0)}} open={e=>{const original=e.id.replace('training-','');if(!training?.start_date)return;const delta=Math.round((new Date(original+'T12:00:00').getTime()-new Date(training.start_date+'T12:00:00').getTime())/86400000);const week=Math.floor(delta/7)+1;const day=((new Date(original+'T12:00:00').getDay()+6)%7);window.dispatchEvent(new CustomEvent('racketon-open-training',{detail:{week,day,date:e.date}}));document.getElementById('racketon-training-plan')?.scrollIntoView({behavior:'smooth'});}}/>:<>
+  {lab40?<Agenda54 navigate={navigate} items={calendarEvents} month={month} change={setMonth} day={selected} select={setSelected} loading={loading} warning={[warning,reserveError75?'No se han podido actualizar las reservas. Comprueba Mis reservas.':'',partial?'Faltan datos de la agenda.':'',extra54.error?'No se pudieron cargar todos los desafíos.':''].filter(Boolean).join(' ')} progress={training?trainingStats:undefined} move={e=>{setMoving(e.id);setTargetDate(e.date.slice(0,10));setMoveError('');setTimeout(()=>document.querySelector('.rkt-agenda-move-panel')?.scrollIntoView({block:'center'}),0)}} open={e=>{const original=e.id.replace('training-','');if(!training?.start_date)return;const delta=Math.round((new Date(original+'T12:00:00').getTime()-new Date(training.start_date+'T12:00:00').getTime())/86400000);const week=Math.floor(delta/7)+1;const day=((new Date(original+'T12:00:00').getDay()+6)%7);window.dispatchEvent(new CustomEvent('racketon-open-training',{detail:{week,day,date:e.date}}));document.getElementById('racketon-training-plan')?.scrollIntoView({behavior:'smooth'});}}/>:<>
   <div className="rkt-agenda-intro"><div><span className="rkt-agenda-kicker">TU ACTIVIDAD</span><h2>Calendario personal</h2><p>Tus entrenamientos de la temporada y tus partidos, juntos en un calendario.</p></div><CalendarDays size={29}/></div>
   <div className="rkt-agenda-toolbar"><div className="rkt-agenda-month"><button type="button" onClick={()=>shift(-1)} aria-label="Mes anterior">‹</button><strong>{month.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</strong><button type="button" onClick={()=>shift(1)} aria-label="Mes siguiente">›</button></div><div className="rkt-agenda-view"><button type="button" className={view==='calendario'?'active':''} onClick={()=>setView('calendario')}>Calendario</button><button type="button" className={view==='lista'?'active':''} onClick={()=>setView('lista')}>Lista</button></div></div>
   {training&&<div className="rkt-agenda-progress"><strong>Entrenamientos del mes</strong><span>{trainingStats.done} de {trainingStats.planned} completados</span><div><i style={{width:(trainingStats.planned?100*trainingStats.done/trainingStats.planned:0)+'%'}}/></div></div>}
