@@ -34,11 +34,11 @@ export default function Open57({prep={},review=false,mine=false,counts={}}:{prep
  if(lock.current||!supabase)return
  lock.current=true;B(true);if(!silent)N('')
  try{
- const r=await supabase.rpc('rk_open57',{op,p}).abortSignal(AbortSignal.timeout(15000))
+ const r=await (op==='release'?supabase.rpc('rk_release61',{p}):supabase.rpc('rk_open57',{op,p})).abortSignal(AbortSignal.timeout(15000))
  if(r.error||!Array.isArray(r.data))throw r.error
  L(r.data);E('')
- if(op!=='list'){window.dispatchEvent(new Event('prep60'));D(false);T(op==='leave'?0:1);F('');N(({create:'Partido publicado.',join:'Ya tienes plaza.',leave:'Has liberado tu plaza.',cancel:'Partido cancelado.'} as Record<string,string>)[op])}
- }catch(e){E((e as {code?:string})?.code==='23505'?'Ya has publicado un partido a esa hora.':op==='list'?'No se pudo actualizar la lista. Comprueba el acceso a LAB.':'No se pudo confirmar el cambio. Actualiza la lista para comprobar las plazas y el horario.')}
+ if(op!=='list'){window.dispatchEvent(new Event('prep60'));D(false);T(op==='leave'?0:1);F('');N(({release:'Plaza abierta. Ya puede apuntarse otro jugador.',create:'Partido publicado.',join:'Ya tienes plaza.',leave:'Has liberado tu plaza.',cancel:'Partido cancelado.'} as Record<string,string>)[op])}
+ }catch(e){if(op==='release')window.dispatchEvent(new Event('prep60'));E((e as {code?:string})?.code==='23505'?'Ya has publicado un partido a esa hora.':op==='list'?'No se pudo actualizar la lista. Comprueba el acceso a LAB.':'No se pudo confirmar el cambio. Actualiza la lista para comprobar las plazas y el horario.')}
  finally{lock.current=false;B(false)}
  }
  useEffect(()=>{void run();const refresh=()=>{if(!document.hidden)void run('list',{},true)}
@@ -83,7 +83,8 @@ export default function Open57({prep={},review=false,mine=false,counts={}}:{prep
  <div style={{display:'flex',gap:5}}>{Array.from({length:g.capacity},(_,i)=><span key={i} style={{flex:1,borderRadius:6,height:6,background:i<g.capacity-g.free?'#172542':'#dee5ef'}}/>)}</div>
  {g.players&&<small>En RACKETON · {g.players.join(' · ')}</small>}
  {task&&<div className="prep60"><strong>{task.guest?'Partido sin rating':task.free?'Faltan jugadores':'Define las parejas'}</strong>
- {task.guest?<>Hay {task.guest===1?'una plaza reservada sin cuenta':'dos plazas reservadas sin cuenta'}. El acta requiere que todos se apunten desde su cuenta.</>:task.free?<>{task.free===1?'Queda una plaza libre.':'Quedan '+task.free+' plazas libres.'} Para registrar el marcador, cada jugador debe apuntarse antes del inicio.</>:<>Elige a tu compañero antes de empezar para poder registrar el marcador.<button onClick={()=>{H(g);window.scrollTo(0,0)}}>Organizar parejas →</button></>}</div>}
+ {task.guest?<>Hay {task.guest===1?'una plaza reservada sin cuenta':'dos plazas reservadas sin cuenta'}. Para registrar el resultado, cada jugador debe apuntarse con su cuenta.
+ <button type="button" disabled={busy} onClick={()=>{if(window.confirm('¿Abrir una plaza de invitado en '+g.venue+'? Cualquier jugador de LAB podrá ocuparla. No podrás volver a reservarla como invitado. Se reiniciarán las parejas.'))void run('release',{id:g.id,expected:task.guest})}}>Abrir una plaza de invitado</button></>:task.free?<>{task.free===1?'Queda una plaza libre.':'Quedan '+task.free+' plazas libres.'} Para registrar el marcador, cada jugador debe apuntarse antes del inicio.</>:<>Elige a tu compañero antes de empezar para poder registrar el marcador.<button onClick={()=>{H(g);window.scrollTo(0,0)}}>Organizar parejas →</button></>}</div>}
  {g.mine&&<button type="button" className="red57" onClick={()=>{H(g);window.scrollTo(0,0)}}>Chat del partido{counts[g.id]?' · '+counts[g.id]+' sin leer':''}</button>}
  {!g.cancelled&&<button type="button" disabled={busy} className={g.mine?'':'red57'} onClick={()=>{if(!g.mine||window.confirm(g.owner?'¿Cancelar el partido para todos?':'¿Liberar tu plaza?'))void run(action,{id:g.id})}}>{g.owner?'Cancelar partido':g.mine?'Dejar partido':'Apuntarme'}</button>}</article>
  })}</div></>}</>}
