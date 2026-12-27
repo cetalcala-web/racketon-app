@@ -1,3 +1,4 @@
+import {Equipos47} from './Equipos47'
 import {useEffect,useState} from 'react'
 import {supabase} from './supabase'
 import PlayerChat185 from './PlayerChat185'
@@ -15,7 +16,7 @@ const row:React.CSSProperties={display:'flex',gap:8,flexWrap:'wrap',alignItems:'
 const field:React.CSSProperties={width:'100%',minWidth:0,boxSizing:'border-box',padding:12,border:'1px solid #ccd3de',borderRadius:10,fontSize:16}
 export function Proposal08({sport,rival,people,close}:{sport:string;rival:Person;people:Person[];close:()=>void}){
  const [pair,P]=useState(false),[partner,A]=useState(''),[second,B]=useState(''),[busy,L]=useState(false),[note,N]=useState(''),[done,D]=useState(false)
- const select=(label:string,value:string,set:(x:string)=>void,exclude:string)=><label>{label}<select style={field} required value={value} onChange={e=>set(e.target.value)}><option value="">Elegir jugador</option>{people.filter(x=>x.user_id!==rival.user_id&&x.user_id!==exclude).map(x=><option key={x.user_id} value={x.user_id}>{x.display_name}</option>)}</select></label>
+
  async function submit(e:React.FormEvent<HTMLFormElement>){
  e.preventDefault();if(!supabase||busy)return
  const f=new FormData(e.currentTarget),date=new Date(String(f.get('date')))
@@ -26,9 +27,9 @@ export function Proposal08({sport,rival,people,close}:{sport:string;rival:Person
  }
  return <form style={box} onSubmit={submit}><small>{sport} · DESAFÍO</small>
  {done?<p role="status">Invitación enviada. Sigue las respuestas en Competir → Desafíos.</p>:<>
- <strong style={{fontSize:22}}>Jugar contra {rival.display_name}</strong>
- {!['Squash','Pickleball'].includes(sport)&&<div style={row}>{['Individual','Dobles'].map((x,i)=><button type="button" className={pair===!!i?'primary':'outline'} key={x} onClick={()=>P(!!i)}>{x}</button>)}</div>}
- {pair&&<>{people.length<3&&<p>Vuelve al buscador y amplía los filtros para encontrar dos jugadores más.</p>}{select('Tu pareja',partner,A,second)}{select('Pareja rival',second,B,partner)}</>}
+ <strong style={{fontSize:22}}>{pair?'Prepara el dobles':'Prepara el individual'}</strong>
+ {!['Squash','Pickleball'].includes(sport)&&<div style={row}>{['Individual','Dobles'].map((x,i)=><button type="button" className={pair===!!i?'primary':'outline'} key={x} aria-pressed={pair===!!i} onClick={()=>P(!!i)}>{x}</button>)}</div>}
+ <Equipos47 people={people} first={rival} mate={pair?[partner,A]:undefined} second={pair?[second,B]:undefined}/>
  <label>Fecha y hora local<input style={field} required type="datetime-local" name="date"/></label>
  <label>Club o lugar<input style={field} required maxLength={150} name="venue"/></label>
  <small>No se reserva pista. Al confirmar el marcador, el nivel se actualiza si todos tienen rating y está activa la actualización automática.</small>

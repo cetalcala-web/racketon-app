@@ -1,3 +1,4 @@
+import {Equipos47} from './Equipos47'
 import {useCallback,useEffect,useState} from 'react';
 import {supabase} from './supabase';
 type Sport='Pádel'|'Pickleball';
@@ -31,7 +32,7 @@ export default function RacketonDoubles107({userId,invite}:{userId:string;invite
  async function create(e:React.FormEvent){e.preventDefault();if(busy)return;if(date&&new Date(date).getTime()<=Date.now()){setNotice('Selecciona una hora futura.');return}if(new Set([userId,partner,rival1,rival2]).size!==4){setNotice('Selecciona cuatro jugadores diferentes.');return;}
  await call('create_doubles_107',{p_sport:sport,p_partner:partner,p_opponent1:rival1,p_opponent2:rival2,p_kind:kind,p_location:place,p_proposed_at:date?new Date(date).toISOString():null});
  }
- function selector(label:string,value:string,set:(x:string)=>void,excluded:string[]){return <label style={{display:'grid',gap:5,fontSize:13}}>{label}<select required style={field} value={value} onChange={e=>set(e.target.value)}><option value="">Selecciona jugador</option>{candidates.filter(c=>c.user_id===value||!excluded.includes(c.user_id)).map(c=><option key={c.user_id} value={c.user_id}>{c.display_name||'Jugador'}</option>)}</select></label>}
+
  async function submit(m:Match){const raw=scores[m.id]||'';if(!/^\s*\d{1,3}\s*-\s*\d{1,3}(\s*,\s*\d{1,3}\s*-\s*\d{1,3}){1,2}\s*$/.test(raw)){setNotice('Introduce dos o tres juegos completos.');return;}const sets=raw.split(',').map(x=>x.trim().split('-').map(Number));
  if(sets.length<2||sets.length>3||sets.some(x=>x.length!==2||x.some(v=>!Number.isInteger(v)))){setNotice('Formato: 6-4, 6-3 (o tres sets)');return;}
  if(m.sport==='Pickleball'&&sets.some(([x,y])=>Math.max(x,y)!==Math.max(11,Math.min(x,y)+2)||Math.abs(x-y)<2)){setNotice('Pickleball: juegos a 11 puntos con diferencia de dos.');return;}
@@ -45,9 +46,7 @@ export default function RacketonDoubles107({userId,invite}:{userId:string;invite
  <p style={{margin:0,fontSize:13,color:'#666'}}>Ambas modalidades cuentan para el nivel al cerrar el acta. La confirmación rival abre 24 horas para impugnar. Los cuatro jugadores deben estar evaluados y visibles en el buscador.</p>
  <label>Deporte<select disabled={!!invite} style={field} value={sport} onChange={e=>setSport(e.target.value as Sport)}><option>Pádel</option><option>Pickleball</option></select></label>
  <label>Modalidad<select style={field} value={kind} onChange={e=>setKind(e.target.value as 'ranking'|'friendly')}><option value="ranking">Competitivo</option><option value="friendly">Amistoso</option></select></label>
- {selector('Tu pareja (equipo 1)',partner,setPartner,[rival1,rival2])}
- {selector('Rival 1 (equipo 2)',rival1,setRival1,[partner,rival2])}
- {selector('Rival 2 (equipo 2)',rival2,setRival2,[partner,rival1])}
+ <Equipos47 key={sport} people={candidates} mate={[partner,setPartner]} first={[rival1,setRival1]} second={[rival2,setRival2]}/>
  <label>Lugar<input style={field} maxLength={180} value={place} onChange={e=>setPlace(e.target.value)}/></label>
  <label>Fecha propuesta<input style={field} type="datetime-local" value={date} onChange={e=>setDate(e.target.value)}/></label>
  <button className="primary" disabled={busy||!partner||!rival1||!rival2}>Invitar a los tres jugadores</button>
