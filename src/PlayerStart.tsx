@@ -18,6 +18,9 @@ export default function PlayerStart({id,children,target,onExit}:{id:string;child
  const [focusGame,focus]=useState<Game|null>(null)
  
  const selected=games.filter(g=>sports[g]?.enabled)
+ const [counts,setCounts]=useState<Partial<Record<Game,number>>>({})
+ useEffect(()=>setCounts({}),[id])
+ const completed=selected.filter(g=>ratings[g]||saved.includes(g)).length
  const pending=[...selected].sort((a,b)=>Number(b===focusGame)-Number(a===focusGame)).filter(g=>!blocked.includes(g)&&!saved.includes(g)&&!ratings[g])
  const [choice,choose]=useState<number|null>(null)
  const [q,card]=useState<{block:string;question:string;options:string[]}>({block:'',question:'',options:[]})
@@ -99,8 +102,9 @@ export default function PlayerStart({id,children,target,onExit}:{id:string;child
    if(error||!data)throw error
    choose(null)
    if(data.locked){if(data.rating)R(old=>({...old,[g]:{rating:Number(data.rating),status:'provisional'}}));D(old=>[...old,g]);move('result');return}
+   if(Number.isInteger(data.position)&&data.position>=0&&data.position<=20)setCounts(old=>({...old,[g]:data.position}))
    if(data.position===20&&data.answers?.length===20){A(data.answers);move('review');return}
-   if(!data.card?.options||!Number.isInteger(data.position))throw Error()
+   if(!data.card?.options||!Number.isInteger(data.position)||data.position<0||data.position>=20)throw Error()
    card(data.card);I(data.position);move('test')
   }catch{move('retry');E('No se pudo comprobar el progreso. Reconecta para recuperar la última tarjeta pendiente.')}
   finally{B(false)}
@@ -136,19 +140,27 @@ export default function PlayerStart({id,children,target,onExit}:{id:string;child
   }
   start(g)
  }
- const tests=(others=false)=><div className="rkw-tests">{games.filter(g=>!others||g!==game).map(g=>{
-  const label=ratings[g]?'Nivel '+ranking(g):saved.includes(g)?'Test enviado':blocked.includes(g)?'Reintentar carga':sports[g]?.enabled?'Abrir test →':'Activar y hacer test →'
-  return <button type="button" className="rkw-row" key={g} disabled={busy} onClick={()=>openSport(g)}><strong>{g}</strong><span>{label}</span></button>
+ const tests=(others=false)=><div className="tests73">{games.filter(g=>!others||g!==game).map(g=>{
+  const done=!!ratings[g]||saved.includes(g)
+  const n=counts[g]||0
+  const label=ratings[g]?'Nivel '+ranking(g):saved.includes(g)?'Test enviado':blocked.includes(g)?'Reintentar carga':!sports[g]?.enabled?'Activar deporte':n===20?'Finalizar test':n?'Continuar · '+n+'/20':'Abrir test'
+  return <button type="button" key={g} data-done={done} disabled={busy} onClick={()=>openSport(g)}><strong>{g}</strong><span>{done?'✓ ':''}{label} →</span></button>
  })}</div>
  if(step==='loading')return <p role="status">Cargando tu ficha deportiva…</p>
  if(step==='panel'&&error==='unavailable')return <><button onClick={check}>Reintentar carga del perfil deportivo</button>{children}</>
  if(step==='panel')return <><div className="rkw-entry"><div><strong>Ranking RACKETON</strong><small>{selected.map(g=>g+' · '+(ranking(g)|| (saved.includes(g)?'Pendiente':'Sin evaluar'))).join('   /   ')||'Activa tus deportes'}</small></div><button onClick={()=>pending.length?start(pending[0]):move(selected.length?'sports':'profile')}>{pending.length?'Continuar test':'Mi perfil deportivo'} →</button></div>{children}</>
  const testing=step==='test'||step==='review'
- const percent=step==='profile'?((name.trim()?10:0)+(selected.length?10:0)):step==='sports'?20:step==='result'?100:20+Math.floor(75*(step==='review'?20:index)/20)
+ const percent=step==='profile'?((name.trim()?50:0)+(selected.length?50:0)):step==='sports'?(selected.length?Math.round(100*completed/selected.length):0):step==='result'||step==='review'?100:5*(step==='retry'?counts[game]||0:index)
+ const caption=step==='sports'?'Tests enviados · '+completed+' de '+selected.length:step==='profile'?'Datos básicos':'Test de '+game
  return <section className="rkw">
+ <style>{`.rkw .tests73{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;width:100%}
+ .rkw .tests73 button{display:grid;gap:8px;background:white;color:#101a31;border:1px solid #dae1ec;border-radius:15px;text-align:left;padding:16px;box-shadow:0 3px 8px #13223a08}
+ .rkw .tests73 strong{font-size:17px}.rkw .tests73 span{font-size:14px;color:#b21238}
+ .rkw .tests73 button[data-done=true]{background:#102039;color:white}.rkw .tests73 button[data-done=true] span{color:#86efce}
+ .rkw .tests73 button:is(:hover,:focus-visible){outline:2px solid #e62b50}`}</style>
  <aside><span>RACKET<span style={{color:'#ff536a'}}>ON</span></span><div><small>{testing||step==='result'?game:'BIENVENIDA'}</small><h2>{step==='profile'?'Tu juego empieza aquí.':testing?'Cada punto cuenta.':step==='result'?'Tu nivel, tu próximo reto.':'Encuentra tu nivel.'}</h2></div><div className="rkw-track">{['Ficha','Deportes','Test','Nivel'].map((v,i)=><b key={v} data-on={i<=(step==='profile'?0:testing?2:step==='result'?3:1)}>{v}</b>)}</div></aside>
  <article aria-live="polite">
- {step!=='failed'&&<div className="rkw-meter"><div><strong>{testing||step==='result'?'Perfil de '+game:'Tu perfil deportivo'}</strong><b>{percent} %</b></div><div role="progressbar" aria-label="Progreso del perfil" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><i style={{width:percent+'%'}}/></div></div>}
+ {step!=='failed'&&<div className="rkw-meter"><div><strong>{caption}</strong><b>{percent} %</b></div><div role="progressbar" aria-label={caption} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><i style={{width:percent+'%'}}/></div></div>}
  {step==='failed'?<><h2>No se pudo comprobar tu ficha y tus niveles</h2><p>Puedes volver sin modificar tus datos.</p><button onClick={check}>Reintentar</button></>:step==='profile'?<form onSubmit={e=>{e.preventDefault();if(!name.trim()||(!selected.length)){E('Escribe tu nombre y elige al menos un deporte.');return}void profile()}}>
  <small>01 / TU PERFIL</small><h2>{focusGame?'Activar '+focusGame:'Tu ficha deportiva'}</h2>
  <label>Nombre visible<input autoComplete="nickname" required maxLength={70} value={name} onChange={e=>N(e.target.value)} placeholder="Nombre o alias"/></label>
@@ -169,7 +181,7 @@ export default function PlayerStart({id,children,target,onExit}:{id:string;child
  <div className="rkw-card" key={game+index}>
  <small>{q.block} · {index+1} de 20</small><h2>{q.question}</h2>
  {q.options.map((o,j)=><button type="button" disabled={busy} key={j} className="rkw-row" aria-pressed={choice===j} onClick={()=>choose(j)}><b>{'ABCD'[j]}</b><span>{o}</span></button>)}</div>
- <p>Al confirmar, tu respuesta será definitiva. Puedes pausar y volver desde tu perfil.</p>
+ <p>Al confirmar, tu respuesta será definitiva. Si pausas antes de confirmar, esta elección no se guardará.</p>
  <button className="rkw-main" disabled={busy||choice===null} onClick={()=>void fetchCard(game,index,choice)}>{busy?'Guardando…':index===19?'Confirmar última respuesta':'Confirmar y continuar →'}</button>
  <button disabled={busy} onClick={()=>move('sports')}>Pausar y ver otros deportes</button></>:step==='review'?<>
  <small>20 / 20 · {game}</small><h2>Has completado el test</h2><p>Tus respuestas han quedado guardadas y no se pueden cambiar. El nivel inicial es una estimación a partir de tus respuestas.</p>
