@@ -50,11 +50,38 @@ export default function Results59(){
  <strong style={{color:r.state==='confirmed'?'#08705d':'#ac1232'}}>{r.state==='confirmed'?'Confirmado · '+(r.winner===r.side?'Victoria':'Derrota'):r.state==='pending'?r.todo?'Revisa el marcador rival':'Esperando confirmación rival':r.state==='disputed'?'Resultado rechazado · Hay que corregirlo':'Sin resultado'}</strong>
  {[0,1].map(i=><div key={i} className="team59"><strong><small>Equipo {i+1}{i===r.side?' · Tú':''}</small>{r.names.slice(i*r.size,(i+1)*r.size).join(' / ')}</strong>{r.score?.split(/ +/).map((s,j)=>{const a=s.split('-').map(Number);return <b key={j} className={a[i]>a[1-i]?'win59':''}>{a[i]}</b>})}</div>)}
  {r.state==='pending'&&r.todo&&<div className="bar57"><button disabled={busy} className="red57" onClick={()=>{if(window.confirm('¿Confirmar este marcador definitivo?'))void load('confirm',r)}}>Confirmar resultado</button><button disabled={busy} onClick={()=>load('dispute',r)}>Rechazar</button></div>}
- {(r.state==='empty'||r.state==='disputed')&&<form onSubmit={e=>{e.preventDefault();void load('submit',r,String(new FormData(e.currentTarget).get('score')).trim().replace(/ +/g,' '))}}>
- <label>Marcador por sets · Equipo 1 primero<input required name="score" maxLength={36} defaultValue={r.score||''} placeholder={example}/></label>
- <small>Ejemplo · {example}. Solo envíalo cuando termine el partido.</small>
- <button disabled={busy} className="red57">Enviar al rival</button></form>}
+ {(r.state==='empty'||r.state==='disputed')&&<Score65 key={r.state+r.rev} game={r} example={example} busy={busy} submit={score=>void load('submit',r,score)}/>}
  </>}</article>
  })}
  </div>
+}
+
+function Score65({game,example,busy,submit}:{game:Result;example:string;busy:boolean;submit:(score:string)=>void}){
+ const [sets,set]=useState<string[][]>(()=>game.score?game.score.split(' ').map(x=>x.split('-')):[['','']])
+ const [warning,warn]=useState('')
+ const names=(side:number)=>game.names.slice(side*game.size,(side+1)*game.size).join(' / ')
+ const line=(i:number)=>names(i)+(game.side===i?' · Tú':'')
+ function send(){
+ if(sets.some(([a,b])=>!a||!b||Number(a)===Number(b)))return warn('Completa cada parcial con dos cifras distintas o quita el último parcial si sobra.')
+ const score=sets.map(pair=>pair.map(Number).join('-')).join(' ')
+ if(game.state==='disputed'&&game.score===score)return warn('El marcador coincide con el rechazado. Revisa los parciales.')
+ if(window.confirm('¿Enviar este resultado al rival?\n'+[0,1].map(i=>line(i)+'  ·  '+sets.map(pair=>Number(pair[i])).join('  |  ')).join('\n')))submit(score)
+ }
+ return <form onSubmit={e=>{e.preventDefault();send()}}>
+ <style>{'.results59 .set65{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:8px 14px;padding:14px;background:#f2f5fa;border-radius:14px}.set65>strong{grid-column:1/-1;color:#ab1034;font-size:13px}.results59 .set65 input{width:100%;text-align:center;font-size:24px;font-weight:800;color:#142039;padding:7px}.results59 .set65 label{font-size:13px}'}</style>
+ <b>{game.state==='disputed'?'Corrige el marcador':'Anota el resultado'}</b>
+ <small>Introduce un parcial por set. Por ejemplo, {example}. Envía el resultado al terminar el partido.</small>
+ {sets.map((pair,j)=><div className="set65" key={j}><strong>SET {j+1}</strong>{pair.map((v,i)=><label key={i}>{line(i)}
+ <input aria-label={'Set '+(j+1)+' equipo '+(i+1)} inputMode="numeric" autoComplete="off" disabled={busy} placeholder="–" value={v} maxLength={2} onChange={e=>{
+ const val=e.target.value
+ if(!/^\d{0,2}$/.test(val))return
+ warn('');set(sets.map((p,k)=>j===k?p.map((x,t)=>t===i?val:x):p))
+ }}/></label>)}</div>)}
+ <div className="bar57">
+ {sets.length<5&&<button type="button" disabled={busy} onClick={()=>{warn('');set([...sets,['','']])}}>+ Añadir set</button>}
+ {sets.length>1&&<button type="button" disabled={busy} onClick={()=>{warn('');set(sets.slice(0,-1))}}>Quitar último set</button>}
+ </div>
+ {warning&&<p role="alert">{warning}</p>}
+ <button disabled={busy} className="red57">Enviar al rival</button>
+ </form>
 }
