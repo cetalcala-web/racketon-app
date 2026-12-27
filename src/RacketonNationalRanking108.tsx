@@ -8,7 +8,7 @@ type Sport='Tenis'|'Pádel'|'Pickleball';
 type Row={position:number;user_id:string;display_name:string;country:string;city:string;rating:number;rating_status:string;matches_played:number;wins:number;losses:number};
 const input:React.CSSProperties={width:'100%',boxSizing:'border-box',padding:'10px 12px',border:'1px solid #d8d8df',borderRadius:9,background:'#fff',fontSize:14};
 const statusLabel=(s:string)=>s==='consolidated'?'Consolidado':s==='calibrating'?'En calibración':'Provisional';
-export default function RacketonNationalRanking108({userId,onChallenge}:{userId:string;onChallenge?:(player:{id:string;name:string})=>void}){
+function Original108({userId,onChallenge}:{userId:string;onChallenge?:(player:{id:string;name:string})=>void}){
  const [sport,setSport]=useState<Sport>('Tenis');
  const [sex,setSex]=useState('all');const [country,setCountry]=useState('');const [city,setCity]=useState('');const [status,setStatus]=useState('all');
  const [rows,setRows]=useState<Row[]>([]);const [page,setPage]=useState(0);const [busy,setBusy]=useState(false);const [error,setError]=useState('');
@@ -39,4 +39,56 @@ export default function RacketonNationalRanking108({userId,onChallenge}:{userId:
    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:16}}><button className="outline" type="button" disabled={busy||page===0} onClick={()=>void load(page-1)}>Anterior</button><span style={{fontSize:12}}>Página {page+1}</span><button className="outline" type="button" disabled={busy||rows.length<50} onClick={()=>void load(page+1)}>Siguiente</button></div>
   </div>}
  </section>;
+}
+
+const labels49:Record<string,string>={padel:'Pádel',tennis:'Tenis',pickleball:'Pickleball',squash:'Squash',badminton:'Bádminton',table_tennis:'Tenis de mesa',beach_tennis:'Tenis playa'}
+type Entry49={id:string;name:string;level:number|null;played:number;wins:number;shared:boolean}
+export default function RacketonNationalRanking108(props:Parameters<typeof Original108>[0]){
+ if(import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/,'')!=='https://fktnnyqpwcxddusxdmqq.supabase.co')return <Original108 {...props}/>
+ return <Board49 key={props.userId} uid={props.userId}/>
+}
+function Board49({uid}:{uid:string}){
+ const [sport,S]=useState('padel'),[mode,M]=useState(2),[friends,F]=useState(false)
+ const key='rk49-'+uid
+ const [stars,A]=useState<string[]>(()=>{try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?v:[]}catch{return []}})
+ const [focus,C]=useState(''),[query,Q]=useState(''),[rev,R]=useState(0)
+ const [rows,L]=useState<Entry49[]>([]),[busy,B]=useState(true),[error,E]=useState('')
+ function reset(){C('');Q('');L([]);B(true)}
+ useEffect(()=>{let active=true
+ B(true);E('')
+ async function load(){try{
+ if(!supabase)throw Error()
+ const r=await supabase.rpc('rk_board49',{p_sport:sport,p_size:mode,p_share:null})
+ if(r.error||!Array.isArray(r.data))throw Error()
+ if(active)L(r.data)
+ }catch{if(active){L([]);E('No se pudo cargar la clasificación de LAB. Comprueba tu acceso y vuelve a intentarlo.')}}finally{if(active)B(false)}}
+ void load();return()=>{active=false}},[sport,mode,rev])
+ async function share(v:boolean){
+ if(!supabase||busy)return
+ B(true);E('')
+ try{const r=await supabase.rpc('rk_board49',{p_sport:sport,p_size:mode,p_share:v})
+ if(r.error)throw Error()
+ L(r.data)}catch{E('No se pudo comprobar el cambio de visibilidad. Actualiza la lista.')}finally{B(false)}}
+ const mine=rows.find(x=>x.id===uid),other=rows.find(x=>x.id===focus)
+ const list=rows.filter(x=>x.shared&&x.level!=null&&(!friends||x.id===uid||stars.includes(x.id))).sort((a,b)=>Number(b.level)-Number(a.level)||a.name.localeCompare(b.name))
+ const rank=(x:Entry49)=>list.findIndex(y=>y.level===x.level)+1
+ const fmt=(n:number|null)=>n==null?'—':n.toFixed(sport==='pickleball'?3:2).replace('.',',')
+ const shown=list.filter(x=>x.name.toLowerCase().includes(query.trim().toLowerCase()))
+ function star(id:string){const next=stars.includes(id)?stars.filter(x=>x!==id):[...stars,id];A(next);C('');try{localStorage.setItem(key,JSON.stringify(next))}catch{E('Favoritos disponibles solo durante esta sesión.')}}
+ return <section className="board49">
+ <style>{'.board49{display:grid;gap:14px;color:#142139;container-type:inline-size;min-width:0}.board49 .line49{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.board49 button,.board49 select,.board49 input{border:1px solid #dfe4ed;background:white;color:#162338;font:inherit;font-weight:600;font-size:14px;min-height:44px;padding:10px 14px;border-radius:12px;max-width:100%;width:auto;cursor:pointer}.board49 button[aria-pressed=true]{background:#142139;color:white}.board49 .box49{background:white;border:1px solid #e3e7ed;border-radius:18px;padding:18px;display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}.board49 .hero49{background:linear-gradient(115deg,#10192f 40%,#95112e);color:white;grid-template-columns:1fr 1fr;padding:22px}.board49 .hero49 b{display:block;font-size:30px;margin-top:6px}.board49 .person49{display:grid;align-items:center;gap:12px;grid-template-columns:38px 1fr auto auto;border-top:1px solid #edf0f5;padding-top:12px}.board49 .person49 small{display:block;color:#546176;margin-top:4px}.board49 .person49 strong{font-size:21px}.board49 .pos49{background:#f0f3f9;padding:9px 0;border-radius:10px;text-align:center}.board49 .star49{font-size:21px;color:#ad1233}.board49 .compare49{display:grid;grid-template-columns:1fr 1fr;gap:10px}.board49 .compare49 div{padding:14px;border-radius:12px;background:#f3f6fa}.board49 .compare49 b{display:block;font-size:23px;margin:6px 0}@container(max-width:540px){.board49 .person49{grid-template-columns:32px 1fr auto;gap:7px}.board49 .person49 .line49{grid-column:2/-1}.board49 .box49{padding:12px}.board49 .line49 select{width:100%}}'}</style>
+ <div className="line49"><select disabled={busy} aria-label="Deporte" value={sport} onChange={e=>{reset();S(e.target.value);M(e.target.value==='padel'?2:1)}}>{Object.entries(labels49).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
+ {(sport==='padel'?[2,1]:[1,2]).map(n=><button type="button" disabled={busy} key={n} aria-pressed={mode===n} onClick={()=>{if(mode!==n){reset();M(n)}}}>{n===2?'Dobles':'Individual'}</button>)}<button type="button" aria-label="Actualizar" disabled={busy} onClick={()=>R(rev+1)}><RefreshCw size={16}/></button></div>
+ {error&&<div role="alert">{error}</div>}
+ {busy?<div role="status">Actualizando clasificación…</div>:mine&&<>
+ <div className="box49 hero49"><div>Tu nivel · {labels49[sport]}<b>{fmt(mine.level)}</b>{mine.played} partidos</div><div>Tu puesto · {friends?'Amigos':'LAB'}<b>{mine.shared&&mine.level!=null?'#'+rank(mine):'—'}</b>{mine.shared?'Visible':'Privado'}</div></div>
+ <div className="line49"><small style={{flex:'1 1 210px'}}>{mine.level==null?'Completa el cuestionario en Mi rating. ':''}Compartir muestra tu alias, nivel, partidos y victorias a los jugadores de LAB solo en esta modalidad.</small><button type="button" disabled={!mine.shared&&mine.level==null} onClick={()=>void share(!mine.shared)}>{mine.shared?'Dejar de compartir':'Compartir mi nivel'}</button></div>
+ <div className="box49">
+ <div className="line49">{['Clasificación LAB','★ Amigos'].map((t,i)=><button type="button" key={t} aria-pressed={friends===!!i} onClick={()=>{F(!!i);C('');Q('')}}>{t}</button>)}<input type="search" placeholder="Buscar jugador" aria-label="Buscar jugador" style={{flex:'1 1 150px',minWidth:0}} value={query} onChange={e=>Q(e.target.value)}/></div>
+ <small>Marca ★ para guardar amigos en este navegador. Solo cuentan partidos con rating calculado.</small>
+ {other&&<><div className="compare49">{[mine,other].map(x=><div key={x.id}>{x.id===uid?'Tú':x.name}<b>{fmt(x.level)}</b>{x.wins} victorias de {x.played}</div>)}</div><div className="line49"><strong>{mine.level!=null&&other.level!=null?'Diferencia de nivel · '+fmt(Math.abs(mine.level-other.level)):'Completa tu nivel para comparar'}</strong><button type="button" onClick={()=>C('')}>Cerrar</button></div></>}
+ {!shown.length&&<p>{query?'Sin coincidencias.':friends?'Marca jugadores en Clasificación LAB para verlos aquí.':'Todavía nadie comparte su nivel en esta modalidad.'}</p>}
+ {shown.map(x=><div className="person49" key={x.id}><b className="pos49">{rank(x)}</b><div><b>{x.name}{x.id===uid?' · Tú':''}</b><small>{x.played?x.wins+' victorias de '+x.played:'Nivel inicial'}</small></div><strong>{fmt(x.level)}</strong><div className="line49">{x.id!==uid&&<><button type="button" className="star49" aria-label={'Favorito '+x.name} aria-pressed={stars.includes(x.id)} onClick={()=>star(x.id)}>{stars.includes(x.id)?'★':'☆'}</button><button type="button" aria-pressed={focus===x.id} onClick={()=>C(focus===x.id?'':x.id)}>Comparar</button></>}</div></div>)}
+ </div></>}
+ </section>
 }
