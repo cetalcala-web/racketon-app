@@ -46,10 +46,25 @@ function Month22({items,pick,selected}:{items:Slot[],pick:(k:string)=>void,selec
  <div className="next22"><small><CalendarDays size={16}/> PRÓXIMA RESERVA</small>
  {first?<><strong>{first.sport}</strong><b>{label22(day(new Date(first.starts)))}</b><span><Clock size={17}/>{time(first.starts)} – {time(first.ends)}</span><div>{first.club}<br/>{first.court} · {first.city}</div><button onClick={()=>jump(day(new Date(first.starts)))}>Ver ese día ↓</button></>:<><strong>Agenda libre</strong><div>En «Buscar pistas» puedes elegir club, deporte y horario.</div></>}</div></div>
 }
-export default function Bookings16({tab,club,courts=[]}:{tab?:string;club?:string;courts?:{id:string;name:string}[]}){
+export default function Bookings16({open63,tab,club,courts=[]}:{open63?:()=>void;tab?:string;club?:string;courts?:{id:string;name:string}[]}){
  const view=club?'staff':tab==='Mis reservas'?'mine':tab==='Mis clubes'?'favorites':'search'
  const [date,D]=useState(day(new Date())),[sport,S]=useState(''),[text,Q]=useState(''),[max,M]=useState(''),[hour,H]=useState(''),[fav,F]=useState(false)
  const [rows,R]=useState<Slot[]>([]),[busy,B]=useState(false),[loading,L]=useState(true),[notice,N]=useState(''),[error,E]=useState(''),[refresh,U]=useState(0),[chosen,C]=useState('')
+ const [links63,setLinks]=useState<string[]>([]),[edit63,edit]=useState(''),[cap63,cap]=useState(4),[working63,work]=useState(false),[err63,err]=useState('')
+ const seq63=useRef(0)
+ async function sync63(x?:Slot,skill?:string){
+ if(!supabase||!open63||view!=='mine')return
+ const n=++seq63.current
+ if(x){work(true);err('')}
+ try{
+ const {data,error}=await supabase.rpc('rk_booking63',{p:x?{op:'publish',booking:x.booking,capacity:cap63,skill}:{op:'list'}}).abortSignal(AbortSignal.timeout(15000))
+ if(error||!Array.isArray(data))throw error
+ if(n===seq63.current)setLinks(data)
+ if(x){edit('');window.dispatchEvent(new Event('prep60'))}
+ }catch(e){if(x)err((e as {code?:string})?.code==='23505'?'Ya organizas un partido a esa hora. Consulta Mis partidos.':'No se pudo confirmar la publicación. Revisa la reserva y actualiza Mis reservas.')}
+ finally{if(x)work(false)}
+ }
+ useEffect(()=>{void sync63()},[refresh,view])
  const lock=useRef(false)
  const paymentNote=useRef<HTMLDivElement>(null)
  useEffect(()=>{if(error)paymentNote.current?.scrollIntoView({block:'center'})},[error])
@@ -151,7 +166,17 @@ export default function Bookings16({tab,club,courts=[]}:{tab?:string;club?:strin
  {view==='search'?chosen===x.id?<> {x.price>0&&<label>Forma de pago<select value={method} onChange={e=>P(e.target.value)}><option value="club">En el club</option><option value="wallet" disabled={funds(x.club_id)<x.price}>Monedero de este club</option><option value="online" disabled={gateway?.club!==x.club_id||x.price<50}>Stripe {gateway?.club!==x.club_id?'· sin configurar':x.price<50?'· mínimo 0,50 €':gateway.live?'· tarjeta':'· prueba'}</option></select></label>}
  {x.price>0&&<div role="status" style={{padding:14,borderRadius:12,background:'#f1f4fa',color:'#152343'}}><strong>Monedero del club · </strong>{!credit?'Consultando…':credit.error?'Saldo no disponible. Vuelve a abrir el turno.':<>{price(funds(x.club_id))}{funds(x.club_id)<x.price?' · Faltan '+price(x.price-funds(x.club_id))+' para pagar con saldo.':method==='wallet'?' · Tras reservar quedarán '+price(funds(x.club_id)-x.price):''}</>}</div>}
  <small>{method==='online'?'Confirmas la reserva antes de abrir Stripe. Si no completas el pago, deberás pagar en el club. En pruebas no se cobra.':'Cancela antes del inicio. El saldo del monedero se devuelve al cancelar.'}</small><div className="bt16"><button disabled={busy} className="light" onClick={()=>C('')}>Volver</button><button disabled={busy||(method==='wallet'&&funds(x.club_id)<x.price)} onClick={()=>void send('book',x.id)}>Confirmar · {price(x.price)}</button></div></>:<button disabled={busy} onClick={()=>{P("club");C(x.id)}}>Reservar</button>:club&&x.booking?<><strong>Reservada · {x.player} · {x.booking.slice(0,8)}</strong>{x.payment==='club'&&<button disabled={busy} onClick={()=>{if(window.confirm('¿Has recibido '+price(x.price)+' en el club?'))void send('cash',x.booking)}}>Registrar cobro</button>}</>:<>
- {!club&&<><div className="bt16"><b className="paid20">✓ Reserva confirmada</b><small>Ref. {x.booking.slice(0,8)}</small></div>{gateway?.club===x.club_id&&x.price>=50&&['club','pending'].includes(x.payment)&&<button disabled={busy} onClick={()=>void send('pay',x.booking)}>{busy?'Comprobando…':'Stripe'} {gateway.live?'':'· prueba'} · Pagar o comprobar</button>}</>}{(!x.booking||['club','wallet','free'].includes(x.payment))&&<button disabled={busy} className="light cancel20" onClick={()=>{if(window.confirm(club?'¿Retirar el turno?':'¿Cancelar la reserva y liberar la pista?'))void send(club?'close':'cancel',x.id)}}>{club?'Retirar turno':'Cancelar reserva'}</button>}</>}
+ {!club&&<><div className="bt16"><b className="paid20">✓ Reserva confirmada</b><small>Ref. {x.booking.slice(0,8)}</small></div>{gateway?.club===x.club_id&&x.price>=50&&['club','pending'].includes(x.payment)&&<button disabled={busy} onClick={()=>void send('pay',x.booking)}>{busy?'Comprobando…':'Stripe'} {gateway.live?'':'· prueba'} · Pagar o comprobar</button>}</>}{(!x.booking||['club','wallet','free'].includes(x.payment))&&<button disabled={busy} className="light cancel20" onClick={()=>{if(window.confirm(club?'¿Retirar el turno?':'¿Cancelar la reserva y liberar la pista? Si hay un partido vinculado, también se cancelará.'))void send(club?'close':'cancel',x.id)}}>{club?'Retirar turno':'Cancelar reserva'}</button>}</>}
+ {open63&&view==='mine'&&x.booking&&x.club_id==='de94721c-699f-42a6-a015-3db9c640e16f'&&Date.parse(x.starts)>Date.now()&&<div style={{display:'grid',gap:10,padding:16,borderRadius:16,background:'#eef3fc',color:'#14213b'}}>
+ {links63.includes(x.booking)?<><strong>✓ Partido publicado</strong><small>Si cancelas la reserva, se cancelará también el partido. Cancelar solo el partido conserva la pista.</small><button onClick={open63}>Ver mis partidos →</button></>:edit63===x.booking?<form style={{display:'grid',gap:10}} onSubmit={e=>{e.preventDefault();void sync63(x,String(new FormData(e.currentTarget).get('skill')).trim())}}>
+ <strong>Buscar jugadores · {x.sport}</strong>
+ <label>Modalidad<select style={{width:'100%'}} value={cap63} onChange={e=>cap(+e.target.value)}><option value={4}>Dobles · Busco 3 jugadores</option><option value={2}>Individual · Busco 1 jugador</option></select></label>
+ <label>Nivel orientativo<input style={{width:'100%'}} name="skill" required minLength={2} maxLength={44} defaultValue="Libre"/></label>
+ <small>Los jugadores de LAB verán tu alias, club, pista y horario. La publicación no reparte el coste ni cambia el pago de tu reserva.</small>
+ {err63&&<span role="alert">{err63}</span>}
+ <button disabled={busy||working63}>{working63?'Publicando…':'Publicar partido'}</button>
+ <button type="button" className="light" disabled={working63} onClick={()=>edit('')}>Volver</button></form>:<button disabled={busy||working63} onClick={()=>{edit(x.booking);cap(x.sport==='Pádel'?4:2);err('')}}>Buscar jugadores para esta reserva</button>}
+ </div>}
  {view==='mine'&&x.booking&&<div className="save22"><button className="light" onClick={()=>export22(x)}><CalendarDays size={16}/> Añadir a mi calendario</button><small>Archivo .ics · Si cancelas, elimina también la cita de tu calendario.</small></div>}
  {x.booking&&(['test','cash','wallet','online'].includes(x.payment)?<details className="receipt20">
  <summary><span>{x.payment==='test'?'Prueba Stripe · Sin cargo real':x.payment==='wallet'?'Pagada con monedero':x.payment==='cash'?'Pagada en el club':'Pagada por Stripe'}</span><b>Justificante</b></summary>

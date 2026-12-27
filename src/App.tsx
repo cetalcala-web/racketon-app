@@ -1392,7 +1392,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
     <div className="rkw-profile-link"><div><small>RANKING RACKETON</small><h3>Descubre tu nivel</h3><span>Activa tus deportes, continúa el test o consulta tus niveles.</span></div><button type="button" onClick={()=>openTest()}>Mi test de nivel →</button></div>
     <PlayerProfile user={user} mode="personal"/></>:dataTab==='Privacidad'?<PlayerProfile user={user} mode="privacy"/>:dataTab==='Configuración'?<PlayerAccountSettings119 user={user}/>:dataTab==='Familia'?<Family202 key={user.id} userId={user.id}/>:dataTab==='Mi monedero'?<Wallet17 key={user.id}/>:<PendingPlayerModule title={dataTab} description={planned[dataTab]||'Esta sección se desarrollará próximamente.'}/>}
   </div>:
-  area==='Reservas'?<Bookings16 key={user.id+sub} tab={sub}/>:
+  area==='Reservas'?<Bookings16 open63={lab40?()=>{go('Competir','Partidos abiertos');setMine57(true)}:undefined} key={user.id+sub} tab={sub}/>:
   <PendingPlayerModule title={sub} description={planned[sub]||'Este módulo se implementará de forma independiente, manteniendo la navegación aprobada.'}/>}
   </div></div></div>
   <nav className="rkt-bottom-nav" aria-label="Menú principal del jugador">{playerArchitecture.map((x,i)=>{const NavIcon=[Home,Trophy,ChartNoAxesColumnIncreasing,CalendarDays][i];return <button key={x.name} type="button" className={area===x.name?'active':''} onClick={()=>go(x.name)}><NavIcon size={20}/><span>{x.name}</span></button>})}</nav>
