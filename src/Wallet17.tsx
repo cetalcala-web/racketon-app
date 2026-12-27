@@ -36,7 +36,14 @@ export function Wallet17({club}:{club?:string}){
  const [month,period]=useState('')
  const monthKey=(d:string)=>new Date(d).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}).slice(0,7)
  const months=[...new Set(rows.map(m=>monthKey(m.created)))].sort().reverse()
- const scope=rows.filter(m=>(!filter||m.club===filter)&&(!month||monthKey(m.created)===month))
+ // rk_wallet17 devuelve primero los movimientos más recientes. Acumular antes de filtrar.
+ const running=new Map<string,number>()
+ const ledger=rows.slice().reverse().map(m=>{
+ const after=(running.get(m.club)??0)+m.cents
+ running.set(m.club,after)
+ return {...m,after}
+ }).reverse()
+ const scope=ledger.filter(m=>(!filter||m.club===filter)&&(!month||monthKey(m.created)===month))
  const visible=scope.filter(m=>!kind||m.reason===kind)
  const reasons=['Recarga','Reserva','Devolución']
  const totals=reasons.map(reason=>scope.reduce((n,m)=>m.reason===reason?n+m.cents:n,0))
@@ -55,6 +62,7 @@ export function Wallet17({club}:{club?:string}){
  {!club&&!failed&&!loading&&rows.length>0&&<div className="ledger20">
  <div className="bt16"><h3>Movimientos</h3>{balances.size>1&&<select aria-label="Filtrar por club" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">Todos los clubes</option>{[...balances].map(([id,m])=><option key={id} value={id}>{m.name}</option>)}</select>}</div>
  <style>{'.cash20 .summary66{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px;margin:12px 0}.cash20 .summary66 div{padding:15px;border-radius:14px;background:#eff4fa;color:#14233d}.cash20 .summary66 strong{display:block;font-size:21px;margin-top:5px}.cash20 .summary66 div:first-child{color:#08583f;background:#e6f7ee}.cash20 .summary66 div:nth-child(2){color:#9e1436;background:#fff0f3}.cash20 .filters66{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cash20 .filters66 select{width:auto;max-width:100%}.cash20 .tabs20{flex-wrap:wrap}.cash20 .ledger20{min-width:0;overflow-wrap:anywhere}'}</style>
+ <style>{'.cash20 .move20{font-variant-numeric:tabular-nums}.cash20 .move20 .balance69{display:flex;align-items:center;justify-content:space-between;gap:8px;grid-column:2/-1;background:#eef3fa;border-radius:9px;color:#182942;padding:8px 12px;font-size:13px;white-space:normal}.cash20 .balance69 b{font-size:16px;color:#11233e;white-space:nowrap}@media(max-width:540px){.cash20 .move20 .balance69{grid-column:1/-1}}'}</style>
  <div className="filters66"><select aria-label="Periodo de movimientos" value={month} onChange={e=>period(e.target.value)}><option value="">Todo el historial</option>{months.map(m=><option key={m} value={m}>{madrid(m+'-15T12:00:00Z',{month:'long',year:'numeric'})}</option>)}</select>
  {(month||filter||kind)&&<button className="light" onClick={clear}>Limpiar filtros</button>}</div>
  <div className="summary66">{['Recargas','Reservas','Devoluciones'].map((label,i)=><div key={label}>{label}<strong>{euros(totals[i])}</strong></div>)}</div>
@@ -67,7 +75,8 @@ export function Wallet17({club}:{club?:string}){
  return <div key={x.id}>{(!i||groupDay(visible[i-1].created)!==groupDay(x.created))&&<div className="day20">{groupDay(x.created)}</div>}
  <div className={'move20 '+(x.cents>0?'plus20':'')}><i><Icon size={19}/></i>
  <div><b>{x.reason}</b><small>{x.name}</small></div>
- <div><strong>{x.cents>0?'+':''}{euros(x.cents)}</strong><small>{madrid(x.created,{hour:'2-digit',minute:'2-digit'})}</small></div></div></div>
+ <div><strong>{x.cents>0?'+':''}{euros(x.cents)}</strong><small>{madrid(x.created,{hour:'2-digit',minute:'2-digit'})}</small></div>
+ <div className="balance69"><span>Saldo tras el movimiento</span><b>{euros(x.after)}</b></div></div></div>
  })}<small>Hora de Madrid</small></div>}
  </section>
 }
