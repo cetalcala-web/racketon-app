@@ -6,6 +6,46 @@ import { Search, MapPin, ShieldCheck, Users } from 'lucide-react';
 import { supabase } from './supabase';
 
 type Player = { user_id: string; display_name: string; country: string; city: string; rating: number; rating_status: string; matches_played: number; preferred_format: string; availability: string };
+const slots56=['Sin preferencia','Mañanas','Tardes','Noches','Fin de semana']
+const plain56=(s:string)=>String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ')
+function slot56(text:string,n:number){
+ const s=plain56(text)
+ if(!n||!s||/\b(no|excepto|salvo|menos|sin|nunca)\b/.test(s))return false
+ return [/^$/,/\bmananas?\b/,/\btardes?\b/,/\bnoches?\b/,/\b(fines? de semana|fin de semana|findes?|sabados?|domingos?)\b/][n].test(s)
+}
+function ranked56(players:Player[],city:string,target:number|null,slot:number,query:string,order:string){
+ const key=plain56(query)
+ return players.filter(p=>plain56(p.display_name).includes(key)).map(p=>{
+ const local=!!plain56(city)&&plain56(city)===plain56(p.city)
+ const time=slot56(p.availability,slot)
+ const diff=target!=null&&p.rating!=null&&Number.isFinite(+p.rating)?Math.abs(+p.rating-target):Infinity
+ return {p,local,time,diff}
+ }).sort((a,b)=>{
+ const level=a.diff===b.diff?0:a.diff-b.diff
+ const place=Number(b.local)-Number(a.local)
+ const when=Number(b.time)-Number(a.time)
+ return (order==='level'?level||when||place:order==='city'?place||when||level:when||place||level)||(a.p.display_name||'').localeCompare(b.p.display_name||'','es')
+ })
+}
+const css56=`
+.sport56 button,.find56 button.primary,.find56 button.outline{border-radius:11px;background:white;color:#1b2942;border:1px solid #dfe4ee;padding:10px;font-size:14px;font-weight:650;cursor:pointer}.sport56 button[aria-pressed=true],.find56 button.primary{background:#bc1232;color:white;border:1px solid #bc1232}.find56 .card56 button.outline:hover,.sport56 button:hover{border-color:#bc1232}.find56 .card56 button{width:100%}
+.find56{display:grid;gap:14px;color:#14223d;min-width:0;container-type:inline-size}
+.find56 *{min-width:0;box-sizing:border-box;overflow-wrap:anywhere}
+.find56 .hero56{background:linear-gradient(116deg,#111e35 25%,#8d1133);color:white;padding:22px;border-radius:20px;display:grid;gap:14px}
+.find56 .hero56 h2{color:white;font-size:26px;margin:0}
+.find56 .fields56{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.find56 label{display:grid;gap:6px;font-size:13px;font-weight:650}
+.find56 input,.find56 select{width:100%;border:1px solid #dfe5ef;border-radius:10px;background:white;color:#132039;padding:11px;font-size:16px;min-height:44px}
+.find56 .slots56{display:flex;flex-wrap:wrap;gap:7px}
+.find56 .slots56 button{width:auto;border:1px solid #ffffff55;background:#ffffff13;color:white;border-radius:20px;font-size:14px;font-weight:600;min-height:42px;padding:8px 14px;cursor:pointer}
+.find56 .slots56 button[aria-pressed=true]{background:white;color:#16223b}
+.find56 .card56{display:grid;gap:12px;align-content:start;border:1px solid #dfe6f0;border-radius:19px;background:white;padding:18px;box-shadow:0 6px 16px #22305508}
+.find56 .tags56{display:flex;gap:6px;flex-wrap:wrap}
+.find56 .tags56 span{background:#e5f6ef;color:#116349;padding:6px 9px;border-radius:8px;font-size:12px;font-weight:650}
+.find56 .card56 button{min-height:42px}
+@container(max-width:600px){.find56 .fields56{grid-template-columns:1fr 1fr}.find56 .fields56 label:last-child{grid-column:1/-1}.find56 .hero56{padding:14px}.find56 .slots56 button{padding:7px 11px}}
+`
+
 const inputStyle: React.CSSProperties = { width: '100%', boxSizing: 'border-box', border: '1px solid #dedee3', borderRadius: 9, padding: '11px 12px', fontSize: 15, background: '#fff', color: '#24242a' };
 const labelStyle: React.CSSProperties = { display: 'grid', gap: 6, fontWeight: 650, fontSize: 13 };
 type Props = {seed?:{city:string;level:number;sport?:string}; userId:string; onChallenge?:(player:{id:string;name:string})=>void}
@@ -13,7 +53,7 @@ export default function PlayerSearch(props:Props){
  const [sport,choose]=useState(props.seed?.sport||'Tenis')
  const [peer,chat]=useState('')
  return <>
- {!peer&&<div role="group" aria-label="Deporte" style={{display:'flex',gap:6,flexWrap:'wrap'}}>{['Tenis','Pádel','Pickleball','Bádminton','Tenis de mesa','Tenis playa','Squash'].map(x=><button type="button" key={x} aria-pressed={x===sport} className={x===sport?'primary':'outline'} style={{minHeight:44,flex:'1 0 124px'}} onClick={()=>choose(x)}>{x==='Tenis de mesa'?'Ping pong':x}</button>)}</div>}
+ {!peer&&<div className="sport56" role="group" aria-label="Deporte" style={{display:'flex',gap:6,flexWrap:'wrap'}}>{['Tenis','Pádel','Pickleball','Bádminton','Tenis de mesa','Tenis playa','Squash'].map(x=><button type="button" key={x} aria-pressed={x===sport} className={x===sport?'primary':'outline'} style={{minHeight:44,flex:'1 0 124px'}} onClick={()=>choose(x)}>{x==='Tenis de mesa'?'Ping pong':x}</button>)}</div>}
  <div hidden={!!peer}><Results key={sport+props.userId} {...props} sport={sport} chat={id=>{chat(id);window.scrollTo(0,0)}} seed={props.seed?.sport===sport?props.seed:{city:props.seed?.city||'',level:0}}/></div>
  {peer&&<PlayerChat185 initialPeer={peer} onReturn={()=>chat('')}/>}
  </>
@@ -28,46 +68,58 @@ function Results({seed,userId,onChallenge,sport,chat}:Props & {sport:string;chat
  const [players, setPlayers] = useState<Player[]>([]); const [busy, setBusy] = useState(false);
  const [photos,setPhotos]=useState<Record<string,string>>({});
  const [error, setError] = useState(''); const [searched, setSearched] = useState(false);
+ const [slot,H]=useState(0),[query,Q]=useState(''),[order,O]=useState('match')
+ const [goal,G]=useState(seed?.level?String(seed.level):'')
+ const [near,N]=useState(seed?.city||'')
+ const target=goal.trim()!==''&&Number.isFinite(+goal)&&+goal>=0&&+goal<=(legacy?20:10)?+goal:null
+ const ranked=ranked56(players,near,target,slot,query,order)
  const request=useRef(0)
  async function search(all=false) {
   const token=++request.current
-  if(all){setCountry('');setCity('');setMin(sport==='Tenis'?'1':'0');setMax(legacy?'20':'10');setAvailability('')}
+  if(all){Q('');setCountry('');setCity('');setMin(sport==='Tenis'?'1':'0');setMax(legacy?'20':'10');setAvailability('')}
   if (!supabase) {setError('Conexión no disponible');return}
-  const low = all?(sport==='Tenis'?1:0):Number(min), high = all?20:Number(max);
-  if (!Number.isFinite(low) || !Number.isFinite(high) || low < (sport==='Tenis'?1:0) || high > 20 || low > high) { setError('Introduce un intervalo válido.'); return; }
-  setBusy(true); setError(''); setSearched(true);
+  const low = all?(sport==='Tenis'?1:0):Number(min), high = all?(legacy?20:10):Number(max);
+  if (!Number.isFinite(low) || !Number.isFinite(high) || low < (sport==='Tenis'?1:0) || high > (legacy?20:10) || low > high) { setError('Introduce un intervalo válido.'); return; }
+  if(!all)N(city.trim());setPlayers([]);setBusy(true); setError(''); setSearched(true);
   try {const { data, error: queryError } = await (!legacy?supabase.rpc('rk_search_levels07',{p_sport:sport,p_min_rating:low,p_max_rating:high,p_city:all?'':city.trim(),p_country:all?'':country.trim(),p_availability:all?'':availability.trim()}):supabase.rpc(sport==='Tenis'?'search_tennis_players':'rk_search_sports_04', { ...(sport==='Tenis'?{}:{p_sport:sport}),p_country: all?'':country.trim(), p_city: all?'':city.trim(), p_min_rating: low, p_max_rating: high, p_availability: all?'':availability.trim() }));
   if(token!==request.current)return;setBusy(false);
   if (queryError) { setPlayers([]); setError('No se pudo buscar. Inténtalo de nuevo.'); } else {const found=((data??[]) as Player[]).filter(p=>p.user_id!==userId);
- if(seed?.level)found.sort((a,b)=>Math.abs(a.rating-seed.level)-Math.abs(b.rating-seed.level));setPlayers(found);setPhotos({});if(found.length){const result=await supabase.rpc('racketon_player_photos_103',{p_ids:found.map(x=>x.user_id)});if(token===request.current&&!result.error)setPhotos(Object.fromEntries((result.data??[]).map((x:{user_id:string;photo_url:string})=>[x.user_id,x.photo_url])));}}
+ setPlayers(found);setPhotos({});if(found.length){try{const result=await supabase.rpc('racketon_player_photos_103',{p_ids:found.map(x=>x.user_id)});if(token===request.current&&!result.error)setPhotos(Object.fromEntries((result.data??[]).map((x:{user_id:string;photo_url:string})=>[x.user_id,x.photo_url]))); }catch{/* Fotos opcionales */}}}
  }catch{if(token===request.current){setBusy(false);setError('No se pudo completar la consulta. Vuelve a buscar.')}}
  }
  useEffect(() => { setPlayers([]); setSearched(false); setError(''); if(seed)void search(); return ()=>{request.current++} }, [userId]);
  if(rival)return <Proposal08 sport={sport} rival={rival} people={players} close={()=>pick(null)}/>
  if(invite)return <><button className="outline" type="button" onClick={()=>setInvite(null)}>← Volver a jugadores</button><RacketonDoubles107 userId={userId} invite={invite}/></>
- return <div style={{maxWidth:980,margin:'24px auto 48px',display:'grid',gap:20}}>
-  <div style={{padding:20,background:'#fff',border:'1px solid #e7e7eb',borderRadius:15}}>
-   <div style={{display:'flex',gap:10,alignItems:'center',marginBottom:16}}><Search color="#c8102e"/><div><strong>Buscar jugadores · {sport}</strong><p style={{margin:'4px 0 0',color:'#65656c',fontSize:14}}>Solo aparecen jugadores que han autorizado expresamente su visibilidad.</p></div></div>
+ return <div className="find56" style={{maxWidth:1040,margin:'18px auto 40px'}}><style>{css56}</style>
+ <div className="hero56"><div><small>COMPETIR　/　{sport.toUpperCase()}</small><h2>¿Con quién juegas?</h2></div>
+ <div className="fields56"><label>Nombre<input type="search" value={query} placeholder="Buscar en la lista" onChange={e=>Q(e.target.value)}/></label>
+ <label>Nivel de referencia<input type="number" step="0.001" min={0} max={legacy?20:10} placeholder="Opcional" value={goal} onChange={e=>G(e.target.value)}/></label>
+ <label>Ordenar por<select value={order} onChange={e=>O(e.target.value)}><option value="match">Horario, ciudad y nivel</option><option value="level">Nivel más cercano</option><option value="city">Ciudad primero</option></select></label></div>
+ {goal!==''&&target==null&&<small>Revisa el nivel de referencia.</small>}
+ <div className="slots56">{slots56.map((text,i)=><button type="button" aria-pressed={i===slot} key={i} onClick={()=>H(i)}>{text}</button>)}</div>
+ <small>Estas preferencias ordenan los perfiles visibles{near?' · Ciudad de referencia: '+near:''}. Confirma la hora por chat.</small></div>
+ <div style={{padding:16,background:'#fff',border:'1px solid #e7e7eb',borderRadius:15}}>
    {busy&&<p role="status">Buscando rivales…</p>}
-   {seed&&<button type="button" className="outline" disabled={busy} onClick={()=>void search(true)}>Ver todas las ciudades y niveles</button>}
-   <details open={!seed?.level&&!seed?.city} style={{marginTop:14}}><summary style={{cursor:'pointer',paddingBlock:10}}>Filtros · {city||'Todas las ciudades'}{' · '+min+' – '+max}</summary>
+   {seed&&<button type="button" className="outline" disabled={busy} onClick={()=>void search(true)}>Ampliar búsqueda · Todas las ciudades y niveles</button>}
+   <details open={!seed?.level&&!seed?.city} style={{marginTop:14}}><summary style={{cursor:'pointer',paddingBlock:10}}>Filtros de búsqueda · {city||'Todas las ciudades'}{' · '+min+' – '+max}</summary>
    <form onSubmit={e=>{e.preventDefault();void search()}} style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:14}}>
     <label style={labelStyle}>País<input style={inputStyle} maxLength={80} value={country} onChange={e=>setCountry(e.target.value)} placeholder="Ej. España"/></label>
     <label style={labelStyle}>Ciudad<input style={inputStyle} maxLength={100} value={city} onChange={e=>setCity(e.target.value)} placeholder="Ej. Madrid"/></label>
-    {<label style={labelStyle}>Rating mínimo<input style={inputStyle} type="number" step="0.01" min={sport==='Tenis'?1:0} max={legacy?20:10} value={min} onChange={e=>setMin(e.target.value)}/></label>}
-    {<label style={labelStyle}>Rating máximo<input style={inputStyle} type="number" step="0.01" min={sport==='Tenis'?1:0} max={legacy?20:10} value={max} onChange={e=>setMax(e.target.value)}/></label>}
-    <label style={labelStyle}>Disponibilidad<input style={inputStyle} maxLength={100} value={availability} onChange={e=>setAvailability(e.target.value)} placeholder="Ej. tardes"/></label>
+    {<label style={labelStyle}>Rating mínimo<input style={inputStyle} type="number" step="0.001" min={sport==='Tenis'?1:0} max={legacy?20:10} value={min} onChange={e=>setMin(e.target.value)}/></label>}
+    {<label style={labelStyle}>Rating máximo<input style={inputStyle} type="number" step="0.001" min={sport==='Tenis'?1:0} max={legacy?20:10} value={max} onChange={e=>setMax(e.target.value)}/></label>}
+    <label style={labelStyle}>Texto en disponibilidad<input style={inputStyle} maxLength={100} value={availability} onChange={e=>setAvailability(e.target.value)} placeholder="Ej. tardes"/></label>
     <div style={{display:'flex',alignItems:'end'}}><button type="submit" className="primary" disabled={busy} style={{width:'100%',justifyContent:'center'}}><Search size={17}/>{busy?'Buscando…':'Buscar jugadores'}</button></div>
    </form></details>
   </div>
   {error&&<p role="alert" style={{color:'#b42332'}}>{error}</p>}
-  {searched&&!busy&&!error&&<p style={{color:'#64646d',margin:0}}>{players.length===0?'No hay jugadores visibles que coincidan con los filtros.':`${players.length} jugador(es) encontrado(s)${players.length===50?' (máximo mostrado: 50)':''}.`}</p>}
-  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(260px,100%),1fr))',gap:14}}>{players.map(p=><article key={p.user_id} style={{padding:20,background:'#fff',border:'1px solid #e7e7eb',borderRadius:15,display:'grid',gap:12}}>
+  {searched&&!busy&&!error&&<strong role="status">{!ranked.length?query?'No hay coincidencias en esta lista. Prueba otro nombre o amplía la búsqueda.':'Sin coincidencias. Amplía la búsqueda o revisa los filtros.':ranked.length+(ranked.length===1?' jugador visible':' jugadores visibles')}</strong>}
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(285px,100%),1fr))',gap:14}}>{ranked.map(({p,time,local,diff})=><article key={p.user_id} className="card56">
+   <div className="tags56">{time&&<span>{slots56[slot]} en su perfil</span>}{local&&<span>Misma ciudad</span>}{Number.isFinite(diff)&&<span>{diff===0?'Mismo nivel':'Diferencia · '+diff.toLocaleString('es-ES',{maximumFractionDigits:3})}</span>}</div>
    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12}}><div style={{display:'flex',alignItems:'center',gap:10}}>{photos[p.user_id]?<img src={photos[p.user_id]} alt={'Foto de '+p.display_name} style={{width:56,height:56,borderRadius:'50%',objectFit:'cover'}}/>:<span style={{width:56,height:56,borderRadius:'50%',display:'grid',placeItems:'center',background:'#f1f5f9'}}><Users size={25} color="#c8102e"/></span>}<strong style={{fontSize:18}}>{p.display_name}</strong></div></div>
-   <div style={{display:'flex',alignItems:'center',gap:6,color:'#64646d',fontSize:14}}><MapPin size={15}/>{p.city}, {p.country}</div>
-    {p.rating==null?<small>Sin evaluar</small>:<div style={{display:'flex',alignItems:'baseline',gap:10}}><strong style={{fontSize:30,color:'#c8102e'}}>{Number(p.rating).toFixed(2)}</strong><span style={{fontSize:12,color:'#65656c'}}>RACKETON · {p.rating_status==='provisional'?'Provisional':p.rating_status==='consolidated'?'Consolidado':'En calibración'}</span></div>}
+   <div style={{display:'flex',alignItems:'center',gap:6,color:'#64646d',fontSize:14}}><MapPin size={15}/>{[p.city,p.country].filter(Boolean).join(', ')||'Ubicación sin indicar'}</div>
+    {p.rating==null?<small>Sin evaluar</small>:<div style={{display:'flex',alignItems:'baseline',gap:10}}><strong style={{fontSize:30,color:'#c8102e'}}>{Number(p.rating).toFixed(sport==='Pickleball'?3:2).replace('.',',')}</strong><span style={{fontSize:12,color:'#65656c'}}>RACKETON · {p.rating_status==='provisional'?'Provisional':p.rating_status==='consolidated'?'Consolidado':'En calibración'}</span></div>}
     {legacy&&<div style={{fontSize:13,color:'#555'}}>Partidos registrados: {p.matches_played} · {p.preferred_format}</div>}
-   {p.availability&&<div style={{fontSize:14,background:'#f7f7f8',padding:10,borderRadius:8}}>Disponibilidad: {p.availability}</div>}
+   {!p.availability&&<small>Horario por acordar</small>}{p.availability&&<div style={{fontSize:14,background:'#f7f7f8',padding:10,borderRadius:8}}>Disponibilidad: {p.availability}</div>}
    <div style={{display:'flex',gap:6,alignItems:'center',fontSize:12,color:'#667'}}><ShieldCheck size={14}/> Perfil visible por decisión del jugador</div>
    <button type="button" className="outline" style={{minHeight:44}} onClick={()=>chat(p.user_id)}>Abrir chat</button>
    <div style={{background:'#f3f6fb',borderRadius:14,padding:12,display:'grid',gap:9}}><strong style={{fontSize:14}}>¿Cómo quieres jugar?</strong>
