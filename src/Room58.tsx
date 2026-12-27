@@ -28,7 +28,7 @@ export function Room58({id,title,capacity,close}:{id:string;title:string;capacit
  lock.current=true;if(op!=='read')B(true)
  try{
  const d:Data=await rpc(op,{id,before,...extra})
- D(d);E('');if(op==='send')T('')
+ D(d);E('');if(op==='teams')window.dispatchEvent(new Event('prep60'));if(op==='send')T('')
  const a=area.current,near=!a||a.scrollHeight-a.scrollTop-a.clientHeight<70
  requestAnimationFrame(()=>{if(area.current&&(near||op==='send'))area.current.scrollTop=area.current.scrollHeight})
  }catch{E('No se pudo actualizar el grupo. Comprueba que sigues inscrito y el partido aún no ha empezado.');if(op==='read')D(undefined)}
@@ -53,7 +53,7 @@ export function Room58({id,title,capacity,close}:{id:string;title:string;capacit
  {data.cancelled?<b>Partido cancelado · Solo lectura</b>:<article>
  <b>{players.length} de {capacity} plazas cubiertas</b>
  {data.mate?<div className="grid57">{[true,false].map((first,i)=><div key={i} style={{padding:14,background:first?'#edf1fa':'#fff0f2',borderRadius:12}}><small>PAREJA {i+1}</small><div><b>{players.filter((_,j)=>(j===0||j+1===data.mate)===first).join(' + ')}</b></div></div>)}</div>:<span>{players.join(' · ')}</span>}
- {capacity===4&&players.length===4&&data.roster&&!before&&<details><summary style={{cursor:'pointer'}}>Organizar parejas</summary><p>Elige con quién juegas. Los otros dos forman la pareja rival.</p><div className="bar57">{players.slice(1).map((name,i)=><button key={i} disabled={busy} aria-pressed={data.mate===i+2} onClick={()=>run('teams',{mate:i+2,roster:data.roster})}>{name}</button>)}</div></details>}
+ {capacity===4&&players.length===4&&data.roster&&!before&&<details open={!data.mate}><summary style={{cursor:'pointer'}}>Organizar parejas</summary><p>Elige con quién juegas. Los otros dos forman la pareja rival.</p><div className="bar57">{players.slice(1).map((name,i)=><button key={i} disabled={busy} aria-pressed={data.mate===i+2} onClick={()=>run('teams',{mate:i+2,roster:data.roster})}>{name}</button>)}</div></details>}
  </article>}
  <small>Chat disponible hasta el inicio del partido. Los invitados sin cuenta no reciben mensajes.</small>
  <div className="bar57">{data.messages.length===60&&<button onClick={()=>P(data.messages[0].seq)}>Anteriores</button>}{before&&<button onClick={()=>P(undefined)}>Últimos mensajes</button>}</div>

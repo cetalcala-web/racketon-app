@@ -5,7 +5,27 @@ import {supabase} from './supabase'
 import {MapPin,Plus,Users,RefreshCw} from 'lucide-react'
 const sports=['Pádel','Tenis','Pickleball','Bádminton','Squash','Tenis de mesa','Tenis playa']
 type Game={id:string;sport:string;capacity:number;starts:string;venue:string;skill:string;host:string;owner:boolean;mine:boolean;free:number;cancelled:boolean;players:string[]|null}
-export default function Open57({review=false,mine=false,counts={}}:{review?:boolean;mine?:boolean;counts?:Record<string,number>}){
+type Prep=Record<string,{guest:number;free:number}>
+export function usePrep60(uid:string,enabled:boolean){
+ const [prep,set]=useState<Prep>({})
+ useEffect(()=>{
+ set({})
+ if(!enabled)return
+ let seq=0
+ async function sync(){
+ if(!supabase||document.hidden)return
+ const n=++seq
+ const {data,error}=await supabase.rpc('rk_prep60').abortSignal(AbortSignal.timeout(12000))
+ if(n===seq&&!error&&data)set(data)
+ }
+ void sync()
+ const timer=setInterval(sync,45000)
+ window.addEventListener('focus',sync);window.addEventListener('prep60',sync)
+ return()=>{seq++;clearInterval(timer);window.removeEventListener('focus',sync);window.removeEventListener('prep60',sync)}
+ },[uid,enabled])
+ return prep
+}
+export default function Open57({prep={},review=false,mine=false,counts={}}:{prep?:Prep;review?:boolean;mine?:boolean;counts?:Record<string,number>}){
  const [rows,L]=useState<Game[]>([]),[busy,B]=useState(false),[msg,N]=useState(''),[error,E]=useState(''),[tab,T]=useState(review?2:mine?1:0),[filter,F]=useState(''),[form,D]=useState(false)
  const [sport,S]=useState('Pádel'),[capacity,C]=useState(4),[spots,P]=useState(3)
  const [room,H]=useState<Game|null>(null)
@@ -17,7 +37,7 @@ export default function Open57({review=false,mine=false,counts={}}:{review?:bool
  const r=await supabase.rpc('rk_open57',{op,p}).abortSignal(AbortSignal.timeout(15000))
  if(r.error||!Array.isArray(r.data))throw r.error
  L(r.data);E('')
- if(op!=='list'){D(false);T(op==='leave'?0:1);F('');N(({create:'Partido publicado.',join:'Ya tienes plaza.',leave:'Has liberado tu plaza.',cancel:'Partido cancelado.'} as Record<string,string>)[op])}
+ if(op!=='list'){window.dispatchEvent(new Event('prep60'));D(false);T(op==='leave'?0:1);F('');N(({create:'Partido publicado.',join:'Ya tienes plaza.',leave:'Has liberado tu plaza.',cancel:'Partido cancelado.'} as Record<string,string>)[op])}
  }catch(e){E((e as {code?:string})?.code==='23505'?'Ya has publicado un partido a esa hora.':op==='list'?'No se pudo actualizar la lista. Comprueba el acceso a LAB.':'No se pudo confirmar el cambio. Actualiza la lista para comprobar las plazas y el horario.')}
  finally{lock.current=false;B(false)}
  }
@@ -31,7 +51,7 @@ export default function Open57({review=false,mine=false,counts={}}:{review?:bool
  void run('create',{sport,capacity,spots,starts:d.toISOString(),venue,skill})
  }
  const visible=rows.filter(g=>(tab?g.mine:!g.mine&&!g.cancelled&&g.free>0)&&(!filter||g.sport===filter))
- if(room)return <><style>{css}</style><Room58 key={room.id} id={room.id} title={room.sport+' · '+room.venue} capacity={room.capacity} close={()=>{H(null);void run()}}/></>
+ if(room)return <><style>{css}</style><Room58 key={room.id} id={room.id} title={room.sport+' · '+room.venue} capacity={room.capacity} close={()=>{H(null);window.dispatchEvent(new Event('prep60'));void run()}}/></>
  return <section className="open57"><style>{css}</style>
  <div className="head57"><div><small>COMPETIR　/　LAB</small><h2>{form?'Publicar partido':'Partidos abiertos'}</h2></div><button type="button" disabled={busy} onClick={()=>{D(!form);N('');E('')}}>{form?'Volver':<><Plus size={18}/> Crear partido</>}</button></div>
  {error&&<p role="alert">{error}</p>}{msg&&<strong role="status">{msg}</strong>}
@@ -44,6 +64,7 @@ export default function Open57({review=false,mine=false,counts={}}:{review?:bool
  <label>Nivel orientativo<input name="skill" required maxLength={44} placeholder="Ej. 3,00 a 3,50 o libre"/></label>
  <label>¿Cuántos jugadores faltan?<select value={spots} onChange={e=>P(+e.target.value)}>{Array.from({length:capacity-1},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}</select></label></div>
  <p>Plazas cubiertas contigo incluido · {capacity-spots} de {capacity}. El resto se ofrece en LAB.</p>
+ {capacity-spots>1&&<div className="prep60"><strong>Hay plazas sin cuenta</strong>Podréis jugar, pero el resultado no contará para el rating. Para registrarlo, ofrece las tres plazas y pide a cada jugador que se apunte.</div>}
  <small>Al publicar compartes tu alias y los datos del partido. La pista se reserva aparte.</small>
  <button className="red57" disabled={busy}>Publicar partido</button></form>:<>
  <div className="bar57">{['Buscar partido','Mis partidos','Resultados'].map((x,i)=><button type="button" key={x} aria-pressed={i===tab} onClick={()=>{T(i);F('')}}>{x}</button>)}
@@ -53,6 +74,7 @@ export default function Open57({review=false,mine=false,counts={}}:{review?:bool
  <small>El nivel es orientativo. Apuntarte comparte tu alias con el grupo. La reserva de pista se gestiona aparte.</small>
  {!visible.length&&<p>{busy?'Actualizando…':error?'Lista no disponible.':tab?'No tienes partidos próximos con este filtro.':'No hay plazas disponibles. Puedes publicar tu partido.'}</p>}
  <div className="grid57">{visible.map(g=>{
+ const task=g.owner&&!g.cancelled?prep[g.id]:undefined
  const d=new Date(g.starts),action=g.owner?'cancel':g.mine?'leave':'join'
  return <article key={g.id}><div className="bar57"><strong>{g.sport} · {g.capacity===4?'Dobles':'Individual'}</strong><b style={{color:g.cancelled?'#b51231':'#087255'}}>{g.cancelled?'Cancelado':g.free===0?'Completo':g.free===1?'Última plaza':g.free+' plazas libres'}</b></div>
  <h3>{d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})} · {d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</h3>
@@ -60,12 +82,15 @@ export default function Open57({review=false,mine=false,counts={}}:{review?:bool
  <div className="bar57"><Users size={17}/> {g.capacity-g.free} de {g.capacity} · {g.owner?'Organizas tú':'Organiza '+g.host}</div>
  <div style={{display:'flex',gap:5}}>{Array.from({length:g.capacity},(_,i)=><span key={i} style={{flex:1,borderRadius:6,height:6,background:i<g.capacity-g.free?'#172542':'#dee5ef'}}/>)}</div>
  {g.players&&<small>En RACKETON · {g.players.join(' · ')}</small>}
+ {task&&<div className="prep60"><strong>{task.guest?'Partido sin rating':task.free?'Faltan jugadores':'Define las parejas'}</strong>
+ {task.guest?<>Hay {task.guest===1?'una plaza reservada sin cuenta':'dos plazas reservadas sin cuenta'}. El acta requiere que todos se apunten desde su cuenta.</>:task.free?<>{task.free===1?'Queda una plaza libre.':'Quedan '+task.free+' plazas libres.'} Para registrar el marcador, cada jugador debe apuntarse antes del inicio.</>:<>Elige a tu compañero antes de empezar para poder registrar el marcador.<button onClick={()=>{H(g);window.scrollTo(0,0)}}>Organizar parejas →</button></>}</div>}
  {g.mine&&<button type="button" className="red57" onClick={()=>{H(g);window.scrollTo(0,0)}}>Chat del partido{counts[g.id]?' · '+counts[g.id]+' sin leer':''}</button>}
  {!g.cancelled&&<button type="button" disabled={busy} className={g.mine?'':'red57'} onClick={()=>{if(!g.mine||window.confirm(g.owner?'¿Cancelar el partido para todos?':'¿Liberar tu plaza?'))void run(action,{id:g.id})}}>{g.owner?'Cancelar partido':g.mine?'Dejar partido':'Apuntarme'}</button>}</article>
  })}</div></>}</>}
  </section>
 }
 const css=`
+.open57 .prep60{display:grid;gap:8px;padding:15px;background:#fff6e6;color:#783c08;border-left:4px solid #e39729;border-radius:12px;line-height:1.45;font-size:14px}
 .open57,.open57 article,.open57 form{display:grid;min-width:0;gap:15px;color:#152239}
 .open57 *{min-width:0;box-sizing:border-box;overflow-wrap:anywhere}
 .open57 .head57,.open57 .bar57{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
