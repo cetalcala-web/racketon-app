@@ -72,7 +72,7 @@ function Results({seed,userId,onChallenge,sport,chat}:Props & {sport:string;chat
    <button type="button" className="outline" style={{minHeight:44}} onClick={()=>chat(p.user_id)}>Abrir chat</button>
    <div style={{background:'#f3f6fb',borderRadius:14,padding:12,display:'grid',gap:9}}><strong style={{fontSize:14}}>¿Cómo quieres jugar?</strong>
    {(sport==='Pádel'||sport==='Pickleball')&&(['partner','rival'] as const).map(role=><button type="button" className={role==='partner'?'outline':'primary'} key={role} onClick={()=>{setInvite({sport:sport as 'Pádel'|'Pickleball',id:p.user_id,name:p.display_name,role});window.scrollTo(0,0)}}>{role==='partner'?'Conmigo · Formar pareja':'Contra mí · Dobles'}</button>)}
-   {(!legacy||sport==='Pickleball')&&<button type="button" className="primary" onClick={()=>{pick(p);window.scrollTo(0,0)}}>{sport==='Pickleball'?'Contra mí · Individual':sport==='Squash'?'Individual':'Individual o dobles'}</button>}
+   <button type="button" className={sport==='Pádel'?'outline':'primary'} onClick={()=>{pick(p);window.scrollTo(0,0)}}>{sport==='Tenis'?'Desafiar en dobles':legacy?'Contra mí · Individual':'Individual o dobles'}</button>
    {sport==='Tenis' && onChallenge && p.user_id !== userId && <button type="button" className="primary" onClick={() => onChallenge({id:p.user_id,name:p.display_name})}>Desafiar en individual</button>}
   </div></article>)}</div>
   {!searched&&<div style={{textAlign:'center',padding:40,color:'#777'}}><Users size={36} style={{margin:'0 auto 12px'}}/><p>Utiliza los filtros para encontrar jugadores de {sport}.</p></div>}

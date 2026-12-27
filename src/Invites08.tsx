@@ -8,6 +8,8 @@ const formats:Record<string,string>={
  'Bádminton':'Al mejor de 3 a 21 (tope 30) o a 15 (tope 21).',
  'Tenis de mesa':'Al mejor de 3, 5 o 7 juegos a 11.',
  'Squash':'Al mejor de 3 o 5 juegos a 11.',
+ 'Tenis':'Dos sets ganados. Desempate a 10 opcional en el tercero.',
+ 'Pádel':'Dos sets ganados. Desempate a 10 opcional en el tercero.',
  'Tenis playa':'Dos sets ganados. El tercero puede ser un desempate a 10.',
  'Pickleball':'Un juego a 11, 15 o 21, o al mejor de 3 a 11.'
 }
@@ -15,7 +17,7 @@ const box:React.CSSProperties={display:'grid',gap:12,padding:18,border:'1px soli
 const row:React.CSSProperties={display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}
 const field:React.CSSProperties={width:'100%',minWidth:0,boxSizing:'border-box',padding:12,border:'1px solid #ccd3de',borderRadius:10,fontSize:16}
 export function Proposal08({sport,rival,people,close}:{sport:string;rival:Person;people:Person[];close:()=>void}){
- const [pair,P]=useState(false),[partner,A]=useState(''),[second,B]=useState(''),[busy,L]=useState(false),[note,N]=useState(''),[done,D]=useState(false)
+ const [pair,P]=useState(sport==='Tenis'),[partner,A]=useState(''),[second,B]=useState(''),[busy,L]=useState(false),[note,N]=useState(''),[done,D]=useState(false)
 
  async function submit(e:React.FormEvent<HTMLFormElement>){
  e.preventDefault();if(!supabase||busy)return
@@ -28,7 +30,7 @@ export function Proposal08({sport,rival,people,close}:{sport:string;rival:Person
  return <form style={box} onSubmit={submit}><small>{sport} · DESAFÍO</small>
  {done?<p role="status">Invitación enviada. Sigue las respuestas en Competir → Desafíos.</p>:<>
  <strong style={{fontSize:22}}>{pair?'Prepara el dobles':'Prepara el individual'}</strong>
- {!['Squash','Pickleball'].includes(sport)&&<div style={row}>{['Individual','Dobles'].map((x,i)=><button type="button" className={pair===!!i?'primary':'outline'} key={x} aria-pressed={pair===!!i} onClick={()=>P(!!i)}>{x}</button>)}</div>}
+ {!['Tenis','Pádel','Pickleball'].includes(sport)&&<div style={row}>{['Individual','Dobles'].map((x,i)=><button type="button" className={pair===!!i?'primary':'outline'} key={x} aria-pressed={pair===!!i} onClick={()=>P(!!i)}>{x}</button>)}</div>}
  <Equipos47 people={people} first={rival} mate={pair?[partner,A]:undefined} second={pair?[second,B]:undefined}/>
  <label>Fecha y hora local<input style={field} required type="datetime-local" name="date"/></label>
  <label>Club o lugar<input style={field} required maxLength={150} name="venue"/></label>
@@ -67,7 +69,7 @@ export function Invites08({user}:{user:string}){
  const canReview=g.author&&(g.players.indexOf(g.author)<half)!==mine
  const names=(side:number)=>g.names.slice((side-1)*half,side*half).join(' + ')
  return <article key={g.id} style={{...box,margin:0,borderLeft:'4px solid '+(g.state==='accepted'?'#078465':'#cc1537')}}>
- <strong>{g.sport} · {g.state==='accepted'?'Aceptado':g.yes_ids.length+' de '+g.players.length+' confirmados'}</strong>
+ <strong>{g.sport} · {g.players.length===4?'Dobles':'Individual'} · {g.state==='accepted'?'Aceptado':g.yes_ids.length+' de '+g.players.length+' confirmados'}</strong>
  <span>{new Date(g.starts).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})} · {g.venue}</span>
  <div style={row}>{g.players.map((id,i)=><span key={id}>{i===g.players.length/2?' vs. ':''}{id===user?'Tú':<button className="outline" onClick={()=>C(id)}>Chat · {g.names[i]}</button>}{g.yes_ids.includes(id)?' ✓':''}</span>)}</div>
   {g.due?<div style={{display:'grid',gap:10}}>
@@ -79,7 +81,7 @@ export function Invites08({user}:{user:string}){
  {g.decision==='review'&&canReview&&<div style={row}><button className="primary" disabled={busy} onClick={()=>{if(window.confirm('¿Confirmar el resultado definitivo '+g.score+'?'))void result(g,'confirm')}}>Confirmar</button><button className="outline" disabled={busy} onClick={()=>void result(g,'dispute')}>Impugnar</button></div>}
  {(!g.rev||g.decision==='disputed')&&<form style={{display:'grid',gap:8}} onSubmit={e=>{e.preventDefault();void result(g,'submit',String(new FormData(e.currentTarget).get('score')).trim().replace(/[,;\s]+/g,' '))}}>
  <strong>{formats[g.sport]}</strong>
- <label>Marcador · equipo 1 primero<input required style={field} name="score" maxLength={60} placeholder={g.sport==='Tenis playa'?'6-4 6-3':g.sport==='Bádminton'?'21-16 21-18':g.sport==='Pickleball'?'11-8 11-7':'11-8 11-7 11-9'}/></label>
+ <label>Marcador · equipo 1 primero<input required style={field} name="score" maxLength={60} placeholder={['Tenis','Pádel','Tenis playa'].includes(g.sport)?'6-4 6-3':g.sport==='Bádminton'?'21-16 21-18':g.sport==='Pickleball'?'11-8 11-7':'11-8 11-7 11-9'}/></label>
  <small>Introduce cada parcial separado por un espacio. El rival debe validar el resultado.</small>
  <button disabled={busy} className="primary">{g.rev?'Enviar corrección':'Enviar marcador'}</button></form>}
  </div>:<div style={row}>{!g.yes_ids.includes(user)&&<button disabled={busy} className="primary" onClick={()=>void load(g.id,'accept')}>Aceptar</button>}
