@@ -38,7 +38,9 @@ export function useGames54(uid:string,enabled:boolean){
  },[uid,enabled])
  return {rows,error}
 }
-export function Agenda54({items,month,change,day,select,open,move,warning,loading,progress}:{items:Item[];month:Date;change:(m:Date)=>void;day:number;select:(d:number)=>void;open:(x:Item)=>void;move:(x:Item)=>void;warning:string;loading:boolean;progress?:{planned:number;done:number}}){
+export function Agenda54({navigate,items,month,change,day,select,open,move,warning,loading,progress}:{navigate?:(target:string)=>void;items:Item[];month:Date;change:(m:Date)=>void;day:number;select:(d:number)=>void;open:(x:Item)=>void;move:(x:Item)=>void;warning:string;loading:boolean;progress?:{planned:number;done:number}}){
+ const now=useClock55()
+ const upcoming=upcoming55(items,now).filter(x=>x.date.length===10?x.date===new Date(now).toLocaleDateString('sv-SE'):time55(x)-now<=86400000)
  const [filter,F]=useState('Todos'),[list,V]=useState(false)
  const y=month.getFullYear(),m=month.getMonth(),today=new Date()
  const key=(n:number)=>new Date(y,m,n).toLocaleDateString('sv-SE')
@@ -52,6 +54,8 @@ export function Agenda54({items,month,change,day,select,open,move,warning,loadin
  <style>{css}</style>
  <header><div><small>MI AGENDA</small><h2>{month.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</h2><span>{all.length} {all.length===1?'actividad':'actividades'}{progress?.planned?' · '+progress.done+' de '+progress.planned+' entrenamientos completados':''}</span></div>
  <div className="buttons54"><button aria-label="Mes anterior" onClick={()=>shift(-1)}><ChevronLeft/></button><button onClick={()=>{change(new Date(today.getFullYear(),today.getMonth(),1));select(today.getDate());V(false);F('Todos')}}>Hoy</button><button aria-label="Mes siguiente" onClick={()=>shift(1)}><ChevronRight/></button></div></header>
+ {upcoming.length>0&&<div className="soon55"><strong>Recordatorios · {upcoming.length}</strong><small> Próximas 24 h y actividades de hoy sin hora</small>
+ {upcoming.map(x=><button type="button" key={x.id} onClick={()=>{const when=new Date(time55(x));change(new Date(when.getFullYear(),when.getMonth(),1));select(when.getDate());F('Todos');V(false);requestAnimationFrame(()=>document.getElementById('event55-'+x.id)?.scrollIntoView({block:'center',behavior:'smooth'}))}}><b>{label55(x,now)}</b><span>{x.title}{x.date.includes('T')?' · '+x.date.slice(11,16):''}</span><ChevronRight size={17}/></button>)}</div>}
  <div className="buttons54">{['Todos',...Object.keys(palette)].map(k=><button key={k} aria-pressed={filter===k} onClick={()=>F(k)}>{k!=='Todos'&&<i style={{background:palette[k as keyof typeof palette]}}/>}{k} · {all.filter(x=>k==='Todos'||x.category===k).length}</button>)}</div>
  {warning&&<div role="status">{warning}</div>}
  <div className="buttons54">{['Calendario','Lista del mes'].map((s,i)=><button key={s} onClick={()=>V(!!i)} aria-pressed={list===!!i}>{s}</button>)}</div>
@@ -64,17 +68,51 @@ export function Agenda54({items,month,change,day,select,open,move,warning,loadin
  <div className="events54" aria-live="polite"><h3>{list?'Actividad del mes':heading(new Date(y,m,day))}</h3>
  {loading&&<p>Cargando agenda…</p>}
  {!rows.length&&!loading&&<div style={{padding:'20px 0'}}><CalendarDays/><p>{filter!=='Todos'?'Sin actividades con este filtro.':'Sin actividades para '+(list?'este mes.':'este día.')}</p>{!list&&filtered.length>0&&<button onClick={()=>V(true)}>Ver las actividades del mes</button>}</div>}
- {rows.map(x=><article key={x.id} style={{borderLeft:'4px solid '+palette[x.category]}}>
+ {rows.map(x=><article id={'event55-'+x.id} key={x.id} style={{borderLeft:'4px solid '+palette[x.category]}}>
  <div className="line54"><b style={{color:palette[x.category]}}>{x.category}</b><small>{statuses[x.status]||x.status}</small></div>
  <strong>{list?x.date.slice(0,10).split('-').reverse().join('/')+' · ':''}{x.date.includes('T')?x.date.slice(11,16):'Hora pendiente'}</strong>
  <b>{x.title}</b><span>{x.subtitle}</span>
  {x.venue&&<small><MapPin size={14}/> {x.venue}</small>}
+ {navigate&&destination55(x)&&<button type="button" onClick={()=>navigate(destination55(x))}>Abrir {destination55(x)} <ChevronRight size={16}/></button>}
  {x.category==='Entrenamientos'&&<div className="buttons54"><button onClick={()=>open(x)}>Ver sesión</button><button onClick={()=>move(x)}>Cambiar día</button></div>}
  </article>)}</div></div></section>
 }
+export function useClock55(){
+ const [now,N]=useState(Date.now)
+ useEffect(()=>{const tick=()=>N(Date.now()),timer=setInterval(tick,30000)
+ window.addEventListener('focus',tick)
+ return()=>{clearInterval(timer);window.removeEventListener('focus',tick)}},[])
+ return now
+}
+export function time55(x:Item){return new Date(x.date.length===10?x.date+'T23:59:59':x.date).getTime()}
+export function upcoming55(items:Item[],now:number){
+ return items.filter(x=>time55(x)>=now&&/^(accepted|confirmed|scheduled|booked|programado|confirmad[ao]|aceptado|inscripción confirmada)(?:$| · )/i.test(x.status)).sort((a,b)=>time55(a)-time55(b))
+}
+export function label55(x:Item,now:number){
+ const today=new Date(now),tomorrow=new Date(now);tomorrow.setDate(today.getDate()+1)
+ const day=x.date.slice(0,10)
+ if(x.date.length===10)return day===today.toLocaleDateString('sv-SE')?'Hoy · sin hora':day===tomorrow.toLocaleDateString('sv-SE')?'Mañana · sin hora':'Sin hora'
+ const mins=Math.ceil((time55(x)-now)/60000)
+ if(mins<=0)return 'Ahora'
+ if(mins<60)return 'En '+mins+' min'
+ if(mins<=1440)return 'En '+Math.floor(mins/60)+' h'+(mins%60?' '+mins%60+' min':'')
+ return new Date(time55(x)).toLocaleDateString('es-ES',{dateStyle:'medium'})
+}
+export function destination55(x:Item){
+ if(x.category==='Entrenamientos')return ''
+ if(x.id.startsWith('chat-'))return 'Mensajes'
+ if(x.id.startsWith('league31-'))return 'Mis ligas'
+ if(x.category==='Competiciones')return 'Mis competiciones'
+ return x.category==='Reservas'?'Mis reservas':'Desafíos'
+}
+
 const css=`
 .agenda54{display:grid;gap:14px;min-width:0;container-type:inline-size;color:#16223c}
 .agenda54 *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+.agenda54 .soon55{display:grid;gap:8px;padding:14px;border:1px solid #e1e5ef;background:white;border-radius:16px}
+.agenda54 .soon55 button{display:grid;grid-template-columns:auto 1fr 18px;text-align:left;background:#f6f7fb;padding:12px}
+.soon55 b{color:#af1031;margin-right:6px}
+.soon55 small{color:#586783}
 .agenda54 header,.agenda54 .line54{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .agenda54 header{position:static;background:linear-gradient(115deg,#101d39 20%,#95112b);padding:22px;border-radius:20px;color:white}
 .agenda54 h2,.agenda54 h3{margin:4px 0;color:inherit;text-transform:none}

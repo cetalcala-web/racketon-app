@@ -1,4 +1,4 @@
-import {Agenda54,useGames54,local54} from './Agenda54'
+import {Agenda54,useGames54,local54,useClock55,upcoming55,time55,label55} from './Agenda54'
 import {Panel53,type Nav53} from './Panel53'
 import {FriendAlerts51,useFriends51} from './FriendAlerts51'
 import {Context31,Inbox31,useMatches31} from './Liga31';
@@ -212,7 +212,7 @@ function preferredPlay(id:string,active:string[]){
  try{const saved=localStorage.getItem('rk-play-'+id);if(saved&&active.includes(saved))return saved}catch{}
  return active[0]||'Tenis'
 }
-function PlayerHome102({nav53,quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{nav53:Nav53;quick:(city:string,level:number,sport:string)=>void;onWallet:()=>void;onHistory:(sport:PlayerHomeSport)=>void;user:User;onTest:(game:string)=>void;onNavigate:(tab:Tab)=>void;onAgenda:()=>void}){
+function PlayerHome102({nav53,quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{nav53:Nav53;quick:(city:string,level:number,sport:string)=>void;onWallet:()=>void;onHistory:(sport:PlayerHomeSport)=>void;user:User;onTest:(game:string)=>void;onNavigate:(tab:Tab)=>void;onAgenda:(date?:string)=>void}){
  const [expanded53,X53]=useState(false)
  const [play,setPlay]=useState('Tenis')
  function pickPlay(x:string){
@@ -507,9 +507,11 @@ function TrainingPlanner122({userId}:{userId:string}){
 type AgendaEvent121={id:string;date:string;title:string;category:'Desafíos'|'Competiciones'|'Reservas'|'Entrenamientos';subtitle:string;status:string;venue:string};
 function trainingDate126(date:Date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
 function trainingMonday126(date:Date){const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());d.setDate(d.getDate()-(d.getDay()+6)%7);return d}
-function PlayerAgenda121({userId,compact}:{userId:string;compact?:()=>void}){
- const [month,setMonth]=useState(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)});
- const [selected,setSelected]=useState(()=>new Date().getDate());
+function PlayerAgenda121({userId,compact,initial55,navigate}:{userId:string;compact?:(date?:string)=>void;initial55?:string;navigate?:(target:string)=>void}){
+ const now55=useClock55()
+ const start55=initial55?new Date(initial55.slice(0,10)+'T12:00:00'):new Date()
+ const [month,setMonth]=useState(()=>{const d=start55;return new Date(d.getFullYear(),d.getMonth(),1)});
+ const [selected,setSelected]=useState(()=>start55.getDate());
  const [filter,setFilter]=useState('Todos');
  const [view,setView]=useState<'calendario'|'lista'>('calendario');
  const [events,setEvents]=useState<AgendaEvent121[]>([]);
@@ -621,16 +623,15 @@ function PlayerAgenda121({userId,compact}:{userId:string;compact?:()=>void}){
  const shift=(delta:number)=>{setMonth(new Date(y,m+delta,1));setSelected(1)};
  const displayTime=(date:string)=>date.includes('T')?date.slice(11,16):'Hora pendiente';
  if(compact){
-  const time=(e:AgendaEvent121)=>new Date(e.date.length===10?e.date+'T23:59:59':e.date).getTime()
-  const next=calendarEvents.filter(e=>time(e)>=Date.now()&&!/cancel|declin|rechaz|realizado|pending|completed|expired|invited|disputed|Resultado confirmado|en revisión/i.test(e.status)).sort((a,b)=>time(a)-time(b))[0]
-  const when=next?new Date(time(next)):null
-  return <article className="r31-next"><div className="r31-line"><small>PRÓXIMA ACTIVIDAD</small><CalendarDays size={21}/></div>
+  const next=upcoming55(calendarEvents,now55)[0]
+  const when=next?new Date(time55(next)):null
+  return <article className="r31-next"><div className="r31-line"><small>PRÓXIMA ACTIVIDAD</small>{next&&time55(next)-now55<=86400000&&<b style={{color:'#ac1331'}}>{label55(next,now55)}</b>}<CalendarDays size={21}/></div>
   {when&&next?<><div className="r31-day">{when.getDate()} <b>{when.toLocaleDateString('es-ES',{month:'short',weekday:'short'})}</b></div>
   <h3>{next.title}</h3><p>{next.subtitle}</p><p>{next.date.length>10?when.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):next.category==='Competiciones'?'Inicio de competición':'Hora pendiente'} · {next.venue}</p></>:<><h3>{loading?'Consultando agenda…':warning||partial||extra54.error?'Agenda incompleta':'Tu agenda está libre'}</h3><p>Consulta tus entrenamientos y encuentros acordados.</p></>}
-  <button onClick={compact}>Abrir mi agenda <ArrowRight size={16}/></button></article>
+  <button onClick={()=>compact(next?.date)}>{next?'Ver día en mi agenda':'Abrir mi agenda'} <ArrowRight size={16}/></button></article>
  }
  return <div className="rkt-agenda">
-  {lab40?<Agenda54 items={calendarEvents} month={month} change={setMonth} day={selected} select={setSelected} loading={loading} warning={[warning,partial?'Faltan datos de la agenda.':'',extra54.error?'No se pudieron cargar todos los desafíos.':''].filter(Boolean).join(' ')} progress={training?trainingStats:undefined} move={e=>{setMoving(e.id);setTargetDate(e.date.slice(0,10));setMoveError('');setTimeout(()=>document.querySelector('.rkt-agenda-move-panel')?.scrollIntoView({block:'center'}),0)}} open={e=>{const original=e.id.replace('training-','');if(!training?.start_date)return;const delta=Math.round((new Date(original+'T12:00:00').getTime()-new Date(training.start_date+'T12:00:00').getTime())/86400000);const week=Math.floor(delta/7)+1;const day=((new Date(original+'T12:00:00').getDay()+6)%7);window.dispatchEvent(new CustomEvent('racketon-open-training',{detail:{week,day,date:e.date}}));document.getElementById('racketon-training-plan')?.scrollIntoView({behavior:'smooth'});}}/>:<>
+  {lab40?<Agenda54 navigate={navigate} items={calendarEvents} month={month} change={setMonth} day={selected} select={setSelected} loading={loading} warning={[warning,partial?'Faltan datos de la agenda.':'',extra54.error?'No se pudieron cargar todos los desafíos.':''].filter(Boolean).join(' ')} progress={training?trainingStats:undefined} move={e=>{setMoving(e.id);setTargetDate(e.date.slice(0,10));setMoveError('');setTimeout(()=>document.querySelector('.rkt-agenda-move-panel')?.scrollIntoView({block:'center'}),0)}} open={e=>{const original=e.id.replace('training-','');if(!training?.start_date)return;const delta=Math.round((new Date(original+'T12:00:00').getTime()-new Date(training.start_date+'T12:00:00').getTime())/86400000);const week=Math.floor(delta/7)+1;const day=((new Date(original+'T12:00:00').getDay()+6)%7);window.dispatchEvent(new CustomEvent('racketon-open-training',{detail:{week,day,date:e.date}}));document.getElementById('racketon-training-plan')?.scrollIntoView({behavior:'smooth'});}}/>:<>
   <div className="rkt-agenda-intro"><div><span className="rkt-agenda-kicker">TU ACTIVIDAD</span><h2>Calendario personal</h2><p>Tus entrenamientos de la temporada y tus partidos, juntos en un calendario.</p></div><CalendarDays size={29}/></div>
   <div className="rkt-agenda-toolbar"><div className="rkt-agenda-month"><button type="button" onClick={()=>shift(-1)} aria-label="Mes anterior">‹</button><strong>{month.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</strong><button type="button" onClick={()=>shift(1)} aria-label="Mes siguiente">›</button></div><div className="rkt-agenda-view"><button type="button" className={view==='calendario'?'active':''} onClick={()=>setView('calendario')}>Calendario</button><button type="button" className={view==='lista'?'active':''} onClick={()=>setView('lista')}>Lista</button></div></div>
   {training&&<div className="rkt-agenda-progress"><strong>Entrenamientos del mes</strong><span>{trainingStats.done} de {trainingStats.planned} completados</span><div><i style={{width:(trainingStats.planned?100*trainingStats.done/trainingStats.planned:0)+'%'}}/></div></div>}
@@ -1272,7 +1273,8 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  useEffect(()=>{let live=true,running=false;setUnread(0);const load=async()=>{if(!supabase||running||document.hidden)return;running=true;try{const r=await supabase.rpc('racketon_chat_unread_187').abortSignal(AbortSignal.timeout(10000));if(live&&!r.error)setUnread(Number(r.data)||0)}catch{}finally{running=false}};void load();const t=setInterval(load,5000);window.addEventListener('focus',load);return()=>{live=false;clearInterval(t);window.removeEventListener('focus',load)}},[user.id]);
 
  const [seed,setSeed]=useState<{city:string;level:number;sport:string}|undefined>()
- const go=(next:PlayerArea,child?:string)=>{setSeed(undefined);setArea(next);setSub(child||playerArchitecture.find(x=>x.name===next)!.children[0]);window.scrollTo?.({top:0,behavior:'smooth'});};
+ const [agenda55,setAgenda55]=useState<string>()
+ const go=(next:PlayerArea,child?:string)=>{setAgenda55(undefined);setSeed(undefined);setArea(next);setSub(child||playerArchitecture.find(x=>x.name===next)!.children[0]);window.scrollTo?.({top:0,behavior:'smooth'});};
 
  const planned:Record<string,string>={
  'Mi agenda':'Calendario unificado de partidos, competiciones, reservas y actividades. Vistas calendario/lista y filtros.',
@@ -1359,7 +1361,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  if(k==='challenge')go('Competir','Desafíos')
  if(k==='book')go('Reservas','Buscar pistas')
  if(k==='profile'){setDataTab('Datos personales');go('Inicio','Mis datos')}
- }}} quick={(city,level,sport)=>{go("Competir","Buscar jugadores");setSeed({city,level,sport})}} onWallet={()=>{setDataTab('Mi monedero');go('Inicio','Mis datos')}} onHistory={x=>{setHistorySport(x);go('Clasificaciones','Historial')}} onTest={openTest} user={user} onAgenda={()=>go('Inicio','Mi agenda')} onNavigate={(old:Tab)=>{if(old==='Jugadores')go('Competir','Buscar jugadores');else if(old==='Desafíos')go('Competir','Desafíos');else if(old==='Rankings')go('Clasificaciones','Clasificaciones RACKETON');else if(old==='Mis ligas')go('Competir','Mis ligas');else if(old==='Perfil'){setDataTab('Datos personales');go('Inicio','Mis datos')}else if(old==='Reservas')go('Reservas');else if(old==='Torneos')go('Competir','Explorar competiciones');}}/></PlayerStart>:
+ }}} quick={(city,level,sport)=>{go("Competir","Buscar jugadores");setSeed({city,level,sport})}} onWallet={()=>{setDataTab('Mi monedero');go('Inicio','Mis datos')}} onHistory={x=>{setHistorySport(x);go('Clasificaciones','Historial')}} onTest={openTest} user={user} onAgenda={date=>{go('Inicio','Mi agenda');setAgenda55(date)}} onNavigate={(old:Tab)=>{if(old==='Jugadores')go('Competir','Buscar jugadores');else if(old==='Desafíos')go('Competir','Desafíos');else if(old==='Rankings')go('Clasificaciones','Clasificaciones RACKETON');else if(old==='Mis ligas')go('Competir','Mis ligas');else if(old==='Perfil'){setDataTab('Datos personales');go('Inicio','Mis datos')}else if(old==='Reservas')go('Reservas');else if(old==='Torneos')go('Competir','Explorar competiciones');}}/></PlayerStart>:
   area==='Competir'&&sub==='Mis competiciones'?<PlayerCompetitions136 userId={user.id}/>:
   area==='Competir'&&sub==='Explorar competiciones'?<CompetitionExplorer130 userId={user.id}/>:
   area==='Competir'&&sub==='Buscar jugadores'?<div style={navCard}><PlayerSearch key={seed?"quick":"manual"} seed={seed} userId={user.id} onChallenge={p=>{onChallenge(p);go('Competir','Desafíos')}}/></div>:
@@ -1368,7 +1370,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   area==='Competir'&&sub==='Mis ligas'?<Context31.Provider value={{user:user.id,book:()=>go('Reservas','Buscar pistas')}}><PlayerLeagues userId={user.id}/></Context31.Provider>:
   area==='Clasificaciones'&&sub==='Mi rating'?lab40?<Rating40 user={user.id} key={user.id}/>:<><div style={navCard}><h2>Mi rating y perfil competitivo</h2><TennisCompetitiveProfile userId={user.id}/></div><div style={navCard}><h2>Simulador de rating · Tenis</h2><TennisRatingSimulation1091 userId={user.id}/></div></>:
   area==='Clasificaciones'&&sub==='Historial'?<div style={navCard}><History11 key={user.id} user={user.id} initial={historySport}><TennisRatingHistory userId={user.id}/></History11></div>:
-  area==='Inicio'&&sub==='Mi agenda'?<PlayerAgenda121 userId={user.id}/>: 
+  area==='Inicio'&&sub==='Mi agenda'?<PlayerAgenda121 userId={user.id} initial55={agenda55} navigate={target=>{if(target==='Mensajes')setChatPeer('');go(target==='Mensajes'?'Inicio':target==='Mis reservas'?'Reservas':'Competir',target)}}/>: 
   area==='Inicio'&&sub==='Mensajes'?<Messages38 key={user.id+chatPeer} initialPeer={chatPeer} user={user.id} book={()=>go('Reservas','Buscar pistas')} counts={counts37.rooms} direct={direct37}/>: 
   area==='Inicio'&&sub==='Avisos'?<><Inbox31 counts={counts37.rooms} key={user.id} user={user.id} book={()=>go('Reservas','Buscar pistas')}/><PendingNotices193 userId={user.id} onNavigate={go}/><PlayerNotices128 userId={user.id} onNavigate={go}/></>: 
   area==='Inicio'&&sub==='Mis datos'?<div className="rkt-personal-section">
