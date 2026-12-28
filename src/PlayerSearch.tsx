@@ -13,6 +13,18 @@ function slot56(text:string,n:number){
  if(!n||!s||/\b(no|excepto|salvo|menos|sin|nunca)\b/.test(s))return false
  return [/^$/,/\bmananas?\b/,/\btardes?\b/,/\bnoches?\b/,/\b(fines? de semana|fin de semana|findes?|sabados?|domingos?)\b/][n].test(s)
 }
+function covers82(text:string,start:string,end:string){
+ const s=plain56(text)
+ if(!start||!end||start>=end||/\b(no|excepto|salvo|menos|sin|nunca|ocupad[oa]|indisponible)\b/.test(s))return false
+ const mins=(h:string,m='0')=>Number(h)*60+Number(m)
+ const parse=(v:string)=>mins(v.slice(0,2),v.slice(3))
+ const range=/(?:^|[^\d:./-])([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*h?\s*(?:[-–—]|a|hasta)\s*([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*h?(?![\d:./-])/g
+ for(const m of s.matchAll(range)){
+ if(!m[2]&&!m[4]&&!/\bh|\d+h|\sa\s|hasta/.test(m[0])&&+m[1]<7)continue
+ if(mins(m[1],m[2])<=parse(start)&&mins(m[3],m[4])>=parse(end))return true
+ }
+ return false
+}
 function ranked56(players:Player[],city:string,target:number|null,slot:number,query:string,order:string){
  const key=plain56(query)
  return players.filter(p=>plain56(p.display_name).includes(key)).map(p=>{
@@ -72,11 +84,15 @@ function Results({seed,userId,onChallenge,sport,chat}:Props & {sport:string;chat
  const [goal,G]=useState(seed?.level?String(seed.level):'')
  const [near,N]=useState(seed?.city||'')
  const target=goal.trim()!==''&&Number.isFinite(+goal)&&+goal>=0&&+goal<=(legacy?20:10)?+goal:null
- const ranked=ranked56(players,near,target,slot,query,order)
+ const [from82,fromSet]=useState(''),[to82,toSet]=useState(''),[strict82,strictSet]=useState(false)
+ const valid82=!!from82&&!!to82&&from82<to82
+ const base82=ranked56(players,near,target,slot,query,order).map(r=>({...r,fit:covers82(r.p.availability,from82,to82)}))
+ const hits82=base82.filter(x=>x.fit)
+ const ranked=valid82?(strict82?hits82:[...hits82,...base82.filter(x=>!x.fit)]):base82
  const request=useRef(0)
  async function search(all=false) {
   const token=++request.current
-  if(all){Q('');setCountry('');setCity('');setMin(sport==='Tenis'?'1':'0');setMax(legacy?'20':'10');setAvailability('')}
+  if(all){N('');Q('');setCountry('');setCity('');setMin(sport==='Tenis'?'1':'0');setMax(legacy?'20':'10');setAvailability('')}
   if (!supabase) {setError('Conexión no disponible');return}
   const low = all?(sport==='Tenis'?1:0):Number(min), high = all?(legacy?20:10):Number(max);
   if (!Number.isFinite(low) || !Number.isFinite(high) || low < (sport==='Tenis'?1:0) || high > (legacy?20:10) || low > high) { setError('Introduce un intervalo válido.'); return; }
@@ -97,6 +113,13 @@ function Results({seed,userId,onChallenge,sport,chat}:Props & {sport:string;chat
  <label>Ordenar por<select value={order} onChange={e=>O(e.target.value)}><option value="match">Horario, ciudad y nivel</option><option value="level">Nivel más cercano</option><option value="city">Ciudad primero</option></select></label></div>
  {goal!==''&&target==null&&<small>Revisa el nivel de referencia.</small>}
  <div className="slots56">{slots56.map((text,i)=><button type="button" aria-pressed={i===slot} key={i} onClick={()=>H(i)}>{text}</button>)}</div>
+ <style>{`.find56 .hours82{border:1px solid #ffffff45;border-radius:16px;background:#ffffff0d;display:flex;align-items:end;flex-wrap:wrap;gap:12px;padding:14px;margin:12px 0;min-width:0}.hours82 legend{padding:0 6px;font-weight:700;color:white}.find56 .hours82 label{display:grid;gap:5px;color:white;font-size:14px;flex:1 1 115px;min-width:0}.find56 .hours82 input,.find56 .hours82 button{min-height:44px;background:white;color:#14213c;border-radius:11px;border:1px solid #ddd;padding:8px;font-size:15px;box-sizing:border-box;min-width:0;width:100%}.find56 .hours82 button{flex:1 1 130px;cursor:pointer;font-weight:700}.find56 .hours82 button[aria-pressed=true]{background:#b70830;color:white}.find56 .hours82 :focus-visible{outline:3px solid #ffbdce;outline-offset:3px}.find56 .hours82 p{flex-basis:100%;margin:0;color:white;font-size:14px;line-height:1.5}`}</style>
+ <fieldset className="hours82"><legend>¿A qué hora quieres jugar?</legend>
+ <label>Desde<input type="time" value={from82} onChange={e=>fromSet(e.target.value)}/></label>
+ <label>Hasta<input type="time" value={to82} onChange={e=>toSet(e.target.value)}/></label>
+ {valid82&&<button type="button" aria-pressed={strict82} onClick={()=>strictSet(!strict82)}>Solo compatibles</button>}
+ {(from82||to82)&&<button type="button" onClick={()=>{fromSet('');toSet('');strictSet(false)}}>Quitar horario</button>}
+ <p role="status">{valid82?(searched&&!busy&&!error?hits82.length+' de '+base82.length+' perfiles indican una franja que cubre todo el horario. ':'')+'Se compara la hora escrita en el perfil. Confirma el día por chat.':from82&&to82?'La hora final debe ser posterior al inicio, dentro del mismo día.':'Opcional. Indica ambas horas para priorizar franjas como 18:00–20:00.'}</p></fieldset>
  <small>Estas preferencias ordenan los perfiles visibles{near?' · Ciudad de referencia: '+near:''}. Confirma la hora por chat.</small></div>
  <div style={{padding:16,background:'#fff',border:'1px solid #e7e7eb',borderRadius:15}}>
    {busy&&<p role="status">Buscando rivales…</p>}
@@ -112,9 +135,9 @@ function Results({seed,userId,onChallenge,sport,chat}:Props & {sport:string;chat
    </form></details>
   </div>
   {error&&<p role="alert" style={{color:'#b42332'}}>{error}</p>}
-  {searched&&!busy&&!error&&<strong role="status">{!ranked.length?query?'No hay coincidencias en esta lista. Prueba otro nombre o amplía la búsqueda.':'Sin coincidencias. Amplía la búsqueda o revisa los filtros.':ranked.length+(ranked.length===1?' jugador visible':' jugadores visibles')}</strong>}
-  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(285px,100%),1fr))',gap:14}}>{ranked.map(({p,time,local,diff})=><article key={p.user_id} className="card56">
-   <div className="tags56">{time&&<span>{slots56[slot]} en su perfil</span>}{local&&<span>Misma ciudad</span>}{Number.isFinite(diff)&&<span>{diff===0?'Mismo nivel':'Diferencia · '+diff.toLocaleString('es-ES',{maximumFractionDigits:3})}</span>}</div>
+  {searched&&!busy&&!error&&<strong role="status">{!ranked.length?valid82&&strict82&&base82.length?'Ningún perfil indica esa franja completa. Desactiva «Solo compatibles» para ver los demás.':query?'No hay coincidencias en esta lista. Prueba otro nombre o amplía la búsqueda.':'Sin coincidencias. Amplía la búsqueda o revisa los filtros.':ranked.length+(ranked.length===1?' jugador visible':' jugadores visibles')}</strong>}
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(285px,100%),1fr))',gap:14}}>{ranked.map(({p,time,local,diff,fit})=><article key={p.user_id} className="card56">
+   <div className="tags56">{valid82&&<span>{fit?'Horario compatible':'Horario por comprobar'}</span>}{time&&<span>{slots56[slot]} en su perfil</span>}{local&&<span>Misma ciudad</span>}{Number.isFinite(diff)&&<span>{diff===0?'Mismo nivel':'Diferencia · '+diff.toLocaleString('es-ES',{maximumFractionDigits:3})}</span>}</div>
    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12}}><div style={{display:'flex',alignItems:'center',gap:10}}>{photos[p.user_id]?<img src={photos[p.user_id]} alt={'Foto de '+p.display_name} style={{width:56,height:56,borderRadius:'50%',objectFit:'cover'}}/>:<span style={{width:56,height:56,borderRadius:'50%',display:'grid',placeItems:'center',background:'#f1f5f9'}}><Users size={25} color="#c8102e"/></span>}<strong style={{fontSize:18}}>{p.display_name}</strong></div></div>
    <div style={{display:'flex',alignItems:'center',gap:6,color:'#64646d',fontSize:14}}><MapPin size={15}/>{[p.city,p.country].filter(Boolean).join(', ')||'Ubicación sin indicar'}</div>
     {p.rating==null?<small>Sin evaluar</small>:<div style={{display:'flex',alignItems:'baseline',gap:10}}><strong style={{fontSize:30,color:'#c8102e'}}>{Number(p.rating).toFixed(sport==='Pickleball'?3:2).replace('.',',')}</strong><span style={{fontSize:12,color:'#65656c'}}>RACKETON · {p.rating_status==='provisional'?'Provisional':p.rating_status==='consolidated'?'Consolidado':'En calibración'}</span></div>}
