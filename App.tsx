@@ -1,3 +1,9 @@
+import {useCount59} from './Results59'
+import {useCounts58} from './Room58'
+import Open57,{usePrep60} from './Open57'
+import {Agenda54,useGames54,local54,useClock55,upcoming55,time55,label55} from './Agenda54'
+import {Panel53,type Nav53} from './Panel53'
+import {FriendAlerts51,useFriends51} from './FriendAlerts51'
 import {Context31,Inbox31,useMatches31} from './Liga31';
 import './Competir24.css'
 import {Users as Pair241,UserRound as Single241,ShieldCheck as Shield241,MapPin as Pin24,CalendarDays as Cal24,Clock3 as Clock24,ArrowRight as Arrow24,SlidersHorizontal as Filter24} from 'lucide-react'
@@ -28,7 +34,8 @@ import RacketonDoubles107 from './RacketonDoubles107';
 import TennisRatingHistory from './TennisRatingHistory';
 import TennisRatingSimulation1091 from './TennisRatingSimulation1091';
 import TennisCompetitiveProfile from './TennisCompetitiveProfile';
-import {useLeague37,Rating37,Badge37} from './Liga31';
+import {Rating40,lab40} from './Rating40';
+import {useLeague37,Badge37} from './Liga31';
 import {ClubPortal,PlayerLeagues,Pending35Alert} from './RacketonAccess085';
 import ClubRankingsAdmin084 from './ClubRankingsAdmin084';
 
@@ -159,8 +166,13 @@ function PlayerProfile({user,mode='personal'}:{user:User;mode?:'personal'|'priva
   }
   if(loadFailed)return <section className="rkt-personal-card"><p role="alert">No hemos podido leer tu ficha completa. La edición está pausada para proteger tus datos.</p><button className="primary" onClick={()=>reload(v=>v+1)}>Reintentar</button></section>
   return <div className="rkt-personal-wrap">
-    <div className="rkt-personal-account"><div className="rkt-personal-account-icon"><ShieldCheck size={21}/></div><div><strong>Cuenta RACKETON</strong><span>{user.email}</span></div><span className="rkt-personal-account-state">Cuenta activa</span></div>
-    {loading?<div className="rkt-personal-card" style={{padding:28}}>Cargando información...</div>:<form onSubmit={save} className="rkt-personal-form">
+    <style>{'.hero72{background:linear-gradient(112deg,#111b31 35%,#751333);border-radius:18px;padding:22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:white;overflow-wrap:anywhere}.hero72>div{flex:1;min-width:145px}.hero72 b{display:block;font-size:23px;margin:6px 0}.hero72 small{font-weight:700;letter-spacing:1px;color:#ffbdcb}.hero72 span{padding:9px 13px;background:#ffffff20;border-radius:12px;font-size:14px}.hero72 img,.hero72 i{width:62px;height:62px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:white;color:#aa1032;font-size:23px;font-weight:800;font-style:normal}.rkt-personal-wrap .rkt-personal-email{overflow-wrap:anywhere}.rkt-personal-wrap .rkt-personal-toggles label:has(input:checked){background:#edf8f4;border-radius:12px}'}</style>
+    {!loading&&<header className="hero72">
+    {photoUrl?<img src={photoUrl} alt=""/>:<i aria-hidden="true">{details.display_name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'R'}</i>}
+    <div><small>{mode==='privacy'?'VISTA PREVIA · PRIVACIDAD':'MI FICHA'}</small><b>{details.display_name.trim()||'Tu nombre o alias'}</b>{[details.city,country].filter(Boolean).join(' · ')}</div>
+    <span>{!discoverable?'Búsqueda desactivada':!country.trim()||!details.city.trim()||!details.display_name.trim()?'Ficha por completar':'Búsqueda activada'}</span>
+    </header>}
+    {loading?<div className="rkt-personal-card" style={{padding:28}}>Cargando información...</div>:<form onSubmit={save} className="rkt-personal-form" onChange={e=>{if(!(e.target instanceof HTMLInputElement && e.target.type==="file"))setMessage("Cambios sin guardar")}}>
       {mode==='personal'?<>
       <div className="rkt-personal-card">
         <div className="rkt-personal-card-title"><div><h2>Fotografía de perfil</h2><p>Personaliza cómo te ven otros jugadores en RACKETON.</p></div></div>
@@ -179,9 +191,10 @@ function PlayerProfile({user,mode='personal'}:{user:User;mode?:'personal'|'priva
           <label>Nacionalidad (opcional)<CountrySelect value={nationality} onChange={setNationality} style={fieldStyle}/></label>
         </div>
       </div>
-      <div className="rkt-personal-card"><div className="rkt-personal-card-title"><div><h2>Mi cuenta</h2><p>Información de acceso a la aplicación.</p></div></div><div className="rkt-personal-email"><span>Correo electrónico de acceso</span><strong>{user.email}</strong><small>El cambio de correo y contraseña se gestionará desde Configuración.</small></div></div>
-      </>:<div className="rkt-personal-card"><div className="rkt-personal-card-title"><div><h2>Privacidad y visibilidad</h2><p>Tu perfil aparece en las búsquedas por defecto. Puedes ocultarlo cuando quieras.</p></div></div>
-        <div className="rkt-personal-toggles"><label><input type="checkbox" checked={discoverable} onChange={e=>setDiscoverable(e.target.checked)}/><span><strong>Permitir que otros jugadores encuentren mi perfil</strong><small>Tu perfil es público por defecto. Si desactivas esta opción, dejarás de aparecer en las búsquedas y no recibirás nuevos desafíos de jugadores que te descubran allí. Tu correo electrónico y tus datos de contacto siempre serán privados.</small></span></label><label><input type="checkbox" checked={showNationality} onChange={e=>setShowNationality(e.target.checked)}/><span><strong>Mostrar mi nacionalidad</strong><small>Permite que otros jugadores vean tu nacionalidad en el perfil público.</small></span></label></div>
+      <div className="rkt-personal-card"><div className="rkt-personal-card-title"><div><h2>Mi cuenta</h2><p>Información de acceso a la aplicación.</p></div></div><div className="rkt-personal-email"><span>Correo electrónico de acceso</span><strong>{user.email}</strong><small>Consulta las opciones de acceso en Configuración.</small></div></div>
+      <details className="rkt-personal-card"><summary style={{cursor:'pointer',fontWeight:700}}>Mi identificador para Familia</summary><p>Si necesitas vincular tu ficha, comparte este identificador solo con tu padre, madre o tutor legal. Puedes seleccionarlo y copiarlo.</p><code style={{userSelect:'all',overflowWrap:'anywhere'}}>{user.id}</code></details>
+      </>:<div className="rkt-personal-card"><div className="rkt-personal-card-title"><div><h2>Privacidad y visibilidad</h2><p>Elige cómo te encuentran otros jugadores. Pulsa Guardar cambios para aplicar tus preferencias.</p></div></div>
+        <div className="rkt-personal-toggles"><label><input type="checkbox" checked={discoverable} onChange={e=>{setDiscoverable(e.target.checked);setMessage("Cambios sin guardar")}}/><span><strong>Permitir que otros jugadores encuentren mi perfil</strong><small>Tu perfil es público por defecto. Si desactivas esta opción, dejarás de aparecer en las búsquedas y no recibirás nuevos desafíos de jugadores que te descubran allí. Tu correo electrónico y tus datos de contacto siempre serán privados.</small></span></label><label><input type="checkbox" checked={showNationality} onChange={e=>{setShowNationality(e.target.checked);setMessage("Cambios sin guardar")}}/><span><strong>Mostrar mi nacionalidad</strong><small>Permite que otros jugadores vean tu nacionalidad en el perfil público.</small></span></label></div>
         {discoverable&&(!country.trim()||!details.city.trim()||!details.display_name.trim())&&<p className="rkt-personal-warning">Para aparecer en el buscador, completa el nombre, la localidad y el país en Datos personales.</p>}
       </div>}
       <div className="rkt-personal-save"><button className="primary" type="submit" disabled={saving}>{saving?'Guardando...':'Guardar cambios'}</button>{message&&<span role="status" style={{color:message.includes('correctamente')?'#137442':'#b42332',fontWeight:650,fontSize:13}}>{message}</span>}</div>
@@ -208,7 +221,8 @@ function preferredPlay(id:string,active:string[]){
  try{const saved=localStorage.getItem('rk-play-'+id);if(saved&&active.includes(saved))return saved}catch{}
  return active[0]||'Tenis'
 }
-function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{quick:(city:string,level:number,sport:string)=>void;onWallet:()=>void;onHistory:(sport:PlayerHomeSport)=>void;user:User;onTest:(game:string)=>void;onNavigate:(tab:Tab)=>void;onAgenda:()=>void}){
+function PlayerHome102({nav53,quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory}:{nav53:Nav53;quick:(city:string,level:number,sport:string)=>void;onWallet:()=>void;onHistory:(sport:PlayerHomeSport)=>void;user:User;onTest:(game:string)=>void;onNavigate:(tab:Tab)=>void;onAgenda:(date?:string)=>void}){
+ const [expanded53,X53]=useState(false)
  const [play,setPlay]=useState('Tenis')
  function pickPlay(x:string){
  setPlay(x)
@@ -304,8 +318,11 @@ function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory
   ['Mis ligas',Trophy,()=>onNavigate('Mis ligas')],['Mis desafíos',Swords,()=>onNavigate('Desafíos')],
   ['Reservar pista',MapPin,()=>onNavigate('Reservas')],['Competiciones',Trophy,()=>onNavigate('Torneos')]]
  if(loading)return <p role="status">Cargando tu panel…</p>
+ if(lab40&&!expanded53)return <><Panel53 nav={nav53} name={name} city={city} photo={homePhoto} play={play} pick={pickPlay} quick={(n,x)=>quick(city,n,x)} agenda={<PlayerAgenda121 userId={user.id} compact={onAgenda}/>}/>
+ {missing?<button type="button" className="outline" onClick={()=>onNavigate('Perfil')}>Revisar mi ficha deportiva</button>:<button type="button" className="outline" onClick={()=>{X53(true);window.scrollTo(0,0)}}>Ver panel anterior y retos semanales →</button>}</>
  if(missing)return <div className="rkt-personal-card"><h2>Comprueba tu ficha</h2><p role="alert">No se han podido verificar todos tus datos. Si ya tenías nivel, comprueba la cuenta y no repitas el test.</p><button className="primary" onClick={()=>setAgain(v=>v+1)}>Reintentar</button> <button className="outline" onClick={()=>onNavigate('Perfil')}>Consultar mi cuenta</button></div>
  return <section className="r31">
+ {lab40&&<button type="button" onClick={()=>X53(false)}>← Volver a Mi panel</button>}
  {error&&<p role="status">{error}</p>}
  {options.length>1&&<div role="group" aria-label="Elige deporte para jugar" style={{display:'flex',flexWrap:'wrap',gap:6}}>{options.map(x=><button type="button" key={x} aria-pressed={x===play} onClick={()=>pickPlay(x)} style={{cursor:'pointer',minHeight:44,borderRadius:24,border:'1px solid #dfe2e9',padding:'8px 15px',background:x===play?'#10192f':'white',color:x===play?'white':'#10192f',fontWeight:700}}>{x==='Tenis de mesa'?'Ping pong':x}</button>)}</div>}
  <button type="button" onClick={()=>quick(city,Number(playLevel)||0,play)} style={{width:'100%',display:'flex',gap:14,alignItems:'center',textAlign:'left',padding:'16px 20px',border:0,borderRadius:16,background:'linear-gradient(115deg,#ab0026,#e3193f)',color:'white',cursor:'pointer'}}>
@@ -347,7 +364,7 @@ function PlayerHome102({quick,user,onNavigate,onAgenda,onTest,onWallet,onHistory
 type PlayerArea = 'Inicio'|'Competir'|'Clasificaciones'|'Reservas';
 const playerArchitecture: {name:PlayerArea;children:string[]}[] = [
  {name:'Inicio',children:['Mi panel','Mis datos','Mi agenda','Avisos','Mensajes']},
- {name:'Competir',children:['Explorar competiciones','Mis ligas','Mis competiciones','Buscar jugadores','Desafíos']},
+ {name:'Competir',children:['Explorar competiciones','Mis ligas','Mis competiciones',...(lab40?['Partidos abiertos']:[]),'Buscar jugadores','Desafíos']},
  {name:'Clasificaciones',children:['Clasificaciones RACKETON','Mi rating','Historial']},
  {name:'Reservas',children:['Buscar pistas','Mis reservas','Mis clubes']}
 ];
@@ -496,12 +513,14 @@ function TrainingPlanner122({userId}:{userId:string}){
  </div>
 }
 
-type AgendaEvent121={id:string;date:string;title:string;category:'Desafíos'|'Competiciones'|'Reservas'|'Entrenamientos';subtitle:string;status:string;venue:string};
+type AgendaEvent121={end75?:string;id:string;date:string;title:string;category:'Desafíos'|'Competiciones'|'Reservas'|'Entrenamientos';subtitle:string;status:string;venue:string};
 function trainingDate126(date:Date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
 function trainingMonday126(date:Date){const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());d.setDate(d.getDate()-(d.getDay()+6)%7);return d}
-function PlayerAgenda121({userId,compact}:{userId:string;compact?:()=>void}){
- const [month,setMonth]=useState(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)});
- const [selected,setSelected]=useState(()=>new Date().getDate());
+function PlayerAgenda121({userId,compact,initial55,navigate}:{userId:string;compact?:(date?:string)=>void;initial55?:string;navigate?:(target:string)=>void}){
+ const now55=useClock55()
+ const start55=initial55?new Date(initial55.slice(0,10)+'T12:00:00'):new Date()
+ const [month,setMonth]=useState(()=>{const d=start55;return new Date(d.getFullYear(),d.getMonth(),1)});
+ const [selected,setSelected]=useState(()=>start55.getDate());
  const [filter,setFilter]=useState('Todos');
  const [view,setView]=useState<'calendario'|'lista'>('calendario');
  const [events,setEvents]=useState<AgendaEvent121[]>([]);
@@ -565,17 +584,22 @@ function PlayerAgenda121({userId,compact}:{userId:string;compact?:()=>void}){
   void fetchEvents().catch(()=>{if(active)markPartial(true)})
   return()=>{active=false}
  },[userId])
+ const [reserveError75,setReserveError75]=useState(false)
  const [reservations,setReservations]=useState<AgendaEvent121[]>([])
  useEffect(()=>{
  let live=true
  async function sync(){
  if(!supabase)return
+ try{
  const r=await supabase.rpc('rk_list16',{p_view:'mine',p_club:null,p_day:null})
- if(!live||r.error)return
- setReservations((r.data||[]).map((x:{booking:string;starts:string;ends:string;court:string;club:string;sport:string;city:string})=>{
+ if(!live)return
+ if(r.error||!Array.isArray(r.data))throw Error()
+ setReserveError75(false)
+ setReservations(r.data.filter((x:{status?:string;state?:string;cancelled?:boolean})=>!x.cancelled&&!/cancel|anulad/i.test([x.status,x.state].join(" "))).map((x:{booking:string;starts:string;ends:string;court:string;club:string;sport:string;city:string})=>{
  const d=new Date(x.starts)
- return {id:'bk-'+x.booking,date:d.toLocaleDateString('sv-SE')+'T'+d.toTimeString().slice(0,8),title:x.sport+' · '+x.court,category:'Reservas',subtitle:x.club+' · hasta las '+new Date(x.ends).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),status:'Confirmada',venue:[x.club,x.city].filter(Boolean).join(' · ')}
+ return {end75:x.ends,id:'bk-'+x.booking,date:d.toLocaleDateString('sv-SE')+'T'+d.toTimeString().slice(0,8),title:x.sport+' · '+x.court,category:'Reservas',subtitle:x.club+' · hasta las '+new Date(x.ends).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),status:'Confirmada',venue:[x.club,x.city].filter(Boolean).join(' · ')}
  }))
+ }catch{if(live)setReserveError75(true)}
  }
  void sync();window.addEventListener('focus',sync);const timer=setInterval(sync,60000)
  return()=>{live=false;clearInterval(timer);window.removeEventListener('focus',sync)}
@@ -585,7 +609,8 @@ function PlayerAgenda121({userId,compact}:{userId:string;compact?:()=>void}){
  const d=new Date(x.date!)
  return {id:'league31-'+x.id,date:trainingDate126(d)+'T'+d.toTimeString().slice(0,8),title:x.title,subtitle:x.names,category:'Competiciones',status:'Confirmado · reserva aparte',venue:x.place}
  })
- const calendarEvents=[...leagueEvents31,...reservations,...events,...chatEvents,...trainingEvents,...tournaments];
+ const extra54=useGames54(userId,lab40)
+ const calendarEvents=[...leagueEvents31,...reservations,...events,...chatEvents,...trainingEvents,...tournaments,...extra54.rows].map(e=>lab40?{...e,date:local54(e.date)}:e);
  const trainingStats={planned:trainingEvents.filter(e=>e.date.slice(0,7)===trainingDate126(month).slice(0,7)).length,done:trainingEvents.filter(e=>e.date.slice(0,7)===trainingDate126(month).slice(0,7)&&e.status==='Realizado').length};
  const saveMove=async()=>{if(!supabase||!moving||!targetDate)return;const original=moving.replace('training-','');if(targetDate===original){setMoving(null);return;}if(!training?.start_date||targetDate<training.start_date){setMoveError('Selecciona una fecha dentro de la temporada.');return;}const end=new Date(training.start_date+'T12:00:00');end.setDate(end.getDate()+364);if(targetDate>trainingDate126(end)){setMoveError('La fecha debe estar dentro de las 52 semanas.');return;}if(trainingEvents.some(e=>e.id!==moving&&e.date===targetDate)){setMoveError('Ya tienes otro entrenamiento ese día.');return;}if(events.some(e=>e.date.slice(0,10)===targetDate)){setMoveError('Hay un desafío programado ese día. Selecciona otro.');return;}setMoveBusy(true);const r=await supabase.from('player_training_reschedules').upsert({user_id:userId,original_date:original,new_date:targetDate,updated_at:new Date().toISOString()},{onConflict:'user_id,original_date'});setMoveBusy(false);if(r.error){setMoveError('No se pudo reprogramar: '+r.error.message);return;}setMoved(v=>({...v,[original]:targetDate}));setMoving(null);setMoveError('')};
 
@@ -612,15 +637,15 @@ function PlayerAgenda121({userId,compact}:{userId:string;compact?:()=>void}){
  const shift=(delta:number)=>{setMonth(new Date(y,m+delta,1));setSelected(1)};
  const displayTime=(date:string)=>date.includes('T')?date.slice(11,16):'Hora pendiente';
  if(compact){
-  const time=(e:AgendaEvent121)=>new Date(e.date.length===10?e.date+'T23:59:59':e.date).getTime()
-  const next=calendarEvents.filter(e=>time(e)>=Date.now()&&!/cancel|declin|rechaz|realizado|pending|completed|expired/i.test(e.status)).sort((a,b)=>time(a)-time(b))[0]
-  const when=next?new Date(time(next)):null
-  return <article className="r31-next"><div className="r31-line"><small>PRÓXIMA ACTIVIDAD</small><CalendarDays size={21}/></div>
+  const next=upcoming55(calendarEvents,now55)[0]
+  const when=next?new Date(time55(next)):null
+  return <article className="r31-next"><div className="r31-line"><small>PRÓXIMA ACTIVIDAD</small>{next&&time55(next)-now55<=86400000&&<b style={{color:'#ac1331'}}>{label55(next,now55)}</b>}<CalendarDays size={21}/></div>
   {when&&next?<><div className="r31-day">{when.getDate()} <b>{when.toLocaleDateString('es-ES',{month:'short',weekday:'short'})}</b></div>
-  <h3>{next.title}</h3><p>{next.subtitle}</p><p>{next.date.length>10?when.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):next.category==='Competiciones'?'Inicio de competición':'Hora pendiente'} · {next.venue}</p></>:<><h3>{loading?'Consultando agenda…':warning||partial?'Agenda incompleta':'Tu agenda está libre'}</h3><p>Consulta tus entrenamientos y encuentros acordados.</p></>}
-  <button onClick={compact}>Abrir mi agenda <ArrowRight size={16}/></button></article>
+  <h3>{next.title}</h3><p>{next.subtitle}</p><p>{next.date.length>10?when.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):next.category==='Competiciones'?'Inicio de competición':'Hora pendiente'} · {next.venue}</p></>:<><h3>{loading?'Consultando agenda…':warning||partial||extra54.error?'Agenda incompleta':'Tu agenda está libre'}</h3><p>Consulta tus entrenamientos y encuentros acordados.</p></>}
+  <button onClick={()=>compact(next?.date)}>{next?'Ver día en mi agenda':'Abrir mi agenda'} <ArrowRight size={16}/></button></article>
  }
  return <div className="rkt-agenda">
+  {lab40?<Agenda54 navigate={navigate} items={calendarEvents} month={month} change={setMonth} day={selected} select={setSelected} loading={loading} warning={[warning,reserveError75?'No se han podido actualizar las reservas. Comprueba Mis reservas.':'',partial?'Faltan datos de la agenda.':'',extra54.error?'No se pudieron cargar todos los desafíos.':''].filter(Boolean).join(' ')} progress={training?trainingStats:undefined} move={e=>{setMoving(e.id);setTargetDate(e.date.slice(0,10));setMoveError('');setTimeout(()=>document.querySelector('.rkt-agenda-move-panel')?.scrollIntoView({block:'center'}),0)}} open={e=>{const original=e.id.replace('training-','');if(!training?.start_date)return;const delta=Math.round((new Date(original+'T12:00:00').getTime()-new Date(training.start_date+'T12:00:00').getTime())/86400000);const week=Math.floor(delta/7)+1;const day=((new Date(original+'T12:00:00').getDay()+6)%7);window.dispatchEvent(new CustomEvent('racketon-open-training',{detail:{week,day,date:e.date}}));document.getElementById('racketon-training-plan')?.scrollIntoView({behavior:'smooth'});}}/>:<>
   <div className="rkt-agenda-intro"><div><span className="rkt-agenda-kicker">TU ACTIVIDAD</span><h2>Calendario personal</h2><p>Tus entrenamientos de la temporada y tus partidos, juntos en un calendario.</p></div><CalendarDays size={29}/></div>
   <div className="rkt-agenda-toolbar"><div className="rkt-agenda-month"><button type="button" onClick={()=>shift(-1)} aria-label="Mes anterior">‹</button><strong>{month.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</strong><button type="button" onClick={()=>shift(1)} aria-label="Mes siguiente">›</button></div><div className="rkt-agenda-view"><button type="button" className={view==='calendario'?'active':''} onClick={()=>setView('calendario')}>Calendario</button><button type="button" className={view==='lista'?'active':''} onClick={()=>setView('lista')}>Lista</button></div></div>
   {training&&<div className="rkt-agenda-progress"><strong>Entrenamientos del mes</strong><span>{trainingStats.done} de {trainingStats.planned} completados</span><div><i style={{width:(trainingStats.planned?100*trainingStats.done/trainingStats.planned:0)+'%'}}/></div></div>}
@@ -629,6 +654,7 @@ function PlayerAgenda121({userId,compact}:{userId:string;compact?:()=>void}){
   {loading?<div className="rkt-agenda-empty">Cargando tu agenda…</div>:<>
   {view==='calendario'&&<div className="rkt-agenda-calendar"><div className="rkt-agenda-grid">{['L','M','X','J','V','S','D'].map((d,i)=><div className="rkt-agenda-weekday" key={i}>{d}</div>)}{Array.from({length:offset},(_,i)=><div key={'blank'+i} className="rkt-agenda-blank"/>)}{Array.from({length:days},(_,i)=>i+1).map(d=>{const count=calendarEvents.filter(e=>e.date.slice(0,10)===dateKey(d)&&matches(e)).length;return <button type="button" key={d} onClick={()=>setSelected(d)} className={'rkt-agenda-day '+(selected===d?'selected':'')} aria-label={`${d} de ${month.toLocaleDateString('es-ES',{month:'long'})}${count?', '+count+' actividades':''}`}><span>{d}</span>{count>0&&<i aria-hidden="true"/>}</button>})}</div></div>}
   <div className="rkt-agenda-events"><div className="rkt-agenda-events-head"><h3>{view==='lista'?'Actividad del mes':`Actividad del ${selected} de ${month.toLocaleDateString('es-ES',{month:'long'})}`}</h3><span>{(view==='lista'?monthEvents:dayEvents).length} eventos</span></div>{(view==='lista'?monthEvents:dayEvents).length===0?<div className="rkt-agenda-empty"><CalendarDays size={30}/><strong>Sin actividades registradas</strong><span>{filter==='Competiciones'||filter==='Reservas'?'Esta sección se conectará cuando estén disponibles las inscripciones y reservas.':'No hay actividades programadas para esta selección.'}</span></div>:(view==='lista'?monthEvents:dayEvents).map(e=><div className="rkt-agenda-event" key={e.id} onClick={e.category==='Entrenamientos'?()=>{const original=e.id.replace('training-','');if(!training?.start_date)return;const delta=Math.round((new Date(original+'T12:00:00').getTime()-new Date(training.start_date+'T12:00:00').getTime())/86400000);const week=Math.floor(delta/7)+1;const day=((new Date(original+'T12:00:00').getDay()+6)%7);window.dispatchEvent(new CustomEvent('racketon-open-training',{detail:{week,day,date:e.date}}));document.getElementById('racketon-training-plan')?.scrollIntoView({behavior:'smooth'});}:undefined} style={e.category==='Entrenamientos'?{cursor:'pointer',borderLeft:'4px solid #c8102e'}:undefined}><div className="rkt-agenda-event-icon">{e.category==='Entrenamientos'?<Dumbbell size={20}/>:<Swords size={20}/>}</div><div className="rkt-agenda-event-main"><strong>{e.title}</strong><span>{e.category==='Entrenamientos'?e.subtitle:`Rival: ${e.subtitle}`}</span><small><MapPin size={13}/>{e.venue}</small></div><div className="rkt-agenda-event-meta"><strong>{view==='lista'?e.date.slice(0,10).split('-').reverse().join('/'):displayTime(e.date)}</strong><span>{e.status}</span>{view==='lista'&&<small>{displayTime(e.date)}</small>}</div>{e.category==='Entrenamientos'&&<button type="button" className="rkt-agenda-move" onClick={ev=>{ev.stopPropagation();setMoving(e.id);setTargetDate(e.date);setMoveError('')}}>Cambiar día</button>}</div>)}</div>
+  </>}
   </>}
   {moving&&<div className="rkt-agenda-move-panel"><strong>Reprogramar entrenamiento</strong><label>Nueva fecha <input type="date" value={targetDate} onChange={e=>{setTargetDate(e.target.value);setMoveError('')}}/></label>{moveError&&<p role="alert">{moveError}</p>}<div><button type="button" onClick={()=>setMoving(null)}>Cancelar</button><button type="button" disabled={moveBusy||!targetDate} onClick={()=>void saveMove()}>{moveBusy?'Guardando…':'Guardar nueva fecha'}</button></div></div>}
   <div id="racketon-training-plan"><TrainingPlanner122 userId={userId}/></div>
@@ -1250,16 +1276,44 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  }
  const [dataTab,setDataTab]=useState('Datos personales');
  const [actions37,setActions37]=useState(0)
+ const social51=useFriends51(user.id,lab40,sub==='Avisos')
+ const pending59=useCount59(user.id,lab40)
+ const [review59,setReview59]=useState(false)
+ const prep60=usePrep60(user.id,lab40),n60=Object.values(prep60).filter(t=>!t.guest).length
+ const actions51=n60+pending59+actions37+social51.incoming.length
+ const counts58=useCounts58(user.id,lab40)
+ const total58=Object.values(counts58).reduce((a,b)=>a+b,0)
  const counts37=useLeague37(user.id)
  const [chatPeer,setChatPeer]=useState('');const [direct37,setUnread]=useState(0);
  const league37=Object.values(counts37.rooms).reduce((a,b)=>a+b,0)
- const unread=direct37+league37,total37=unread+actions37
+ const [directError76,error76]=useState(false)
+ useEffect(()=>setUnread(0),[user.id])
+ const unread=direct37+league37,total37=unread+actions51+total58
 
  useEffect(()=>{const open=(e:Event)=>{const id=(e as CustomEvent).detail;if(typeof id==='string'){setChatPeer(id);setArea('Inicio');setSub('Mensajes')}};window.addEventListener('racketon-chat-open',open);return()=>window.removeEventListener('racketon-chat-open',open)},[]);
- useEffect(()=>{let live=true,running=false;setUnread(0);const load=async()=>{if(!supabase||running||document.hidden)return;running=true;try{const r=await supabase.rpc('racketon_chat_unread_187').abortSignal(AbortSignal.timeout(10000));if(live&&!r.error)setUnread(Number(r.data)||0)}catch{}finally{running=false}};void load();const t=setInterval(load,5000);window.addEventListener('focus',load);return()=>{live=false;clearInterval(t);window.removeEventListener('focus',load)}},[user.id]);
+ useEffect(()=>{
+ let live=true,running=false
+ error76(false)
+ async function load(){
+ if(!supabase||running||document.hidden)return
+ running=true
+ try{
+ const r=await supabase.rpc('racketon_chat_unread_187').abortSignal(AbortSignal.timeout(10000))
+ if(r.error||!Number.isSafeInteger(Number(r.data))||Number(r.data)<0||r.data==null)throw Error()
+ if(live){setUnread(Number(r.data));error76(false)}
+ }catch{if(live)error76(true)}finally{running=false}
+ }
+ void load()
+ const t=setInterval(load,5000)
+ window.addEventListener('focus',load);document.addEventListener('visibilitychange',load)
+ return()=>{live=false;clearInterval(t);window.removeEventListener('focus',load);document.removeEventListener('visibilitychange',load)}
+ },[user.id,sub])
+
 
  const [seed,setSeed]=useState<{city:string;level:number;sport:string}|undefined>()
- const go=(next:PlayerArea,child?:string)=>{setSeed(undefined);setArea(next);setSub(child||playerArchitecture.find(x=>x.name===next)!.children[0]);window.scrollTo?.({top:0,behavior:'smooth'});};
+ const [mine57,setMine57]=useState(false)
+ const [agenda55,setAgenda55]=useState<string>()
+ const go=(next:PlayerArea,child?:string)=>{setReview59(false);setMine57(false);setAgenda55(undefined);setSeed(undefined);setArea(next);setSub(child||playerArchitecture.find(x=>x.name===next)!.children[0]);window.scrollTo?.({top:0,behavior:'smooth'});};
 
  const planned:Record<string,string>={
  'Mi agenda':'Calendario unificado de partidos, competiciones, reservas y actividades. Vistas calendario/lista y filtros.',
@@ -1325,27 +1379,59 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   `}</style>
   <aside className="rkt-sidebar" aria-label="Navegación del jugador"><div className="rkt-sidebar-title"><strong>RACKET<span>ON</span></strong><small>ESPACIO JUGADOR</small></div>{playerArchitecture.map((x,i)=>{const NavIcon=[Home,Trophy,ChartNoAxesColumnIncreasing,CalendarDays][i];return <div key={x.name}><button type="button" className={'rkt-nav-btn '+(area===x.name?'active':'')} onClick={()=>go(x.name)}><NavIcon size={19}/><span>{x.name}</span></button>{area===x.name&&<div className="rkt-nav-sub">{x.children.map(child=><button key={child} type="button" className={sub===child?'active':''} onClick={()=>setSub(child)}>{child}{child==='Mensajes'?<Badge37 n={unread}/>:child==='Avisos'?<Badge37 n={total37}/>:null}</button>)}</div>}</div>})}</aside>
   <div className="rkt-workspace"><div className="rkt-topline"><div className="rkt-breadcrumb">RACKETON / {area.toUpperCase()} / <strong>{sub.toUpperCase()}</strong></div><div className="rkt-header-actions"><button type="button" className="rkt-header-chip" onClick={()=>{setDataTab('Mi monedero');go('Inicio','Mis datos')}}><Wallet size={15}/> Mi monedero</button><button type="button" className="rkt-header-chip" onClick={()=>go('Inicio','Avisos')} aria-label={total37?'Avisos, '+total37+' pendientes':"Avisos"}><Bell size={15}/> Avisos<Badge37 n={total37}/></button></div></div>
-  {sub==='Avisos'&&<div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:14,alignItems:'center'}}><strong>{actions37===1?'1 acción pendiente':actions37+' acciones pendientes'}</strong>
- {!!direct37&&<button className="rkt-header-chip" onClick={()=>{setChatPeer('');go('Inicio','Mensajes')}}>Mensajes directos <Badge37 n={direct37}/> →</button>}
- {!!league37&&<button className="rkt-header-chip" onClick={()=>document.getElementById('rooms37')?.scrollIntoView({block:'center'})}>Chats de liga <Badge37 n={league37}/> ↓</button>}
- {counts37.failed&&<small>No se pudo consultar el contador de liga.</small>}</div>}
+  {sub==='Avisos'&&<section aria-label="Resumen de avisos" className="notice76">
+ <style>{`.notice76{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;align-items:center;color:#14203b}
+ .notice76 .stats76{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px}
+ .notice76 .stats76>div,.notice76 .stats76>button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:6px;border:1px solid #dce1ea;border-radius:16px;background:white;color:#192540;padding:16px;font-family:inherit;font-weight:600;font-size:14px;line-height:1.35;min-width:0}
+ .notice76 .stats76>div{background:#121f38;color:white}
+ .notice76 .stats76 strong{font-size:26px;line-height:1.15}
+ .notice76 .stats76 button strong{color:#b41036}
+ .notice76 .stats76 button:hover{border-color:#b41036;cursor:pointer}
+ .notice76 button:focus-visible{outline:3px solid #ba1035;outline-offset:3px}
+ .notice76 .stats76 small{font-size:13px;font-weight:500}
+ .notice76 .rkt-header-chip{min-height:44px}`}</style>
+ <div className="stats76">
+ <div role="status" aria-atomic="true"><span>Acciones pendientes</span><strong>{actions51+total58}</strong><small>{actions51+total58?'Revisa las solicitudes de abajo':'Sin acciones pendientes'}</small></div>
+ <button type="button" onClick={()=>{setChatPeer('');go('Inicio','Mensajes')}}><span>Mensajes directos</span><strong>{directError76?'—':direct37}</strong><small>{directError76?'Sin actualizar':'Sin leer'} · Abrir chats →</small></button>
+ <button type="button" onClick={()=>{const el=document.getElementById('rooms37');if(el){el.tabIndex=-1;el.focus();el.scrollIntoView({block:'center'})}else{setChatPeer('');go('Inicio','Mensajes')}}}><span>Chats de liga</span><strong>{counts37.failed?'—':league37}</strong><small>{counts37.failed?'Sin actualizar':'Sin leer'} · Ver chats →</small></button>
+ </div>
+ {!!n60&&<button className="rkt-header-chip" onClick={()=>{go('Competir','Partidos abiertos');setMine57(true)}}>Preparar partidos <Badge37 n={n60}/> →</button>}
+ {!!pending59&&<button className="rkt-header-chip" onClick={()=>{go('Competir','Partidos abiertos');setReview59(true)}}>Revisar resultados <Badge37 n={pending59}/> →</button>}
+ {!!total58&&<button className="rkt-header-chip" onClick={()=>{go('Competir','Partidos abiertos');setMine57(true)}}>Partidos abiertos <Badge37 n={total58}/> →</button>}
+ {(directError76||counts37.failed)&&<small role="status">El total de avisos puede estar desactualizado. Volveremos a comprobarlo automáticamente.</small>}</section>}
+  {lab40&&sub==='Avisos'&&<FriendAlerts51 state={social51} open={()=>go('Clasificaciones','Clasificaciones RACKETON')}/>}
  <Pending35Alert key={user.id} onCount={setActions37} reviewing={sub==='Avisos'}/>
   <div className="rkt-section-heading" style={sub==='Mi panel'?undefined:{display:'none'}}><h1>{sub==='Mi panel'?'Mi RACKETON':sub}</h1><p>{sub==='Mi panel'?'Tu actividad deportiva, tus rivales y tu evolución en un solo lugar.':area+' · '+sub}</p></div>
   <div className="rkt-mobile-sub">{playerArchitecture.find(x=>x.name===area)!.children.map(child=><button key={child} className={sub===child?'active':''} onClick={()=>setSub(child)}>{child}{child==='Mensajes'?<Badge37 n={unread}/>:child==='Avisos'?<Badge37 n={total37}/>:null}</button>)}</div>
   <div className={'rkt-screen-body'+(sub==='Mi panel'?'':' rk236-interior')}>
-  {!['Mi panel','Mis ligas','Mis competiciones','Explorar competiciones','Mensajes'].includes(sub)&&(()=>{const I=area==='Competir'?Trophy:area==='Clasificaciones'?ChartNoAxesColumnIncreasing:area==='Reservas'?MapPin:sub==='Mi agenda'?CalendarDays:sub==='Avisos'?Bell:sub==='Mensajes'?Users:UserRound;const descriptions:Record<string,string>={'Mis datos':'Gestiona tu cuenta y tus preferencias.','Mi agenda':'Organiza tu actividad deportiva.','Avisos':'Consulta las novedades y acciones pendientes.','Mensajes':'Conecta con otros jugadores.','Mis competiciones':'Consulta tu actividad competitiva.','Explorar competiciones':'Encuentra nuevas oportunidades para competir.','Desafíos':'Encuentra rivales y organiza tus partidos.','Clasificaciones RACKETON':'Consulta la clasificación por deporte.','Mi rating':'Conoce tu nivel competitivo.','Historial':'Consulta tu evolución deportiva.','Mis ligas':'Consulta tus ligas y rankings.'};return <header className="rk236-hero"><div><small>RACKETON / {area.toUpperCase()}</small><h2>{sub}</h2><p>{descriptions[sub]|| (area==='Reservas'?'Espacio de pistas, reservas y clubes.':'Tu espacio deportivo.')}</p></div><I aria-hidden="true" size={28}/></header>})()}
+  {!(lab40&&sub==='Mi rating')&&!['Mi panel','Mis ligas','Mis competiciones','Explorar competiciones','Mensajes','Partidos abiertos'].includes(sub)&&(()=>{const I=area==='Competir'?Trophy:area==='Clasificaciones'?ChartNoAxesColumnIncreasing:area==='Reservas'?MapPin:sub==='Mi agenda'?CalendarDays:sub==='Avisos'?Bell:sub==='Mensajes'?Users:UserRound;const descriptions:Record<string,string>={'Mis datos':'Gestiona tu cuenta y tus preferencias.','Mi agenda':'Organiza tu actividad deportiva.','Avisos':'Consulta las novedades y acciones pendientes.','Mensajes':'Conecta con otros jugadores.','Mis competiciones':'Consulta tu actividad competitiva.','Explorar competiciones':'Encuentra nuevas oportunidades para competir.','Desafíos':'Encuentra rivales y organiza tus partidos.','Clasificaciones RACKETON':'Consulta la clasificación por deporte.','Mi rating':'Conoce tu nivel competitivo.','Historial':'Consulta tu evolución deportiva.','Mis ligas':'Consulta tus ligas y rankings.'};return <header className="rk236-hero"><div><small>RACKETON / {area.toUpperCase()}</small><h2>{sub}</h2><p>{descriptions[sub]|| (area==='Reservas'?'Espacio de pistas, reservas y clubes.':'Tu espacio deportivo.')}</p></div><I aria-hidden="true" size={28}/></header>})()}
   <div className={sub==='Mi panel'?undefined:'rk236-module'} style={sub==='Mi panel'?{display:'contents'}:undefined}>
   {['Mis competiciones','Explorar competiciones','Mis ligas'].includes(sub)&&<Nav23 current={sub} go={v=>go('Competir',v)}/>}
-  {area==='Inicio'&&sub==='Mi panel'?<PlayerStart key={user.id} id={user.id}><PlayerHome102 quick={(city,level,sport)=>{go("Competir","Buscar jugadores");setSeed({city,level,sport})}} onWallet={()=>{setDataTab('Mi monedero');go('Inicio','Mis datos')}} onHistory={x=>{setHistorySport(x);go('Clasificaciones','Historial')}} onTest={openTest} user={user} onAgenda={()=>go('Inicio','Mi agenda')} onNavigate={(old:Tab)=>{if(old==='Jugadores')go('Competir','Buscar jugadores');else if(old==='Desafíos')go('Competir','Desafíos');else if(old==='Rankings')go('Clasificaciones','Clasificaciones RACKETON');else if(old==='Mis ligas')go('Competir','Mis ligas');else if(old==='Perfil'){setDataTab('Datos personales');go('Inicio','Mis datos')}else if(old==='Reservas')go('Reservas');else if(old==='Torneos')go('Competir','Explorar competiciones');}}/></PlayerStart>:
+  {area==='Inicio'&&sub==='Mi panel'?<PlayerStart key={user.id} id={user.id}><PlayerHome102 nav53={{actions:actions51+total58,messages:unread,open:k=>{
+ if(k==='agenda')go('Inicio','Mi agenda')
+ if(k==='reservations')go('Reservas','Mis reservas')
+ if(k==='matches')go('Competir','Partidos abiertos')
+ if(k==='events')go('Competir','Explorar competiciones')
+ if(k.startsWith('test:'))openTest(k.slice(5))
+ if(k==='messages'){setChatPeer('');go('Inicio','Mensajes')}
+ if(k==='alerts')go('Inicio','Avisos')
+ if(k==='friends')go('Clasificaciones','Clasificaciones RACKETON')
+ if(k==='rating')go('Clasificaciones','Mi rating')
+ if(k==='leagues')go('Competir','Mis ligas')
+ if(k==='challenge')go('Competir','Desafíos')
+ if(k==='book')go('Reservas','Buscar pistas')
+ if(k==='profile'){setDataTab('Datos personales');go('Inicio','Mis datos')}
+ }}} quick={(city,level,sport)=>{go("Competir","Buscar jugadores");setSeed({city,level,sport})}} onWallet={()=>{setDataTab('Mi monedero');go('Inicio','Mis datos')}} onHistory={x=>{setHistorySport(x);go('Clasificaciones','Historial')}} onTest={openTest} user={user} onAgenda={date=>{go('Inicio','Mi agenda');setAgenda55(date)}} onNavigate={(old:Tab)=>{if(old==='Jugadores')go('Competir','Buscar jugadores');else if(old==='Desafíos')go('Competir','Desafíos');else if(old==='Rankings')go('Clasificaciones','Clasificaciones RACKETON');else if(old==='Mis ligas')go('Competir','Mis ligas');else if(old==='Perfil'){setDataTab('Datos personales');go('Inicio','Mis datos')}else if(old==='Reservas')go('Reservas');else if(old==='Torneos')go('Competir','Explorar competiciones');}}/></PlayerStart>:
   area==='Competir'&&sub==='Mis competiciones'?<PlayerCompetitions136 userId={user.id}/>:
   area==='Competir'&&sub==='Explorar competiciones'?<CompetitionExplorer130 userId={user.id}/>:
+  lab40&&area==='Competir'&&sub==='Partidos abiertos'?<Open57 reservas={()=>go('Reservas','Mis reservas')} prep={prep60} review={review59} counts={counts58} mine={mine57} key={user.id}/>: 
   area==='Competir'&&sub==='Buscar jugadores'?<div style={navCard}><PlayerSearch key={seed?"quick":"manual"} seed={seed} userId={user.id} onChallenge={p=>{onChallenge(p);go('Competir','Desafíos')}}/></div>:
   area==='Competir'&&sub==='Desafíos'?<>{!opponent&&<Invites08 key={user.id} user={user.id}/>}<div style={navCard}>{!opponent&&<button type="button" className="primary" onClick={()=>go('Competir','Buscar jugadores')}>Buscar jugadores</button>}<TennisChallenges userId={user.id} opponent={opponent} onClose={onClearOpponent}/></div><div style={navCard}><h2>Resultados y confirmaciones</h2><TennisResults userId={user.id}/></div><div style={navCard}><h2>Desafíos de dobles</h2><RacketonDoubles107 userId={user.id}/></div></>:
   area==='Clasificaciones'&&sub==='Clasificaciones RACKETON'?<RacketonNationalRanking108 userId={user.id} onChallenge={(p:{id:string;name:string})=>{onChallenge(p);go('Competir','Desafíos')}}/>:
   area==='Competir'&&sub==='Mis ligas'?<Context31.Provider value={{user:user.id,book:()=>go('Reservas','Buscar pistas')}}><PlayerLeagues userId={user.id}/></Context31.Provider>:
-  area==='Clasificaciones'&&sub==='Mi rating'?<><Rating37 user={user.id} key={user.id}/><div style={navCard}><h2>Mi rating y perfil competitivo</h2><TennisCompetitiveProfile userId={user.id}/></div><div style={navCard}><h2>Simulador de rating · Tenis</h2><TennisRatingSimulation1091 userId={user.id}/></div></>:
+  area==='Clasificaciones'&&sub==='Mi rating'?lab40?<Rating40 user={user.id} key={user.id}/>:<><div style={navCard}><h2>Mi rating y perfil competitivo</h2><TennisCompetitiveProfile userId={user.id}/></div><div style={navCard}><h2>Simulador de rating · Tenis</h2><TennisRatingSimulation1091 userId={user.id}/></div></>:
   area==='Clasificaciones'&&sub==='Historial'?<div style={navCard}><History11 key={user.id} user={user.id} initial={historySport}><TennisRatingHistory userId={user.id}/></History11></div>:
-  area==='Inicio'&&sub==='Mi agenda'?<PlayerAgenda121 userId={user.id}/>: 
+  area==='Inicio'&&sub==='Mi agenda'?<PlayerAgenda121 userId={user.id} initial55={agenda55} navigate={target=>{if(target==='Mensajes')setChatPeer('');go(target==='Mensajes'?'Inicio':target==='Mis reservas'?'Reservas':'Competir',target);if(target==='Partidos abiertos')setMine57(true)}}/>: 
   area==='Inicio'&&sub==='Mensajes'?<Messages38 key={user.id+chatPeer} initialPeer={chatPeer} user={user.id} book={()=>go('Reservas','Buscar pistas')} counts={counts37.rooms} direct={direct37}/>: 
   area==='Inicio'&&sub==='Avisos'?<><Inbox31 counts={counts37.rooms} key={user.id} user={user.id} book={()=>go('Reservas','Buscar pistas')}/><PendingNotices193 userId={user.id} onNavigate={go}/><PlayerNotices128 userId={user.id} onNavigate={go}/></>: 
   area==='Inicio'&&sub==='Mis datos'?<div className="rkt-personal-section">
@@ -1354,7 +1440,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
     <div className="rkw-profile-link"><div><small>RANKING RACKETON</small><h3>Descubre tu nivel</h3><span>Activa tus deportes, continúa el test o consulta tus niveles.</span></div><button type="button" onClick={()=>openTest()}>Mi test de nivel →</button></div>
     <PlayerProfile user={user} mode="personal"/></>:dataTab==='Privacidad'?<PlayerProfile user={user} mode="privacy"/>:dataTab==='Configuración'?<PlayerAccountSettings119 user={user}/>:dataTab==='Familia'?<Family202 key={user.id} userId={user.id}/>:dataTab==='Mi monedero'?<Wallet17 key={user.id}/>:<PendingPlayerModule title={dataTab} description={planned[dataTab]||'Esta sección se desarrollará próximamente.'}/>}
   </div>:
-  area==='Reservas'?<Bookings16 key={user.id+sub} tab={sub}/>:
+  area==='Reservas'?<Bookings16 open63={lab40?()=>{go('Competir','Partidos abiertos');setMine57(true)}:undefined} key={user.id+sub} tab={sub}/>:
   <PendingPlayerModule title={sub} description={planned[sub]||'Este módulo se implementará de forma independiente, manteniendo la navegación aprobada.'}/>}
   </div></div></div>
   <nav className="rkt-bottom-nav" aria-label="Menú principal del jugador">{playerArchitecture.map((x,i)=>{const NavIcon=[Home,Trophy,ChartNoAxesColumnIncreasing,CalendarDays][i];return <button key={x.name} type="button" className={area===x.name?'active':''} onClick={()=>go(x.name)}><NavIcon size={20}/><span>{x.name}</span></button>})}</nav>
@@ -1363,14 +1449,24 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
 function recoveryCallback(){
  const hash=new URLSearchParams(location.hash.slice(1))
  const query=new URLSearchParams(location.search)
- if(hash.get('type')!=='recovery'&&!query.has('recuperar')&&hash.get('error_code')!=='otp_expired')return null
+ if(hash.get('type')!=='recovery'&&!query.has('recuperar')&&hash.get('error_code')!=='otp_expired'&&query.get('error_code')!=='otp_expired')return null
  const token=hash.get('access_token')
  const client=supabase
  if(!client||!token||hash.get('type')!=='recovery'||hash.has('error'))return Promise.resolve(null)
  return client.auth.getSession().then(({data:{session}})=>session?.access_token===token?session.user.id:null).catch(()=>null)
 }
 const resetCheck=recoveryCallback()
-function PasswordHelp({initial='',back}:{initial?:string;back:()=>void}){
+function PasswordHelp({initial='',confirmEmail=false,back}:{initial?:string;confirmEmail?:boolean;back:()=>void}){
+ const [confirming,confirm]=useState(confirmEmail)
+ const [seconds,count]=useState(0)
+ useEffect(()=>{
+ if(seconds<=0)return
+ const timer=setTimeout(()=>count(n=>Math.max(0,n-1)),1000)
+ return()=>clearTimeout(timer)
+ },[seconds])
+ function request71(isConfirmation:boolean){
+ confirm(isConfirmation);warn('');setFirst('');setSecond('');toggle(false);setStep('request')
+ }
  const [step,setStep]=useState(resetCheck?'checking':'request')
  const [id,setId]=useState('')
  const [address,setAddress]=useState(initial)
@@ -1393,9 +1489,10 @@ function PasswordHelp({initial='',back}:{initial?:string;back:()=>void}){
   warn('');wait(true)
   try{
    if(step==='request'){
-    const {error}=await client.auth.resetPasswordForEmail(address.trim(),{redirectTo:location.origin+'/?recuperar=1'})
+    if(seconds>0)return
+    const {error}=confirming?await client.auth.resend({type:'signup',email:address.trim(),options:{emailRedirectTo:location.origin+'/'}}):await client.auth.resetPasswordForEmail(address.trim(),{redirectTo:location.origin+'/?recuperar=1'})
     if(error){warn(error.status===429?'Espera unos minutos antes de volver a solicitar el enlace.':'No se pudo enviar el enlace. Revisa el correo e inténtalo de nuevo.');return}
-    setStep('sent')
+    count(60);setStep('sent')
    }else if(step==='reset'){
     if(first!==second){warn('Las contraseñas no coinciden.');return}
     const {data}=await client.auth.getUser()
@@ -1409,9 +1506,10 @@ function PasswordHelp({initial='',back}:{initial?:string;back:()=>void}){
  return <main style={{minHeight:'100dvh',display:'grid',placeItems:'center',padding:16,background:'linear-gradient(145deg,#0e1223 40%,#750e2e)'}}>
  <section style={{width:'min(440px,100%)',background:'white',color:'#12162a',borderRadius:24,padding:'clamp(20px,5vw,36px)',boxShadow:'0 20px 70px #0004'}}>
  <strong>RACKET<span style={{color:'#ce1234'}}>ON</span></strong>
- <h1 style={{fontSize:28,lineHeight:1.12,margin:'24px 0 16px'}} aria-live="polite">{step==='checking'?'Comprobando enlace…':step==='expired'?'El enlace ya no es válido':step==='sent'?'Revisa tu correo':step==='done'?'Contraseña actualizada':step==='reset'?'Elige tu nueva contraseña':'Recupera tu acceso'}</h1>
- {step==='sent'&&<p>Si existe una cuenta con ese correo, recibirás un enlace para cambiar tu contraseña. Revisa también la carpeta de spam.</p>}
- {step==='expired'&&<p>Solicita otro enlace y abre el correo más reciente.</p>}
+ <h1 style={{fontSize:28,lineHeight:1.12,margin:'24px 0 16px'}} aria-live="polite">{step==='checking'?'Comprobando enlace…':step==='expired'?'El enlace ya no es válido':step==='sent'?'Revisa tu correo':step==='done'?'Contraseña actualizada':step==='reset'?'Elige tu nueva contraseña':confirming?'Confirma tu correo':'Recupera tu acceso'}</h1>
+ {step==='sent'&&<p>Si corresponde, recibirás un enlace para {confirming?'confirmar el alta':'cambiar tu contraseña'} en <b style={{overflowWrap:'anywhere'}}>{address.trim()}</b>. Abre el mensaje más reciente y revisa también la carpeta de spam.</p>}
+ {step==='expired'&&<p>Elige qué necesitas hacer y solicita un enlace nuevo.</p>}
+ {step==='request'&&<p>{confirming?'Escribe el correo que utilizaste al registrarte.':'Te enviaremos un enlace para elegir una contraseña nueva.'}</p>}
  {step==='done'&&<p>Ya puedes continuar con tu cuenta de RACKETON.</p>}
  {(step==='request'||step==='reset')&&<form onSubmit={submit} style={{display:'grid',gap:16}}>
  {step==='request'?<label>Correo de tu cuenta<input autoFocus required autoComplete="email" type="email" value={address} onChange={e=>setAddress(e.target.value)}/></label>:<>
@@ -1419,15 +1517,17 @@ function PasswordHelp({initial='',back}:{initial?:string;back:()=>void}){
  <label>Repite la contraseña<input required minLength={8} type={visible?'text':'password'} autoComplete="new-password" value={second} onChange={e=>setSecond(e.target.value)}/></label>
  <button type="button" className="outline" aria-pressed={visible} onClick={()=>toggle(!visible)}>{visible?'Ocultar':'Mostrar'} contraseñas</button></>}
  {error&&<p role="alert">{error}</p>}
- <button type="submit" className="primary" disabled={waiting||!supabase}>{waiting?'Procesando…':step==='request'?'Enviar enlace':'Guardar contraseña'}</button></form>}
+ <button type="submit" className="primary" disabled={waiting||!supabase||(step==='request'&&seconds>0)}>{waiting?'Procesando…':step==='request'?(seconds>0?'Reintentar en '+seconds+' s':confirming?'Reenviar confirmación':'Enviar enlace'):'Guardar contraseña'}</button></form>}
  {step!=='checking'&&<div style={{display:'grid',gap:12,marginTop:16}}>
- {(step==='expired'||step==='sent'||(step==='reset'&&error))&&<button className="outline" onClick={()=>{warn('');setStep('request')}}>Solicitar otro enlace</button>}
+ {step==='expired'&&<><button className="primary" onClick={()=>request71(true)}>Confirmar mi correo</button><button className="outline" onClick={()=>request71(false)}>Recuperar contraseña</button></>}
+ {(step==='sent'||(step==='reset'&&error))&&<button disabled={waiting} className="outline" onClick={()=>request71(confirming)}>Revisar correo o solicitar otro enlace</button>}
  <button className={step==='done'?'primary':'outline'} disabled={waiting} onClick={back}>{step==='done'?'Continuar':resetCheck?'Volver a RACKETON':'Volver a iniciar sesión'}</button></div>}
  </section></main>
 }
 
 function PublicApp(){
  const [help,setHelp]=useState(false)
+ const [confirm71,setConfirm71]=useState(false)
  const [rankingLink,setRankingLink]=useState(()=>{const id=new URLSearchParams(window.location.search).get('ranking')||sessionStorage.getItem('racketon_pending_ranking')||'';return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)?id:''});
  useEffect(()=>{if(rankingLink)sessionStorage.setItem('racketon_pending_ranking',rankingLink)},[rankingLink]);
  function closeRankingLink(){sessionStorage.removeItem('racketon_pending_ranking');const url=new URL(window.location.href);url.searchParams.delete('ranking');window.history.replaceState(null,'',url);setRankingLink('')}
@@ -1435,7 +1535,9 @@ function PublicApp(){
  const [tab,setTab]=useState<Tab>('Inicio');const [challengeOpponent,setChallengeOpponent]=useState<{id:string;name:string}|null>(null);const [user,setUser]=useState<User|null>(null);const [menu,setMenu]=useState(false);const [authOpen,setAuthOpen]=useState(false);const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [authMode,setAuthMode]=useState<'login'|'signup'>('signup');const [notice,setNotice]=useState('');const [busy,setBusy]=useState(false);const [requestedRole,setRequestedRole]=useState<'player'|'club'|'referee'|'federation'>('player');const [authStep,setAuthStep]=useState<'roles'|'credentials'>('roles');
  useEffect(()=>{if(!supabase)return;supabase.auth.getUser().then(({data})=>setUser(data.user));const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>setUser(session?.user??null));return()=>subscription.unsubscribe()},[]);
  const [showPassword,setShowPassword]=useState(false)
- async function submitAuth(e:React.FormEvent){e.preventDefault();if(busy)return;if(!supabase){setNotice('Configura Supabase para activar el registro.');return;}setBusy(true);setNotice('');try{const res=authMode==='signup'?await supabase.auth.signUp({email:email.trim(),password,...(rankingLink?{options:{emailRedirectTo:window.location.origin+"/?ranking="+encodeURIComponent(rankingLink)}}:{})}):await supabase.auth.signInWithPassword({email:email.trim(),password});if(res.error)throw res.error;setPassword('');setShowPassword(false);if(res.data.session){setAuthOpen(false);setMode(requestedRole==='player'?'player':'choose');}else{setPassword('');setAuthMode('login');setAuthStep('credentials');setNotice('Revisa tu correo para confirmar el alta. Después inicia sesión para completar tu ficha y conocer tu nivel.')}}catch(err){setNotice(err instanceof Error?(/invalid login/i.test(err.message)?'Comprueba el correo y la contraseña. Si acabas de registrarte, revisa tu correo de confirmación.':/email not confirmed/i.test(err.message)?'Confirma tu cuenta desde el correo que te hemos enviado. Revisa también la carpeta de spam.':/already registered/i.test(err.message)?'Ya tienes cuenta. Pulsa Iniciar sesión.':'No se pudo completar el acceso. Comprueba los datos y la conexión e inténtalo de nuevo.'):'Inténtalo de nuevo.')}finally{setBusy(false)}}
+ const [repeat70,repeat]=useState('')
+ useEffect(()=>{repeat('');setPassword('');setShowPassword(false)},[authOpen,authMode,requestedRole])
+ async function submitAuth(e:React.FormEvent){e.preventDefault();if(busy)return;if(authMode==='signup'&&requestedRole==='player'&&password!==repeat70){setNotice('Las contraseñas no coinciden.');return}if(!supabase){setNotice('Configura Supabase para activar el registro.');return;}setBusy(true);setNotice('');try{const res=authMode==='signup'?await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:window.location.origin+(rankingLink?"/?ranking="+encodeURIComponent(rankingLink):"/")}}):await supabase.auth.signInWithPassword({email:email.trim(),password});if(res.error)throw res.error;setPassword('');setShowPassword(false);if(res.data.session){setAuthOpen(false);setMode(requestedRole==='player'?'player':'choose');}else{setPassword('');setAuthMode('login');setAuthStep('credentials');setNotice('Revisa tu correo para confirmar el alta. Después inicia sesión para completar tu ficha y conocer tu nivel.')}}catch(err){setNotice(err instanceof Error?(/invalid login/i.test(err.message)?'Comprueba el correo y la contraseña. Si acabas de registrarte, revisa tu correo de confirmación.':/email not confirmed/i.test(err.message)?'Confirma tu cuenta desde el correo que te hemos enviado. Revisa también la carpeta de spam.':/already registered/i.test(err.message)?'Ya tienes cuenta. Pulsa Iniciar sesión.':'No se pudo completar el acceso. Comprueba los datos y la conexión e inténtalo de nuevo.'):'Inténtalo de nuevo.')}finally{setBusy(false)}}
  async function logout(){await supabase?.auth.signOut();setTab('Inicio')}
  function navigate(next:Tab){setTab(next);setMenu(false);setNotice('')}
  const [clubAccess,setClubAccess]=useState(false);
@@ -1490,7 +1592,7 @@ function PublicApp(){
    if(user){setAuthOpen(false);setPassword('')}
  },[user?.id]);
  const current=sections[tab];const Icon=current.icon;const visibleTabs=mode==='club'?clubTabs:playerTabs;
- if(help&&!user)return <PasswordHelp initial={email} back={()=>setHelp(false)}/>
+ if(help&&!user)return <PasswordHelp initial={email} confirmEmail={confirm71} back={()=>setHelp(false)}/>
  return <div className={user?"shell":"shell rk240-public"}>
  <style>{`
 .rk240-public .hero{background:linear-gradient(120deg,#15171d 0%,#24232a 52%,#a30b29 100%);border-radius:0;min-height:520px}.rk240-public .hero-copy h1{font-size:clamp(48px,7vw,92px);letter-spacing:-.055em;line-height:.99}.rk240-public .hero-copy em{color:#ff526b}.rk240-public .hero-copy p{max-width:470px}.rk240-public .hero-art{min-height:300px}.rk240-public .hero-card{border-radius:20px}.rk240-public .feature{border-radius:20px;box-shadow:0 8px 28px #15171d0b}.rk240-access.modal{width:min(1050px,calc(100vw - 28px));max-width:1050px!important;padding:0!important;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);overflow:hidden!important;border-radius:24px;background:white;position:relative;color:#17171c;box-shadow:0 24px 90px #0005}.rk240-art{position:relative;overflow:hidden;min-height:540px;padding:36px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(145deg,#15171d,#3a1825 65%,#c8102e);color:white}.rk240-art svg{position:absolute;inset:18% -20% auto;width:140%;height:65%;opacity:.25;transform:rotate(-18deg);pointer-events:none}.rk240-art>div{position:relative;z-index:1}.rk240-word{font-size:30px;font-weight:950;letter-spacing:-1.5px}.rk240-word b{color:#ff526b}.rk240-art h2{color:white!important;font-size:clamp(36px,4vw,58px);line-height:1;letter-spacing:-2px;margin:0 0 18px}.rk240-art p{color:#f4dce1!important;line-height:1.6}.rk240-art small{font-weight:800;letter-spacing:1.5px}.rk240-form{padding:40px 34px;overflow:auto;max-height:90vh;min-width:0}.rk240-form h2{font-size:clamp(25px,3vw,34px);letter-spacing:-1px;margin:10px 0}.rk240-form p{color:#64748b;line-height:1.5}.rk240-form form{display:grid;gap:16px}.rk240-form input{border:1px solid #dce0e6;border-radius:12px;padding:14px;width:100%;box-sizing:border-box}.rk240-form .primary{min-height:48px;border-radius:12px;justify-content:center}.rk240-form button:focus-visible{outline:3px solid #f38b9b;outline-offset:2px}.rk240-form .rk240-roles button:hover{border-color:#c8102e!important;background:#fff6f7!important}.rk240-access .modal-close{z-index:3;top:12px;right:12px}.rk240-form .notice{background:#fff1f3;padding:12px;border-radius:10px;color:#9f1239}.rk240-form .rk240-roles button:disabled{opacity:.6;cursor:not-allowed!important}
@@ -1514,7 +1616,8 @@ function PublicApp(){
  <footer><span className="footer-brand">RACKET<span>ON</span></span><span>Juega · Compite · Evoluciona</span><span>RACKETON · Espacios por perfil</span><span><MapPin size={14}/> España</span></footer>
  {mode!=='choose'&&<nav className="bottom-nav">{(((mode==='player'||mode==='club')&&user)||mode==='global'?[]:tabs.filter(t=>visibleTabs.includes(t.name))).map(({name,icon:NavIcon})=><button key={name} className={tab===name?'active':''} onClick={()=>navigate(name)}><NavIcon size={21}/><span>{name}</span></button>)}</nav>}
  </>}
- {authOpen&&<div className="modal-backdrop" style={{zIndex:1000}} onMouseDown={e=>{if(e.target===e.currentTarget)setAuthOpen(false)}}><div className="modal rk240-access" role="dialog" aria-modal="true" aria-label="Acceso RACKETON" style={{maxHeight:'92vh'}}><button autoFocus className="modal-close" onClick={()=>setAuthOpen(false)} aria-label="Cerrar"><X/></button><aside className="rk240-art" aria-hidden="true"><svg viewBox="0 0 300 460" fill="none" stroke="white" strokeWidth="3"><rect x="25" y="20" width="250" height="420" rx="3"/><path d="M55 20V440M245 20V440M25 230H275M55 125H245M55 335H245M150 125V335"/><circle cx="225" cy="105" r="17" fill="#e7ff71" stroke="none"/></svg><div className="rk240-word">RACKET<b>ON</b></div><div><h2>Compite.<br/>Reserva.<br/>Juega.</h2><p>Tu deporte. Tu nivel. Tu comunidad.</p></div><div><small>TODOS LOS DEPORTES DE RAQUETA</small></div></aside><div className="rk240-form"><span className="eyebrow red">RACKETON · {authMode==='signup'?'NUEVO REGISTRO':'USUARIOS REGISTRADOS'}</span><h2>{authStep==='roles'?'Elige tu perfil':authMode==='signup'?'Crear una cuenta':'Iniciar sesión'}</h2><div style={{display:'flex',gap:8,margin:'14px 0 20px',flexWrap:'wrap'}}><button type="button" onClick={()=>{setAuthMode('login');setShowPassword(false);setNotice('')}} style={{padding:'11px 16px',borderRadius:10,border:authMode==='login'?'2px solid #c8102e':'1px solid #ddd',background:authMode==='login'?'#fff1f3':'white',fontWeight:700,cursor:'pointer'}}>Iniciar sesión</button><button type="button" onClick={()=>{setAuthMode('signup');setShowPassword(false);setNotice('')}} style={{padding:'11px 16px',borderRadius:10,border:authMode==='signup'?'2px solid #c8102e':'1px solid #ddd',background:authMode==='signup'?'#fff1f3':'white',fontWeight:700,cursor:'pointer'}}>Crear cuenta</button></div>{authStep==='roles'?<><p>Elige tu perfil. Cada uno tendrá su propio menú y funcionalidades. Una cuenta puede tener varios perfiles autorizados.</p><div className="rk240-roles" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:12,margin:'18px 0 10px'}}>{roleCards.map(r=><button key={r.id} type="button" disabled={r.id==='referee'||r.id==='federation'} onClick={()=>{setRequestedRole(r.id);setNotice('');if(r.id==='player'||r.id==='club')setAuthStep('credentials')}} className={'rk242-role '+r.id}><span className="rk242-role-icon">{r.id==='player'?<UserRound size={27}/>:r.id==='club'?<Users size={27}/>:r.id==='referee'?<ListChecks size={27}/>:<ShieldCheck size={27}/>}</span><strong>{r.title}</strong><small>{r.id==='referee'?'Gestión arbitral':r.id==='federation'?'Gestión federativa':r.id==='club'?'Gestiona tu club y competiciones':'Compite, mejora tu rating y reserva'}</small><span className="rk242-role-action">{r.id==='referee'||r.id==='federation'?'Próximamente':<>Acceder <ArrowRight size={16}/></>}</span></button>)}</div>{notice&&<p className="notice" role="status">{notice}</p>}</>:<><button type="button" onClick={()=>{setAuthStep('roles');setNotice('')}} style={{border:0,background:'transparent',padding:'4px 0 14px',cursor:'pointer',color:'#c8102e',fontWeight:700}}>Cambiar de perfil</button><p><strong>{requestedRole==='club'?'🏟️ Club':'🎾 Jugador'}</strong> · {authMode==='signup'?'Nuevo registro':'Acceso de usuario registrado'}</p>{requestedRole==='club'&&<p style={{fontSize:13,color:'#64748b'}}>Para gestionar un club necesitas autorización previa. Registrarte no concede permisos administrativos.</p>} {requestedRole==='player'&&authMode==='signup'&&<p style={{fontSize:14}}>Al entrar, elige tu deporte y descubre tu nivel con un test de 20 preguntas.</p>}<form onSubmit={submitAuth}><label>Correo electrónico<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="tu@correo.com"/></label><label>Contraseña<input required minLength={6} type={showPassword?'text':'password'} autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder={authMode==='signup'?'Mínimo 6 caracteres':'Tu contraseña'}/></label><button type="button" aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)} style={{alignSelf:'start',background:'transparent',color:'#a00e29',border:0,padding:8,cursor:'pointer'}}>{showPassword?'Ocultar':'Mostrar'} contraseña</button><button type="submit" className="primary"  disabled={busy||!configured}>{busy?'Procesando...':authMode==='signup'?'Crear cuenta':'Entrar como '+(requestedRole==='club'?'club':'jugador')} <ArrowRight size={16}/></button></form>{authMode==='login'&&<button type="button" style={{color:'#a00e29',fontWeight:700,padding:'14px 0',border:0,background:'transparent',cursor:'pointer'}} onClick={()=>{setPassword('');setShowPassword(false);setNotice('');setHelp(true)}}>¿Has olvidado tu contraseña?</button>}{notice&&<p className="notice" role="status">{notice}</p>}</>}</div></div></div>}
+ {authOpen&&<div className="modal-backdrop" style={{zIndex:1000}} onMouseDown={e=>{if(e.target===e.currentTarget)setAuthOpen(false)}}><div className="modal rk240-access" role="dialog" aria-modal="true" aria-label="Acceso RACKETON" style={{maxHeight:'92vh'}}><button autoFocus className="modal-close" onClick={()=>setAuthOpen(false)} aria-label="Cerrar"><X/></button><aside className="rk240-art" aria-hidden="true"><svg viewBox="0 0 300 460" fill="none" stroke="white" strokeWidth="3"><rect x="25" y="20" width="250" height="420" rx="3"/><path d="M55 20V440M245 20V440M25 230H275M55 125H245M55 335H245M150 125V335"/><circle cx="225" cy="105" r="17" fill="#e7ff71" stroke="none"/></svg><div className="rk240-word">RACKET<b>ON</b></div><div><h2>Compite.<br/>Reserva.<br/>Juega.</h2><p>Tu deporte. Tu nivel. Tu comunidad.</p></div><div><small>TODOS LOS DEPORTES DE RAQUETA</small></div></aside><div className="rk240-form"><span className="eyebrow red">RACKETON · {authMode==='signup'?'NUEVO REGISTRO':'USUARIOS REGISTRADOS'}</span><h2>{authStep==='roles'?'Elige tu perfil':authMode==='signup'?'Crear una cuenta':'Iniciar sesión'}</h2><div style={{display:'flex',gap:8,margin:'14px 0 20px',flexWrap:'wrap'}}><button type="button" onClick={()=>{setAuthMode('login');setShowPassword(false);setNotice('')}} style={{padding:'11px 16px',borderRadius:10,border:authMode==='login'?'2px solid #c8102e':'1px solid #ddd',background:authMode==='login'?'#fff1f3':'white',fontWeight:700,cursor:'pointer'}}>Iniciar sesión</button><button type="button" onClick={()=>{setAuthMode('signup');setShowPassword(false);setNotice('')}} style={{padding:'11px 16px',borderRadius:10,border:authMode==='signup'?'2px solid #c8102e':'1px solid #ddd',background:authMode==='signup'?'#fff1f3':'white',fontWeight:700,cursor:'pointer'}}>Crear cuenta</button></div>{authStep==='roles'?<><p>Elige tu perfil. Cada uno tendrá su propio menú y funcionalidades. Una cuenta puede tener varios perfiles autorizados.</p><div className="rk240-roles" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:12,margin:'18px 0 10px'}}>{roleCards.map(r=><button key={r.id} type="button" disabled={r.id==='referee'||r.id==='federation'} onClick={()=>{setRequestedRole(r.id);setNotice('');if(r.id==='player'||r.id==='club')setAuthStep('credentials')}} className={'rk242-role '+r.id}><span className="rk242-role-icon">{r.id==='player'?<UserRound size={27}/>:r.id==='club'?<Users size={27}/>:r.id==='referee'?<ListChecks size={27}/>:<ShieldCheck size={27}/>}</span><strong>{r.title}</strong><small>{r.id==='referee'?'Gestión arbitral':r.id==='federation'?'Gestión federativa':r.id==='club'?'Gestiona tu club y competiciones':'Compite, mejora tu rating y reserva'}</small><span className="rk242-role-action">{r.id==='referee'||r.id==='federation'?'Próximamente':<>Acceder <ArrowRight size={16}/></>}</span></button>)}</div>{notice&&<p className="notice" role="status">{notice}</p>}</>:<><button type="button" onClick={()=>{setAuthStep('roles');setNotice('')}} style={{border:0,background:'transparent',padding:'4px 0 14px',cursor:'pointer',color:'#c8102e',fontWeight:700}}>Cambiar de perfil</button><p><strong>{requestedRole==='club'?'🏟️ Club':'🎾 Jugador'}</strong> · {authMode==='signup'?'Nuevo registro':'Acceso de usuario registrado'}</p>{requestedRole==='club'&&<p style={{fontSize:13,color:'#64748b'}}>Para gestionar un club necesitas autorización previa. Registrarte no concede permisos administrativos.</p>} {requestedRole==='player'&&authMode==='signup'&&<p style={{fontSize:14}}>Crea tu cuenta, elige tus deportes y decide con qué test de nivel empezar.</p>}<form onSubmit={submitAuth}><label>Correo electrónico<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="tu@correo.com"/></label><label>Contraseña<input required minLength={6} type={showPassword?'text':'password'} autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder={authMode==='signup'?'Mínimo 6 caracteres':'Tu contraseña'}/></label>{authMode==='signup'&&requestedRole==='player'&&<label>Repite la contraseña<input required type={showPassword?'text':'password'} autoComplete="new-password" value={repeat70} onChange={e=>{repeat(e.target.value);setNotice('')}} aria-invalid={!!repeat70&&password!==repeat70}/>{repeat70&&password!==repeat70&&<small role="status" style={{color:'#ac1333'}}>Las contraseñas no coinciden</small>}</label>}<button type="button" aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)} style={{alignSelf:'start',background:'transparent',color:'#a00e29',border:0,padding:8,cursor:'pointer'}}>{showPassword?'Ocultar':'Mostrar'} contraseña</button><button type="submit" className="primary"  disabled={busy||!configured||(authMode==='signup'&&requestedRole==='player'&&password!==repeat70)}>{busy?'Procesando...':authMode==='signup'?'Crear cuenta':'Entrar como '+(requestedRole==='club'?'club':'jugador')} <ArrowRight size={16}/></button></form>{authMode==='login'&&<button type="button" style={{color:'#a00e29',fontWeight:700,padding:'14px 0',border:0,background:'transparent',cursor:'pointer'}} onClick={()=>{setPassword('');setShowPassword(false);setNotice('');setConfirm71(false);setHelp(true)}}>¿Has olvidado tu contraseña?</button>}
+ {authMode==='login'&&requestedRole==='player'&&<button type="button" disabled={busy} style={{display:'block',textAlign:'left',color:'#182942',border:0,background:'transparent',padding:'8px 0',fontWeight:700,cursor:'pointer'}} onClick={()=>{setPassword('');setShowPassword(false);setNotice('');setConfirm71(true);setHelp(true)}}>¿No recibiste el correo de confirmación?</button>}{notice&&<p className="notice" role="status">{notice}</p>}</>}</div></div></div>}
  </div>
 }
 
