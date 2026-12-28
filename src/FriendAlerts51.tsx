@@ -38,11 +38,12 @@ export function useFriends51(uid:string,enabled:boolean,review:boolean){
 export function FriendAlerts51({state,open}:{state:ReturnType<typeof useFriends51>;open:()=>void}){
  const {incoming,respond,busy,error,notice}=state
  if(!incoming.length&&!error&&!notice)return null
- return <section style={{padding:18,borderRadius:18,background:'white',borderLeft:'4px solid #c8102e',marginBottom:16,color:'#142139'}}>
- <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:12}}><strong>Solicitudes de amistad · {incoming.length}</strong><button type="button" className="rkt-header-chip" onClick={open}>Ver clasificación →</button></div>
+ return <section id="friend80" aria-label="Solicitudes de amistad" tabIndex={-1} style={{padding:18,borderRadius:18,background:'white',borderLeft:'4px solid #c8102e',marginBottom:16,color:'#142139'}}>
+ <style>{`#friend80 button{min-height:44px}#friend80 button:focus-visible,#friend80:focus{outline:3px solid #ac1035;outline-offset:3px}#friend80 .invite80{background:#f6f8fc;padding:14px;border-radius:16px}#friend80 .buttons80{display:flex;gap:8px;flex-wrap:wrap}#friend80 .buttons80 button{flex:1}@media(max-width:600px){#friend80 .buttons80{width:100%}}`}</style>
+ <div style={{display:'flex',justifyContent:'space-between' ,alignItems:'center',flexWrap:'wrap',gap:12}}><strong>Solicitudes de amistad · {incoming.length}</strong><button type="button" className="rkt-header-chip" onClick={open}>Ver clasificación →</button></div>
  {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
- {incoming.map(x=><div key={x.id} style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',borderTop:'1px solid #ebedf4',marginTop:14,paddingTop:14}}>
+ {incoming.map(x=><div className="invite80" key={x.id} style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',borderTop:'1px solid #ebedf4',marginTop:14,paddingTop:14}}>
  <span style={{background:'#ffebef',borderRadius:'50%',padding:12,fontWeight:800,color:'#b20c2b'}}>{x.name.slice(0,2).toUpperCase()}</span>
  <div style={{flex:'1 1 155px',overflowWrap:'anywhere'}}><b>{x.name}</b><br/><small>Quiere ser tu amigo en RACKETON</small></div>
- <div style={{display:'flex',gap:8}}>{['accept','decline'].map((op,i)=><button type="button" key={op} disabled={busy} onClick={()=>respond(x,op)} style={{width:'auto',background:i?'#edf1f7':'#ba0d2f',color:i?'#12213a':'white',border:0,borderRadius:12,padding:'12px 16px',fontWeight:700,cursor:'pointer'}}>{i?'Rechazar':'Aceptar'}</button>)}</div></div>)}</section>
+ <div className="buttons80">{['accept' ,'decline'].map((op,i)=><button type="button" key={op} aria-label={(i?'Rechazar':'Aceptar')+' solicitud de '+x.name} disabled={busy} onClick={()=>respond(x,op)} style={{width:'auto',background:i?'#edf1f7':'#ba0d2f',color:i?'#12213a':'white',border:0,borderRadius:12,padding:'12px 16px',fontWeight:700,cursor:'pointer'}}>{i?'Rechazar':'Aceptar'}</button>)}</div></div>)}</section>
 }

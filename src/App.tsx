@@ -668,7 +668,15 @@ type PlayerNotice128={id:string;kind:'challenge'|'training'|'competition';title:
 function PendingNotices193({onNavigate,userId}:{userId:string;onNavigate:(area:PlayerArea,sub:string)=>void}){
  const [items,setItems]=useState<{id:string;title:string;detail:string;action:string}[]>([]);const [error,setError]=useState('');
  useEffect(()=>{let active=true;let busy=false;const load=async()=>{if(!supabase||busy)return;busy=true;try{const {data,error}=await supabase.rpc('racketon_pending_notices_193').abortSignal(AbortSignal.timeout(15000));if(active){if(error)setError(error.message);else{setItems(data||[]);setError('')}}}catch(e){if(active)setError(String(e))}finally{busy=false}};void load();const timer=setInterval(load,10000);return()=>{active=false;clearInterval(timer)}},[userId]);
- return <section style={{background:'white',border:'1px solid #e6e9ef',borderRadius:16,padding:18,marginBottom:16}}><h2>Acciones pendientes ({items.length})</h2>{error&&<p role="alert">No se pudieron actualizar las acciones: {error}</p>}{!error&&!items.length&&<p>No hay acciones pendientes.</p>}{items.map(n=><article key={n.id} style={{borderTop:'1px solid #eee',padding:'12px 0'}}><strong>{n.title}</strong><p>{n.detail}</p><button type="button" style={{background:'#c8102e',color:'white',border:0,borderRadius:8,padding:'9px 14px',cursor:'pointer'}} onClick={()=>onNavigate(n.action==='Mensajes'?'Inicio':n.action==='Mis ligas'?'Competir':'Clasificaciones',n.action)}>Abrir {n.action}</button></article>)}</section>
+ if(!items.length&&!error)return null
+ return <section aria-label="Otros avisos" className="more80">
+ <style>{`.more80{padding:18px;border:1px solid #dfe5ec;border-radius:16px;background:white;margin-bottom:16px}.more80 article{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #e6e9ef;padding:14px 0;overflow-wrap:anywhere}.more80 article div{flex:1 1 200px;min-width:0}.more80 p{margin:5px 0;color:#465571}.more80 button{min-height:44px;background:#17243c;color:white;border:0;border-radius:12px;padding:10px 16px;cursor:pointer}.more80 button:focus-visible{outline:3px solid #bc1537;outline-offset:3px}`}</style>
+ <h3>Otros avisos</h3>
+ {error&&<p role="status">No hemos podido actualizar estos avisos. Volveremos a intentarlo en unos segundos.</p>}
+ {items.map(n=>{
+ const target=playerArchitecture.find(x=>x.children.includes(n.action))
+ return <article key={n.id}><div><strong>{n.title}</strong><p>{n.detail}</p></div>
+ {target?<button type="button" onClick={()=>onNavigate(target.name,n.action)}>Abrir {n.action} →</button>:<small>Destino no disponible</small>}</article>})}</section>
 }
 function PlayerNotices128({userId,onNavigate}:{userId:string;onNavigate:(area:PlayerArea,sub:string)=>void}){
  const [notices,setNotices]=useState<PlayerNotice128[]>([]);
@@ -1394,10 +1402,12 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  .notice76 .stats76 small{font-size:13px;font-weight:500}
  .notice76 .rkt-header-chip{min-height:44px}`}</style>
  <div className="stats76">
- <div role="status" aria-atomic="true"><span>Acciones pendientes</span><strong>{actions51+total58}</strong><small>{actions51+total58?'Revisa las solicitudes de abajo':'Sin acciones pendientes'}</small></div>
+ <div role="status" aria-atomic="true"><span>Acciones pendientes</span><strong>{actions51+total58}</strong><small>{actions51+total58?'Elige qué quieres revisar':'Sin acciones en el resumen'}</small></div>
  <button type="button" onClick={()=>{setChatPeer('');go('Inicio','Mensajes');setDirect78(true)}}><span>Mensajes directos</span><strong>{directError76?'—':direct37}</strong><small>{directError76?'Sin actualizar':'Sin leer'} · Abrir chats →</small></button>
  <button type="button" onClick={()=>{const el=document.getElementById('rooms37');if(el){el.tabIndex=-1;el.focus();el.scrollIntoView({block:'center'});window.dispatchEvent(new Event('league-inbox78'))}else{setChatPeer('');go('Inicio','Mensajes')}}}><span>Chats de liga</span><strong>{counts37.failed?'—':league37}</strong><small>{counts37.failed?'Sin actualizar':'Sin leer'} · Ver chats →</small></button>
  </div>
+ {!!social51.incoming.length&&<button type="button" className="rkt-header-chip" onClick={()=>{const el=document.getElementById('friend80');el?.focus();el?.scrollIntoView({block:'center'})}}>Solicitudes de amistad <Badge37 n={social51.incoming.length}/> ↓</button>}
+ {!!actions37&&<button type="button" className="rkt-header-chip" onClick={()=>{const el=document.querySelector<HTMLButtonElement>('.alerts35 .pill35');if(el?.getAttribute('aria-expanded')==='false')el.click();el?.focus();el?.scrollIntoView({block:'start'})}}>Revisar acciones <Badge37 n={actions37}/> ↓</button>}
  {!!n60&&<button className="rkt-header-chip" onClick={()=>{go('Competir','Partidos abiertos');setMine57(true)}}>Preparar partidos <Badge37 n={n60}/> →</button>}
  {!!pending59&&<button className="rkt-header-chip" onClick={()=>{go('Competir','Partidos abiertos');setReview59(true)}}>Revisar resultados <Badge37 n={pending59}/> →</button>}
  {!!total58&&<button className="rkt-header-chip" onClick={()=>{go('Competir','Partidos abiertos');setMine57(true)}}>Partidos abiertos <Badge37 n={total58}/> →</button>}
