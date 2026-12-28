@@ -27,13 +27,13 @@ export function Proposal08({sport,rival,people,close,initialPair}:{initialPair?:
  try{const r=await supabase.rpc('rk_invite08',{p_sport:sport,p_other:pair?[partner,rival.user_id,second]:[rival.user_id],p_start:date.toISOString(),p_venue:String(f.get('venue')).trim()})
  if(r.error){N(r.error.message);return}D(true)}catch{N('Comprueba Mis desafíos antes de volver a enviar.')}finally{L(false)}
  }
- return <form style={box} onSubmit={submit}><small>{sport} · DESAFÍO</small>
+ return <form style={box} onSubmit={submit}><div style={{background:"#14223b",color:"white",borderRadius:14,padding:16,overflowWrap:"anywhere"}}>Rival · <b>{rival.display_name}</b></div><small>{sport} · DESAFÍO</small>
  {done?<p role="status">Invitación enviada. Sigue las respuestas en Competir → Desafíos.</p>:<>
  <strong style={{fontSize:22}}>{pair?'Prepara el dobles':'Prepara el individual'}</strong>
  {!['Tenis','Pádel','Pickleball'].includes(sport)&&<div style={row}>{['Individual','Dobles'].map((x,i)=><button type="button" className={pair===!!i?'primary':'outline'} key={x} aria-pressed={pair===!!i} onClick={()=>P(!!i)}>{x}</button>)}</div>}
  <Equipos47 people={people} first={rival} mate={pair?[partner,A]:undefined} second={pair?[second,B]:undefined}/>
  <label>Fecha y hora local<input style={field} required type="datetime-local" name="date"/></label>
- <label>Club o lugar<input style={field} required maxLength={150} name="venue"/></label>
+ <label>Club o lugar<input style={field} required pattern=".*\S.*" maxLength={150} name="venue"/></label>
  <small>No se reserva pista. Al confirmar el marcador, el nivel se actualiza si todos tienen rating y está activa la actualización automática.</small>
  {note&&<p role="alert">{note}</p>}<button disabled={busy} className="primary">{busy?'Enviando…':'Enviar invitación'}</button></>}
  <button type="button" disabled={busy} className="outline" onClick={close}>Volver a jugadores</button></form>
@@ -59,16 +59,17 @@ export function Invites08({user}:{user:string}){
  }
  useEffect(()=>{void load()},[user])
  if(peer)return <PlayerChat185 initialPeer={peer} onReturn={()=>C('')}/>
- return <section style={box}><div style={{...row,justifyContent:'space-between'}}><strong>Partidos multideporte</strong><button className="outline" disabled={busy} onClick={()=>void load()}>Actualizar</button></div>
+ return <section className="inv84" style={box}><style>{`.inv84 button{min-height:44px}.inv84 button:focus-visible{outline:3px solid #b51137;outline-offset:3px}.inv84 article{overflow-wrap:anywhere;min-width:0}`}</style><div style={{...row,justifyContent:'space-between'}}><strong>Partidos multideporte</strong><button className="outline" disabled={busy} onClick={()=>void load()}>Actualizar</button></div>
  {note&&<p role="alert">{note}</p>}
  {!items.length&&<small>{busy?'Consultando…':'No hay partidos en este apartado.'}</small>}
- {items.map(g=>{
+ {[...items].sort((a,b)=>Number(!b.due&&!b.yes_ids.includes(user))-Number(!a.due&&!a.yes_ids.includes(user))).map(g=>{
  const owner=g.players[0]===user
  const half=g.players.length/2
  const mine=g.players.indexOf(user)<half
  const canReview=g.author&&(g.players.indexOf(g.author)<half)!==mine
  const names=(side:number)=>g.names.slice((side-1)*half,side*half).join(' + ')
  return <article key={g.id} style={{...box,margin:0,borderLeft:'4px solid '+(g.state==='accepted'?'#078465':'#cc1537')}}>
+ {!g.due&&!g.yes_ids.includes(user)&&<strong style={{color:'#a80f33'}}>Te toca responder · Invitación de {g.names[0]}</strong>}
  <strong>{g.sport} · {g.players.length===4?'Dobles':'Individual'} · {g.state==='accepted'?'Aceptado':g.yes_ids.length+' de '+g.players.length+' confirmados'}</strong>
  <span>{new Date(g.starts).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})} · {g.venue}</span>
  <div style={row}>{g.players.map((id,i)=><span key={id}>{i===g.players.length/2?' vs. ':''}{id===user?'Tú':<button className="outline" onClick={()=>C(id)}>Chat · {g.names[i]}</button>}{g.yes_ids.includes(id)?' ✓':''}</span>)}</div>
@@ -85,5 +86,5 @@ export function Invites08({user}:{user:string}){
  <small>Introduce cada parcial separado por un espacio. El rival debe validar el resultado.</small>
  <button disabled={busy} className="primary">{g.rev?'Enviar corrección':'Enviar marcador'}</button></form>}
  </div>:<div style={row}>{!g.yes_ids.includes(user)&&<button disabled={busy} className="primary" onClick={()=>void load(g.id,'accept')}>Aceptar</button>}
- <button disabled={busy} className="outline" onClick={()=>{if(window.confirm('¿Cancelar esta propuesta para todos?'))void load(g.id,owner?'cancel':'decline')}}>{owner?'Cancelar':g.yes_ids.includes(user)?'Retirarme':'Rechazar'}</button></div>}</article>})}</section>
+ <button disabled={busy} className="outline" onClick={()=>{if(window.confirm(owner?'¿Cancelar esta propuesta para todos?':g.yes_ids.includes(user)?'¿Retirarte del partido?':'¿Rechazar esta invitación?'))void load(g.id,owner?'cancel':'decline')}}>{owner?'Cancelar':g.yes_ids.includes(user)?'Retirarme':'Rechazar'}</button></div>}</article>})}</section>
 }
