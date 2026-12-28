@@ -83,6 +83,7 @@ function PlayerProfile({user,mode='personal'}:{user:User;mode?:'personal'|'priva
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
   const [message,setMessage] = useState('');
+  const [saved83,save83]=useState<{visible:boolean;flag:boolean}|null>(null)
   const [discoverable,setDiscoverable] = useState(true);
   const [country,setCountry] = useState('');
   const [rankingSex,setRankingSex] = useState('');
@@ -111,7 +112,7 @@ function PlayerProfile({user,mode='personal'}:{user:User;mode?:'personal'|'priva
       const {data:visibility,error:visibilityError}=await supabase.from('player_discovery_preferences').select('discoverable,country,nationality,show_nationality').eq('user_id',user.id).maybeSingle();
       if(!active)return;
       if(visibilityError)failed(true);
-      else {setDiscoverable(visibility?.discoverable!==false);setCountry(visibility?.country??'');setNationality(visibility?.nationality??'');setShowNationality(visibility?.show_nationality===true);}
+      else {save83(visibility?{visible:visibility.discoverable===true,flag:visibility.show_nationality===true}:null);setDiscoverable(visibility?.discoverable!==false);setCountry(visibility?.country??'');setNationality(visibility?.nationality??'');setShowNationality(visibility?.show_nationality===true);}
       setLoading(false);
     }
     void load().catch(()=>{if(active){failed(true);setLoading(false)}});return()=>{active=false};
@@ -158,8 +159,12 @@ function PlayerProfile({user,mode='personal'}:{user:User;mode?:'personal'|'priva
         partial=true
       }
       const fields=mode==='privacy'?{discoverable,show_nationality:showNationality}:{country:country.trim(),nationality:nationality.trim()}
-      const result=await supabase.from('player_discovery_preferences').upsert({user_id:user.id,...fields},{onConflict:'user_id'}).select('user_id').single()
+      const result=await supabase.from('player_discovery_preferences').upsert({user_id:user.id,...fields},{onConflict:'user_id'}).select('user_id,discoverable,show_nationality').single()
       if(result.error)throw result.error
+      if(!result.data||result.data.user_id!==user.id)throw Error()
+      const current83={visible:result.data.discoverable===true,flag:result.data.show_nationality===true}
+      save83(current83)
+      if(mode==='privacy'&&(current83.visible!==discoverable||current83.flag!==showNationality))throw Error()
       setMessage('¡Cambios guardados correctamente!')
     }catch{setMessage(partial?'Ficha guardada. No pudimos confirmar el país y la nacionalidad.':'No se pudo confirmar el guardado. Comprueba tu conexión e inténtalo de nuevo.')}
     finally{setSaving(false)}
@@ -169,8 +174,8 @@ function PlayerProfile({user,mode='personal'}:{user:User;mode?:'personal'|'priva
     <style>{'.hero72{background:linear-gradient(112deg,#111b31 35%,#751333);border-radius:18px;padding:22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:white;overflow-wrap:anywhere}.hero72>div{flex:1;min-width:145px}.hero72 b{display:block;font-size:23px;margin:6px 0}.hero72 small{font-weight:700;letter-spacing:1px;color:#ffbdcb}.hero72 span{padding:9px 13px;background:#ffffff20;border-radius:12px;font-size:14px}.hero72 img,.hero72 i{width:62px;height:62px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:white;color:#aa1032;font-size:23px;font-weight:800;font-style:normal}.rkt-personal-wrap .rkt-personal-email{overflow-wrap:anywhere}.rkt-personal-wrap .rkt-personal-toggles label:has(input:checked){background:#edf8f4;border-radius:12px}'}</style>
     {!loading&&<header className="hero72">
     {photoUrl?<img src={photoUrl} alt=""/>:<i aria-hidden="true">{details.display_name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'R'}</i>}
-    <div><small>{mode==='privacy'?'VISTA PREVIA · PRIVACIDAD':'MI FICHA'}</small><b>{details.display_name.trim()||'Tu nombre o alias'}</b>{[details.city,country].filter(Boolean).join(' · ')}</div>
-    <span>{!discoverable?'Búsqueda desactivada':!country.trim()||!details.city.trim()||!details.display_name.trim()?'Ficha por completar':'Búsqueda activada'}</span>
+    <div><small>{mode==='privacy'?'PRIVACIDAD · ESTADO GUARDADO':'MI FICHA'}</small><b>{details.display_name.trim()||'Tu nombre o alias'}</b>{[details.city,country].filter(Boolean).join(' · ')}</div>
+    <span role="status">{!saved83?'Visibilidad sin confirmar':!saved83.visible?'Oculto en el buscador':!country.trim()||!details.city.trim()||!details.display_name.trim()?'Ficha por completar':'Búsqueda activada'}</span>
     </header>}
     {loading?<div className="rkt-personal-card" style={{padding:28}}>Cargando información...</div>:<form onSubmit={save} className="rkt-personal-form" onChange={e=>{if(!(e.target instanceof HTMLInputElement && e.target.type==="file"))setMessage("Cambios sin guardar")}}>
       {mode==='personal'?<>
@@ -194,7 +199,15 @@ function PlayerProfile({user,mode='personal'}:{user:User;mode?:'personal'|'priva
       <div className="rkt-personal-card"><div className="rkt-personal-card-title"><div><h2>Mi cuenta</h2><p>Información de acceso a la aplicación.</p></div></div><div className="rkt-personal-email"><span>Correo electrónico de acceso</span><strong>{user.email}</strong><small>Consulta las opciones de acceso en Configuración.</small></div></div>
       <details className="rkt-personal-card"><summary style={{cursor:'pointer',fontWeight:700}}>Mi identificador para Familia</summary><p>Si necesitas vincular tu ficha, comparte este identificador solo con tu padre, madre o tutor legal. Puedes seleccionarlo y copiarlo.</p><code style={{userSelect:'all',overflowWrap:'anywhere'}}>{user.id}</code></details>
       </>:<div className="rkt-personal-card"><div className="rkt-personal-card-title"><div><h2>Privacidad y visibilidad</h2><p>Elige cómo te encuentran otros jugadores. Pulsa Guardar cambios para aplicar tus preferencias.</p></div></div>
-        <div className="rkt-personal-toggles"><label><input type="checkbox" checked={discoverable} onChange={e=>{setDiscoverable(e.target.checked);setMessage("Cambios sin guardar")}}/><span><strong>Permitir que otros jugadores encuentren mi perfil</strong><small>Tu perfil es público por defecto. Si desactivas esta opción, dejarás de aparecer en las búsquedas y no recibirás nuevos desafíos de jugadores que te descubran allí. Tu correo electrónico y tus datos de contacto siempre serán privados.</small></span></label><label><input type="checkbox" checked={showNationality} onChange={e=>{setShowNationality(e.target.checked);setMessage("Cambios sin guardar")}}/><span><strong>Mostrar mi nacionalidad</strong><small>Permite que otros jugadores vean tu nacionalidad en el perfil público.</small></span></label></div>
+        <div className="rkt-personal-toggles"><label><input type="checkbox" disabled={saving} checked={discoverable} onChange={e=>{setDiscoverable(e.target.checked);setMessage("Cambios sin guardar")}}/><span><strong>Permitir que otros jugadores encuentren mi perfil</strong><small>Al desactivarlo y guardar, tu ficha se oculta en las nuevas búsquedas de los siete deportes. Tus partidos y chats anteriores se conservan.</small></span></label><label><input type="checkbox" disabled={saving} checked={showNationality} onChange={e=>{setShowNationality(e.target.checked);setMessage("Cambios sin guardar")}}/><span><strong>Mostrar mi nacionalidad</strong><small>Permite que otros jugadores vean tu nacionalidad en el perfil público.</small></span></label></div>
+        <style>{`.privacy83{padding:16px;border:1px solid #d6e0eb;border-radius:16px;background:#f4f7fb;color:#14233b;line-height:1.55;overflow-wrap:anywhere}.privacy83 p{margin:6px 0}.privacy83 button{min-height:44px;background:white;color:#18253d;border:1px solid #adbed1;border-radius:12px;padding:8px 14px;cursor:pointer}.privacy83 button:focus-visible,.rkt-personal-toggles input:focus-visible{outline:3px solid #b51039;outline-offset:3px}`}</style>
+        <section className="privacy83" aria-label="Vista previa del buscador">
+         <strong>{discoverable?'Qué puede mostrar el buscador':'Perfil oculto al guardar'}</strong>
+         {discoverable&&<><p>{[details.display_name.trim()||'Tu alias',details.city,country].filter(Boolean).join(' · ')}</p><p>Según el deporte, también pueden aparecer tu foto, nivel, modalidad y disponibilidad. Evita poner datos de contacto en tu alias o tus horarios.</p></>}
+         <p>Tu correo y año de nacimiento no se muestran en las tarjetas del buscador.</p>
+         {(!saved83||saved83.visible!==discoverable||saved83.flag!==showNationality)&&<div role="status"><p>Pulsa «Guardar cambios» para aplicar esta selección.</p>
+         {saved83&&<button type="button" disabled={saving} onClick={()=>{setDiscoverable(saved83.visible);setShowNationality(saved83.flag);setMessage('')}}>Deshacer cambios</button>}</div>}
+        </section>
         {discoverable&&(!country.trim()||!details.city.trim()||!details.display_name.trim())&&<p className="rkt-personal-warning">Para aparecer en el buscador, completa el nombre, la localidad y el país en Datos personales.</p>}
       </div>}
       <div className="rkt-personal-save"><button className="primary" type="submit" disabled={saving}>{saving?'Guardando...':'Guardar cambios'}</button>{message&&<span role="status" style={{color:message.includes('correctamente')?'#137442':'#b42332',fontWeight:650,fontSize:13}}>{message}</span>}</div>
@@ -1339,7 +1352,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  'Mis reservas':'Próximas reservas, historial, pagos y cancelaciones. No se han habilitado reservas reales.',
  'Mis clubes':'Clubes vinculados, favoritos, escuelas, actividades e inscripciones.',
  'Mi monedero':'Saldo, recargas, pagos y movimientos. Requiere integración con un proveedor de pagos autorizado antes de operar con dinero real.',
- 'Privacidad':'Configuración específica de visibilidad y permisos. La visibilidad existente puede editarse por ahora en Datos personales.',
+ 'Privacidad':'Configuración específica de visibilidad y permisos. Controla quién puede encontrarte en el buscador.',
  'Configuración':'Preferencias de cuenta, seguridad y notificaciones.'
  };
  return <section className="rkt-player-shell">
