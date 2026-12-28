@@ -25,11 +25,16 @@ export default function RacketonDoubles107({userId,invite}:{userId:string;invite
  }
  setCandidates(mapped);
  }void get();return()=>{active=false}},[sport,userId]);
- async function call(name:string,args:Record<string,unknown>){if(!supabase)return;setBusy(true);setNotice('');
- const {error}=await supabase.rpc(name,args);setBusy(false);
- if(error)setNotice('Error: '+error.message);else{setNotice('Operación registrada correctamente.');await load();}
+ async function call(name:string,args:Record<string,unknown>){if(!supabase||busy)return;setBusy(true);setNotice('');try{
+ const {error}=await supabase.rpc(name,args);
+ if(error)setNotice('Error: '+error.message);else{
+ if(name==='create_doubles_107'){setPartner('');setRival1('');setRival2('');setDate('');setPlace('');setNotice('Invitaciones enviadas. Consulta las respuestas en Mis partidos de dobles.')}
+ else setNotice('Operación registrada correctamente.')
+ await load()
  }
- async function create(e:React.FormEvent){e.preventDefault();if(busy)return;if(date&&new Date(date).getTime()<=Date.now()){setNotice('Selecciona una hora futura.');return}if(new Set([userId,partner,rival1,rival2]).size!==4){setNotice('Selecciona cuatro jugadores diferentes.');return;}
+ }catch{setNotice('Error. No se pudo confirmar la operación. Actualiza los partidos antes de repetirla.')}finally{setBusy(false)}
+ }
+ async function create(e:React.FormEvent){e.preventDefault();if(busy)return;if(date&&new Date(date).getTime()<=Date.now()){setNotice('Selecciona una hora futura.');return}if(!partner||!rival1||!rival2||new Set([userId,partner,rival1,rival2]).size!==4){setNotice('Selecciona cuatro jugadores diferentes.');return;}
  await call('create_doubles_107',{p_sport:sport,p_partner:partner,p_opponent1:rival1,p_opponent2:rival2,p_kind:kind,p_location:place,p_proposed_at:date?new Date(date).toISOString():null});
  }
 
@@ -42,15 +47,17 @@ export default function RacketonDoubles107({userId,invite}:{userId:string;invite
  }
  return <div style={{maxWidth:980,margin:'20px auto',display:'grid',gap:20}}>
  <form style={card} onSubmit={e=>void create(e)}>
- <h2 style={{margin:0}}>Nuevo desafío de dobles</h2>
+ <div style={{background:'linear-gradient(115deg,#101d36,#781534)',padding:18,color:'white',borderRadius:16}}><small>{sport.toUpperCase()} · DOBLES</small><h2 style={{margin:'6px 0',color:'white'}}>Forma las parejas</h2>Elige a tu compañero y a los dos rivales.</div>
  <p style={{margin:0,fontSize:13,color:'#666'}}>Ambas modalidades cuentan para el nivel al cerrar el acta. La confirmación rival abre 24 horas para impugnar. Los cuatro jugadores deben estar evaluados y visibles en el buscador.</p>
  <label>Deporte<select disabled={!!invite} style={field} value={sport} onChange={e=>setSport(e.target.value as Sport)}><option>Pádel</option><option>Pickleball</option></select></label>
  <label>Modalidad<select style={field} value={kind} onChange={e=>setKind(e.target.value as 'ranking'|'friendly')}><option value="ranking">Competitivo</option><option value="friendly">Amistoso</option></select></label>
  <Equipos47 key={sport} people={candidates} mate={[partner,setPartner]} first={[rival1,setRival1]} second={[rival2,setRival2]}/>
  <label>Lugar<input style={field} maxLength={180} value={place} onChange={e=>setPlace(e.target.value)}/></label>
  <label>Fecha propuesta<input style={field} type="datetime-local" value={date} onChange={e=>setDate(e.target.value)}/></label>
+ <small>La invitación no reserva pista. Horario local.</small>
  <button className="primary" disabled={busy||!partner||!rival1||!rival2}>Invitar a los tres jugadores</button>
  </form>
+ {notice&&<p role="status" style={{color:notice.startsWith('Error')?'#a33':'#155e39'}}>{notice}</p>}
  <div style={card}><div style={{display:'flex',justifyContent:'space-between',gap:10}}><h2 style={{margin:0}}>Mis partidos de dobles</h2><button className="outline" disabled={busy} onClick={()=>void load()}>Actualizar</button></div>
  {matches.length===0?<p>No hay partidos de dobles todavía.</p>:matches.map(m=>{
  const me=m.players.find(x=>x.user_id===userId);
@@ -59,9 +66,12 @@ export default function RacketonDoubles107({userId,invite}:{userId:string;invite
  const canFinalize=m.status==='result_pending'&&m.review_deadline&&Date.now()>=new Date(m.review_deadline).getTime();
  return <article key={m.id} style={{border:'1px solid #eee',borderRadius:10,padding:14,display:'grid',gap:10}}>
  <strong>{m.sport} · {m.kind==='ranking'?'Competitivo':'Amistoso'} · {labels[m.status]||m.status}</strong>
- <div style={{fontSize:14}}>Equipo 1: {m.players.filter(p=>p.team===1).map(p=>p.name+(p.accepted===null?' (pendiente)':p.accepted===false?' (rechazó)':'')).join(' + ')}</div>
- <div style={{fontSize:14}}>Equipo 2: {m.players.filter(p=>p.team===2).map(p=>p.name+(p.accepted===null?' (pendiente)':p.accepted===false?' (rechazó)':'')).join(' + ')}</div>
- {m.location&&<span style={{fontSize:13}}>{m.location}</span>}
+ {pending&&<strong style={{color:'#ac1035'}}>Te toca responder</strong>}
+ <div style={{fontWeight:650,overflowWrap:'anywhere'}}>{m.proposed_at?new Date(m.proposed_at).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'Hora por acordar'} · {m.location||'Lugar por acordar'}</div>
+ <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,220px),1fr))',gap:10}}>
+ {[1,2].map(n=><div key={n} style={{background:'#f4f6fb',borderRadius:14,overflow:'hidden'}}><div style={{background:n===me?.team?'#12213c':'#a71032',padding:12,color:'white',fontWeight:700}}>Equipo {n} · {n===me?.team?'Tu pareja':'Rivales'}</div>
+ {m.players.filter(p=>p.team===n).map(p=><div key={p.user_id} style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap',padding:12,overflowWrap:'anywhere'}}><b>{p.user_id===userId?'Tú':p.name}</b><small style={{color:p.accepted?'#056341':'#764017'}}>{p.accepted===null?'Pendiente':p.accepted?'Confirmado':'Rechazado'}</small></div>)}</div>)}
+ </div>
  {m.score&&<div><strong>Marcador: </strong>{m.score.map(s=>s.join('-')).join(', ')} · Gana equipo {m.winning_team}</div>}
  {m.review_deadline&&<p style={{fontSize:13,margin:0}}>Fin del plazo de impugnación: {new Date(m.review_deadline).toLocaleString('es-ES')}</p>}
  {pending&&<div style={{display:'flex',gap:8}}><button className="primary" disabled={busy} onClick={()=>void call('respond_doubles_107',{p_match:m.id,p_accept:true})}>Aceptar</button><button className="outline" disabled={busy} onClick={()=>void call('respond_doubles_107',{p_match:m.id,p_accept:false})}>Rechazar</button></div>}
@@ -70,6 +80,6 @@ export default function RacketonDoubles107({userId,invite}:{userId:string;invite
  {canFinalize&&<button className="primary" disabled={busy} onClick={()=>void call('finalize_doubles_107',{p_match:m.id})}>Cerrar acta tras 24 horas</button>}
  {m.status==='disputed'&&<p style={{color:'#a33',margin:0}}>Acta bloqueada por impugnación. Pendiente de resolución administrativa (próxima versión).</p>}
  </article>})}
- </div>{notice&&<p role="status" style={{color:notice.startsWith('Error')?'#a33':'#155e39'}}>{notice}</p>}
+ </div>
  </div>;
 }
