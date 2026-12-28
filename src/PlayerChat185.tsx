@@ -27,13 +27,37 @@ const bottom=useRef<HTMLDivElement>(null);const generation=useRef(0);
  async function contactsRead(){if(!supabase)throw new Error('Sin conexión');const r=await supabase.rpc('racketon_chat_contacts_185').abortSignal(AbortSignal.timeout(15000));if(r.error)throw r.error;setContacts(r.data||[])}
  useEffect(()=>{let active=true;const load=()=>contactsRead().catch(e=>{if(active)setError(e.message||String(e))}).finally(()=>{if(active)setLoading(false)});void load();const t=setInterval(load,15000);return()=>{active=false;clearInterval(t)}},[]);
  async function rpc(id:string,action:string,body:string|null=null,before:number|null=null){if(!supabase)throw new Error('Sin conexión');const r=await supabase.rpc('racketon_chat_185',{p_peer:id,p_action:action,p_body:body,p_before:before}).abortSignal(AbortSignal.timeout(15000));if(r.error)throw r.error;return r.data as Message[]}
- useEffect(()=>{if(paused)return;const g=++generation.current;setMessages([]);setOlder([]);setError('');if(!peer||!selected?.available)return;let running=false;const load=async()=>{if(running)return;running=true;try{const rows=await rpc(peer,'read');if(generation.current===g){setMessages(rows);if(document.visibilityState==='visible'&&rows.length&&supabase){await supabase.rpc('racketon_chat_seen_187',{p_peer:peer,p_last:rows[rows.length-1].id}).abortSignal(AbortSignal.timeout(10000));}}}catch(e){if(generation.current===g)setError((e as Error).message)}finally{running=false}};void load();const t=setInterval(load,4000);return()=>{generation.current++;clearInterval(t)}},[peer,selected?.available,paused]);
- const last=messages.at(-1)?.id;useEffect(()=>{if(mobile){if(nearEnd.current)jump();}else bottom.current?.scrollIntoView({block:'nearest'})},[last,peer,mobile]);
+ useEffect(()=>{if(paused)return;const g=++generation.current;setMessages([]);setOlder([]);setError('');if(!peer||!selected?.available)return;let running=false;const load=async()=>{if(running)return;running=true;try{const rows=await rpc(peer,'read');if(generation.current===g){setMessages(rows);}}catch(e){if(generation.current===g)setError((e as Error).message)}finally{running=false}};void load();const t=setInterval(load,4000);return()=>{generation.current++;clearInterval(t)}},[peer,selected?.available,paused]);
+ const last=messages.at(-1)?.id
+ useLayoutEffect(()=>{if(nearEnd.current)jump()},[last,peer,mobile])
+ const [seenError77,fail77]=useState(false)
+ useEffect(()=>{
+  fail77(false)
+  const marker=bottom.current,db=supabase
+  if(!marker||!db||paused||!selected?.available||!last||!peer)return
+  let active=true,visible=false,busy=false,done=false
+  async function mark(){
+   if(!active||busy||done||!visible||document.hidden||!db||!marker?.isConnected)return
+   busy=true
+   try{
+    const r=await db.rpc('racketon_chat_seen_187',{p_peer:peer,p_last:last}).abortSignal(AbortSignal.timeout(10000))
+    if(r.error)throw r.error
+    done=true
+    if(active)fail77(false)
+   }catch{if(active)fail77(true)}finally{busy=false}
+  }
+  const obs=new IntersectionObserver(entries=>{visible=entries[entries.length-1].intersectionRatio>0;void mark()},{threshold:[0,0.5,1]})
+  obs.observe(marker)
+  document.addEventListener('visibilitychange',mark)
+  const timer=setInterval(mark,5000)
+  return()=>{active=false;obs.disconnect();clearInterval(timer);document.removeEventListener('visibilitychange',mark)}
+ },[last,paused,peer,selected?.available])
  useEffect(()=>{setDraft('');setShowDates(false);setMenu(false);nearEnd.current=true;setAway(false)},[peer]);
  async function act(action:string){if(busy||!peer)return;const g=generation.current;setBusy(true);setError('');try{if(action==='block'&&!window.confirm('¿Bloquear a este jugador?'))return;const rows=await rpc(peer,action,action==='send'?draft:null,action==='older'?(older[0]?.id||messages[0]?.id):null);if(g!==generation.current)return;if(action==='send'){nearEnd.current=true;setMessages(rows);setDraft('');setAway(false)}else if(action==='read'){setMessages(rows)}else{await contactsRead();setMessages([]);setOlder([])}}catch(e){if(g===generation.current)setError((e as Error).message)}finally{setBusy(false)}}
  async function previous(){if(busy)return;const g=generation.current;setBusy(true);try{const rows=await rpc(peer,'read',null,older[0]?.id||messages[0]?.id);if(g===generation.current){const el=feed.current;const h=el?.scrollHeight??0;const top=el?.scrollTop??0;setOlder(o=>[...rows,...o]);if(mobile)requestAnimationFrame(()=>{if(el)el.scrollTop=top+el.scrollHeight-h})}}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
  const initials=(name:string)=>name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
- const filtered=contacts.filter(c=>c.name.toLowerCase().includes(search.toLowerCase()));
+ const clean77=(v:string)=>v.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+ const filtered=contacts.filter(c=>clean77(c.name).includes(clean77(search)));
  const timeline=Array.from(new Map([...older,...messages].map(m=>[m.id,m])).values()).sort((a,b)=>a.id-b.id);
  return <section className={onReturn?'rkchat rk-direct':'rkchat'}>
  {onReturn&&<><button type="button" className="outline" disabled={busy} onClick={onReturn}>← Volver a mis desafíos</button>
@@ -56,16 +80,19 @@ const bottom=useRef<HTMLDivElement>(null);const generation=useRef(0);
  <aside className="rc-side"><div className="rc-sidehead"><h3>Contactos</h3><div className="rc-count">{contacts.length===1?"1 jugador":contacts.length+" jugadores"}</div></div><label className="rc-search"><Search size={17}/><input aria-label="Buscar jugador" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar jugador…"/></label>
  <div className="rc-list">{loading?<div className="rc-empty">Cargando contactos…</div>:!filtered.length?<div className="rc-empty"><MessageCircle size={30}/>{contacts.length?'No hay coincidencias.':'Aún no tienes contactos habilitados.'}</div>:filtered.map(c=><button type="button" key={c.player_id} disabled={busy} aria-pressed={peer===c.player_id} className={'rc-contact'+(peer===c.player_id?' active':'')} onClick={()=>setPeer(c.player_id)}><span className="rc-avatar">{initials(c.name)}</span><span className="rc-person"><strong>{c.name}</strong><small>{c.blocked_by_me?'Bloqueado':c.available?'Abrir conversación':'No disponible'}</small></span></button>)}</div></aside>
  <div className="rc-main">{!selected?<div className="rc-empty welcome38" style={{flex:1}}><MessageCircle size={48} color="#c8102e"/><h3>Selecciona un jugador</h3><p>Abre un chat para escribir o proponer una fecha de juego.</p></div>:<><header className="rc-top"><button type="button" className="rc-btn rc-back" aria-label={onReturn?'Volver a mis desafíos':'Volver a conversaciones'} disabled={busy} onClick={()=>onReturn?onReturn():setPeer('')}><ArrowLeft size={18}/></button><span className="rc-avatar">{initials(selected.name)}</span><div className="rc-person"><strong>{selected.name}</strong><small>{selected.available?'Contacto deportivo':'Conversación no disponible'}</small></div>{selected.available&&<button type="button" className="rc-btn rc-primary" aria-label="Organizar encuentro" aria-expanded={showDates} onClick={()=>setShowDates(v=>!v)}><CalendarDays size={19}/><span className="rc-calendar-label">Encuentro</span></button>}<button type="button" className="rc-btn rc-desktop-block" disabled={busy} onClick={()=>act(selected.blocked_by_me?'unblock':'block')}><Shield size={15}/>{selected.blocked_by_me?'Desbloquear':'Bloquear'}</button>{mobile&&<button type="button" className="rc-btn" aria-label="Opciones de conversación" aria-expanded={menu} onClick={()=>setMenu(v=>!v)}><MoreVertical size={23}/></button>}</header>{mobile&&menu&&<div className="rc-mobile-menu"><button type="button" disabled={busy} onClick={()=>{setMenu(false);void act(selected.blocked_by_me?'unblock':'block')}}><Shield size={18}/>{selected.blocked_by_me?'Desbloquear':'Bloquear'}</button><button type="button" onClick={()=>setMenu(false)}><X size={18}/>Cerrar</button></div>}{mobile&&error&&<div role="alert" className="rc-mobile-error">{error}</div>}
- {!selected.available?<div className="rc-empty">Conversación no disponible.</div>:<><div className="rc-dates" hidden={!showDates}><ChatDates186 key={peer} peer={peer}/></div><div ref={feed} onScroll={e=>{if(mobile){const el=e.currentTarget;nearEnd.current=el.scrollHeight-el.scrollTop-el.clientHeight<100;setAway(!nearEnd.current)}}} className="rc-feed" role="log" aria-label="Mensajes de la conversación">{messages.length>=100&&<button type="button" className="rc-btn" disabled={busy} onClick={previous}>Ver mensajes anteriores</button>}{!timeline.length&&<div className="rc-empty"><MessageCircle size={30}/><p>Inicia la conversación.</p></div>}{timeline.map((m,i)=>{const day=new Date(m.created_at).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});const previousDay=i?new Date(timeline[i-1].created_at).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}):'';return <MessageEntry key={m.id} message={m} day={day!==previousDay?day:''}/>})}<div ref={bottom}/></div>{mobile&&away&&<button type="button" className="rc-jump" aria-label="Ir al último mensaje" onClick={jump}><ArrowDown size={20}/></button>}<form className="rc-compose" onSubmit={e=>{e.preventDefault();if(draft.trim())void act('send')}}><textarea ref={composer} aria-label="Mensaje" rows={1} value={draft} maxLength={2000} onChange={e=>setDraft(e.target.value)} placeholder="Escribe un mensaje…" onKeyDown={e=>{if(!mobile&&e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(!busy&&draft.trim())void act('send')}}}/><button className="rc-btn rc-primary rc-send" aria-label="Enviar mensaje" type="submit" disabled={busy||!draft.trim()}><Send size={19}/></button></form><div className="rc-note"><Shield size={13}/> Comunícate sin compartir tu teléfono.</div></>}</> }</div></div></section>
+ {!selected.available?<div className="rc-empty">Conversación no disponible.</div>:<><div className="rc-dates" hidden={!showDates}><ChatDates186 key={peer} peer={peer}/></div><div ref={feed} onScroll={e=>{{const el=e.currentTarget;nearEnd.current=el.scrollHeight-el.scrollTop-el.clientHeight<100;setAway(!nearEnd.current)}}} className="rc-feed" role="log" aria-label="Mensajes de la conversación">{messages.length>=100&&<button type="button" className="rc-btn" disabled={busy} onClick={previous}>Ver mensajes anteriores</button>}{!timeline.length&&<div className="rc-empty"><MessageCircle size={30}/><p>Inicia la conversación.</p></div>}{timeline.map((m,i)=>{const day=new Date(m.created_at).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});const previousDay=i?new Date(timeline[i-1].created_at).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}):'';return <MessageEntry key={m.id} message={m} day={day!==previousDay?day:''}/>})}<div ref={bottom} style={{height:2,flexShrink:0}}/></div>{seenError77&&<small role="status">No se pudo actualizar la lectura. Reintentando…</small>}{away&&<button type="button" className="rc-jump" aria-label="Ir al último mensaje" onClick={jump}><ArrowDown size={20}/></button>}<form className="rc-compose" onSubmit={e=>{e.preventDefault();if(draft.trim())void act('send')}}><textarea ref={composer} aria-label="Mensaje" rows={1} value={draft} maxLength={2000} onChange={e=>setDraft(e.target.value)} placeholder="Escribe un mensaje…" onKeyDown={e=>{if(!mobile&&e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(!busy&&draft.trim())void act('send')}}}/><button className="rc-btn rc-primary rc-send" aria-label="Enviar mensaje" type="submit" disabled={busy||!draft.trim()}><Send size={19}/></button></form><div className="rc-note"><Shield size={13}/> Comunícate sin compartir tu teléfono.</div></>}</> }</div></div></section>
 }
 function MessageEntry({message:m,day}:{message:Message;day:string}){return <>{day&&<div className="rc-day">{day}</div>}<div className={'rc-bubble '+(m.mine?'mine':'theirs')}>{m.body}<small className="rc-time">{new Date(m.created_at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</small></div></>}
 
 export function Messages38({user,initialPeer,book,counts,direct}:{user:string;initialPeer:string;book:()=>void;counts:Record<string,number>;direct:number}){
  const league=Object.values(counts).reduce((a,b)=>a+b,0)
  const [tab,select]=useState(initialPeer?'direct':'')
- const showLeague=tab==='league'
+ useEffect(()=>{if(!tab&&league>0&&direct===0)select('league')},[league,direct,tab])
+ const showLeague=tab==='league'||(!tab&&league>0&&direct===0)
  return <section className="msg38">
  <style>{`
+ .msg38 :is(button,input,textarea):focus-visible{outline:3px solid #bf123a;outline-offset:-3px}
+ .msg38 .rc-jump{align-self:center;min-height:44px;min-width:44px;background:white;color:#94142f;border-radius:22px;border:1px solid #ddd}
  .msg38{color:#121e35;min-width:0;container-type:inline-size}
  .msg38 .heading38{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 18px}
  .msg38 .heading38 h2{margin:0;color:#131d33;font-size:clamp(24px,4cqi,32px);letter-spacing:-1px;line-height:1.2}
@@ -92,9 +119,9 @@ export function Messages38({user,initialPeer,book,counts,direct}:{user:string;in
  @container(max-width:540px){.msg38 .mode38{width:100%}.msg38 .mode38 button{flex:1;padding:6px;font-size:13px}}
  `}</style>
  <div className="heading38"><h2>Mensajes</h2><div className="mode38" role="group" aria-label="Tipo de conversación">
- <button type="button" aria-pressed={!showLeague} onClick={()=>select('direct')}><MessageCircle size={18}/>Directos<Badge37 n={direct}/></button>
- <button type="button" aria-pressed={showLeague} onClick={()=>select('league')}><Trophy38 size={18}/>Ligas<Badge37 n={league}/></button></div></div>
- <div hidden={showLeague}><PlayerChat185 initialPeer={initialPeer} paused={showLeague}/></div>
+ <button type="button" aria-pressed={!showLeague} onClick={()=>select('direct')}><MessageCircle size={18}/>Privados<Badge37 n={direct}/></button>
+ <button type="button" aria-pressed={showLeague} onClick={()=>select('league')}><Trophy38 size={18}/>Partidos<Badge37 n={league}/></button></div></div>
+ <div hidden={showLeague} onFocusCapture={()=>select("direct")} onClickCapture={()=>select("direct")}><PlayerChat185 initialPeer={initialPeer} paused={showLeague}/></div>
  {showLeague&&<Inbox31 user={user} counts={counts} book={book} full/>}
  </section>
 }
