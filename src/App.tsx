@@ -678,27 +678,28 @@ function PendingNotices193({onNavigate,userId}:{userId:string;onNavigate:(area:P
  return <article key={n.id}><div><strong>{n.title}</strong><p>{n.detail}</p></div>
  {target?<button type="button" onClick={()=>onNavigate(target.name,n.action)}>Abrir {n.action} →</button>:<small>Destino no disponible</small>}</article>})}</section>
 }
-function PlayerNotices128({userId,onNavigate}:{userId:string;onNavigate:(area:PlayerArea,sub:string)=>void}){
+function PlayerNotices128({userId,onNavigate}:{userId:string;onNavigate:(area:PlayerArea,sub:string,date?:string)=>void}){
  const [notices,setNotices]=useState<PlayerNotice128[]>([]);
  const [seen,setSeen]=useState<string[]>([]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState('');
  const [filter,setFilter]=useState<'Todos'|'Pendientes'|'Leídos'>('Todos');
  const [saving,setSaving]=useState<string|null>(null);
- useEffect(()=>{let active=true;async function load(){if(!supabase)return;
+ useEffect(()=>{let active=true;async function load(){if(!supabase){setLoading(false);setError('Sin conexión.');return}
   setLoading(true);setError('');
-  const [challenges,settings,done,read,competitionNotices]=await Promise.all([
+  const [challenges,settings,done,read,competitionNotices,moves]=await Promise.all([
    supabase.from('tennis_challenges').select('id,status,created_at,challenger_id,challenged_id').or(`challenger_id.eq.${userId},challenged_id.eq.${userId}`).order('created_at',{ascending:false}).limit(80),
    supabase.from('player_training_settings').select('start_date,weekdays,sport,duration').eq('user_id',userId).maybeSingle(),
    supabase.from('player_training_sessions').select('session_date').eq('user_id',userId).limit(1000),
    supabase.from('player_notice_reads').select('notice_id').eq('user_id',userId).limit(1000),
-   supabase.from('racketon_competition_notices_141').select('id,title,body,created_at').eq('recipient_id',userId).order('created_at',{ascending:false}).limit(100)
+   supabase.from('racketon_competition_notices_141').select('id,title,body,created_at').eq('recipient_id',userId).order('created_at',{ascending:false}).limit(100),
+   supabase.from('player_training_reschedules').select('original_date,new_date').eq('user_id',userId).limit(1000)
   ]);
   if(!active)return;
-  if(challenges.error)setError('No se han podido consultar los desafíos. '+challenges.error.message);
-  if(read.error)setError(v=>v||'No se ha podido consultar el estado de lectura: '+read.error.message);
-  const list:PlayerNotice128[]=[];
-  if(competitionNotices.error)setError(v=>v||'No se pudieron consultar los avisos de competición: '+competitionNotices.error.message);
+  const list:PlayerNotice128[]=[]
+  const missing=[challenges.error&&'desafíos',read.error&&'lecturas',competitionNotices.error&&'competiciones',(settings.error||moves.error||done.error)&&'entrenamientos'].filter(Boolean)
+  if(missing.length)setError('No se han podido actualizar estos datos de la agenda y avisos ('+missing.join(', ')+').')
+  const changed=new Map<string,string>((moves.data||[]).map(r=>[String(r.original_date),String(r.new_date)]))
   for(const n of competitionNotices.data||[])list.push({id:'competition-'+n.id,kind:'competition',title:n.title,detail:n.body,date:n.created_at,action:'Mis competiciones',urgent:true});
   for(const c of challenges.data||[]){
    const status=String(c.status||'').toLowerCase();const incoming=c.challenged_id===userId;
@@ -707,30 +708,33 @@ function PlayerNotices128({userId,onNavigate}:{userId:string;onNavigate:(area:Pl
     list.push({id:'challenge-'+c.id,kind:'challenge',title:isPending?(incoming?'Tienes un desafío pendiente':'Desafío enviado pendiente de respuesta'):'Desafío confirmado',detail:isPending?(incoming?'Revisa la invitación y responde desde Competir → Desafíos.':'Puedes consultar el estado de tu propuesta en Desafíos.'):'Consulta los detalles y la fecha del partido en Desafíos.',date:String(c.created_at||''),action:'Desafíos',urgent:isPending&&incoming});
    }
   }
-  if(settings.data?.start_date&&Array.isArray(settings.data.weekdays)){
+  if(!moves.error&&!done.error&&settings.data?.start_date&&Array.isArray(settings.data.weekdays)){
    const completed=new Set((done.data||[]).map(r=>String(r.session_date)));
    const start=new Date(String(settings.data.start_date)+'T12:00:00');const today=trainingDate126(new Date());
    if(!Number.isNaN(start.getTime())){
     for(let w=0;w<52;w++)for(const day of settings.data.weekdays as number[]){
      if(!Number.isInteger(day)||day<0||day>6)continue;
-     const d=new Date(start);d.setDate(start.getDate()+w*7+day);const date=trainingDate126(d);
+     const d=new Date(start);d.setDate(start.getDate()+w*7+day);const original=trainingDate126(d);const date=changed.get(original)||original;
      if(date<today||date>trainingDate126(new Date(Date.now()+7*86400000))||completed.has(date))continue;
-     list.push({id:'training-'+date,kind:'training',title:date===today?'Entrenamiento programado para hoy':'Próximo entrenamiento',detail:`${settings.data.sport||'Deporte'} · ${settings.data.duration||30} minutos · Semana ${w+1} de 52`,date,action:'Mi agenda',urgent:date===today});
+     list.push({id:'training-'+date+(original===date?'':'-'+original),kind:'training',title:date===today?'Entrenamiento programado para hoy':'Próximo entrenamiento',detail:`${settings.data.sport||'Deporte'} · ${settings.data.duration||30} minutos · Semana ${w+1} de 52`,date,action:'Mi agenda',urgent:date===today});
     }
    }
   }
-  setNotices(list.sort((a,b)=>Number(b.urgent)-Number(a.urgent)||b.date.localeCompare(a.date)));
+  setNotices(list.sort((a,b)=>Number(b.urgent)-Number(a.urgent)||(a.kind==='training'&&b.kind==='training'?a.date.localeCompare(b.date):a.kind==='training'?-1:b.kind==='training'?1:b.date.localeCompare(a.date))));
   setSeen((read.data||[]).map(r=>String(r.notice_id)));
   setLoading(false);
- }void load();return()=>{active=false}},[userId]);
- const mark=async(id:string)=>{if(!supabase||saving)return;setSaving(id);const {error:saveError}=await supabase.from('player_notice_reads').upsert({user_id:userId,notice_id:id,read_at:new Date().toISOString()},{onConflict:'user_id,notice_id'});if(saveError)setError('No se pudo guardar el estado de lectura: '+saveError.message);else setSeen(v=>v.includes(id)?v:[...v,id]);setSaving(null)};
+ }
+ const refresh=()=>{if(!document.hidden)void load().catch(()=>{if(active){setLoading(false);setError('No se han podido cargar los avisos.')}})}
+ refresh();document.addEventListener('visibilitychange',refresh)
+ return()=>{active=false;document.removeEventListener('visibilitychange',refresh)}},[userId]);
+ const mark=async(id:string)=>{if(!supabase||saving)return;setSaving(id);try{const {error:saveError}=await supabase.from('player_notice_reads').upsert({user_id:userId,notice_id:id,read_at:new Date().toISOString()},{onConflict:'user_id,notice_id'});if(saveError)throw saveError;setSeen(v=>v.includes(id)?v:[...v,id]);}catch{setError('No se pudo guardar la lectura. Vuelve a intentarlo.')}finally{setSaving(null)}};
  const unread=notices.filter(n=>!seen.includes(n.id)).length;
  const visible=notices.filter(n=>filter==='Todos'||(filter==='Pendientes'?!seen.includes(n.id):seen.includes(n.id)));
- return <div className="rkt-notices"><div className="rkt-notices-hero"><div><span>MI CENTRO DE ACTIVIDAD</span><h2>Siempre al día de tu deporte</h2><p>Desafíos que requieren atención y próximos entrenamientos, reunidos en un solo lugar.</p></div><div className="rkt-notices-counter"><strong>{unread}</strong><small>sin leer</small></div></div>
-  <div className="rkt-notices-toolbar"><div>{(['Todos','Pendientes','Leídos'] as const).map(f=><button type="button" className={filter===f?'active':''} key={f} onClick={()=>setFilter(f)}>{f}</button>)}</div><span>{visible.length} avisos</span></div>
+ return <div className="rkt-notices"><style>{`.rkt-notices button{min-height:44px}.rkt-notices button:focus-visible{outline:3px solid #ac1035;outline-offset:3px}.rkt-notices .rkt-notice-main{min-width:0;overflow-wrap:anywhere}.rkt-notices .rkt-notices-toolbar>div{flex-wrap:wrap}`}</style><div className="rkt-notices-hero"><div><span>MI CENTRO DE ACTIVIDAD</span><h2>Recordatorios y novedades</h2><p>Entrenamientos de los próximos siete días, desafíos y competiciones.</p></div><div className="rkt-notices-counter"><strong>{unread}</strong><small>sin leer</small></div></div>
+  <div className="rkt-notices-toolbar"><div>{(['Todos','Pendientes','Leídos'] as const).map(f=><button type="button" className={filter===f?'active':''} key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f==='Pendientes'?'Sin leer':f}</button>)}</div><span>{visible.length===1?'1 aviso':visible.length+' avisos'}</span></div>
   {error&&<p className="rkt-notices-error" role="alert">{error}</p>}
-  {loading?<div className="rkt-notices-empty">Cargando avisos…</div>:visible.length===0?<div className="rkt-notices-empty"><Bell size={32}/><h3>{filter==='Todos'?'No tienes avisos por ahora':'No hay avisos en este filtro'}</h3><p>Las nuevas invitaciones y los entrenamientos próximos aparecerán aquí.</p></div>:<div className="rkt-notices-list">{visible.map(n=><article key={n.id} className={'rkt-notice '+(!seen.includes(n.id)?'unread':'')}><div className={'rkt-notice-icon '+n.kind}>{n.kind==='training'?<Dumbbell size={21}/>:<Swords size={21}/>}</div><div className="rkt-notice-main"><div className="rkt-notice-tags"><span>{n.kind==='training'?'ENTRENAMIENTO':n.kind==='competition'?'COMPETICIÓN':'DESAFÍO'}</span>{n.urgent&&<em>Requiere atención</em>}{!seen.includes(n.id)&&<b>Nuevo</b>}</div><h3>{n.title}</h3><p>{n.detail}</p><small>{n.date?new Date(n.date.includes('T')?n.date:n.date+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}):'Fecha pendiente'}</small><div className="rkt-notice-actions"><button type="button" onClick={()=>onNavigate(n.kind==='competition'?'Competir':n.action==='Desafíos'?'Competir':'Inicio',n.action)}> {n.kind==='training'?'Ver entrenamiento':n.kind==='competition'?'Mis competiciones':'Ver desafío'} <ArrowRight size={15}/></button>{!seen.includes(n.id)&&<button type="button" className="secondary" disabled={saving===n.id} onClick={()=>void mark(n.id)}>{saving===n.id?'Guardando…':'Marcar como leído'}</button>}</div></div></article>)}</div>}
-  <p className="rkt-notices-footnote">Los avisos se generan a partir de tus desafíos y entrenamientos registrados. Los cambios de inscripción se notifican dentro de RACKETON. El envío de correo requiere configurar un proveedor transaccional.</p>
+  {loading?<div className="rkt-notices-empty">Cargando avisos…</div>:visible.length===0?<div className="rkt-notices-empty"><Bell size={32}/><h3>{filter==='Todos'?'No tienes avisos por ahora':'No hay avisos en este filtro'}</h3><p>Las nuevas invitaciones y los entrenamientos próximos aparecerán aquí.</p></div>:<div className="rkt-notices-list">{visible.map(n=><article key={n.id} className={'rkt-notice '+(!seen.includes(n.id)?'unread':'')}><div className={'rkt-notice-icon '+n.kind}>{n.kind==='training'?<Dumbbell size={21}/>:<Swords size={21}/>}</div><div className="rkt-notice-main"><div className="rkt-notice-tags"><span>{n.kind==='training'?'ENTRENAMIENTO':n.kind==='competition'?'COMPETICIÓN':'DESAFÍO'}</span>{n.urgent&&<em>{n.kind==='training'?'Hoy':n.kind==='challenge'?'Responder':'Novedad'}</em>}{!seen.includes(n.id)&&<b>Nuevo</b>}</div><h3>{n.title}</h3><p>{n.detail}</p><small>{n.date?new Date(n.date.includes('T')?n.date:n.date+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}):'Fecha pendiente'}</small><div className="rkt-notice-actions"><button type="button" onClick={()=>onNavigate(n.kind==='competition'?'Competir':n.action==='Desafíos'?'Competir':'Inicio',n.action,n.kind==='training'?n.date:undefined)}> {n.kind==='training'?'Ver día en mi agenda':n.kind==='competition'?'Mis competiciones':'Ver desafío'} <ArrowRight size={15}/></button>{!seen.includes(n.id)&&<button type="button" className="secondary" disabled={saving!==null} onClick={()=>void mark(n.id)}>{saving===n.id?'Guardando…':'Marcar como leído'}</button>}</div></div></article>)}</div>}
+  <p className="rkt-notices-footnote">Marcar un aviso como leído no confirma un partido ni responde a una invitación.</p>
  </div>
 }
 
@@ -1446,7 +1450,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   area==='Clasificaciones'&&sub==='Historial'?<div style={navCard}><History11 key={user.id} user={user.id} initial={historySport}><TennisRatingHistory userId={user.id}/></History11></div>:
   area==='Inicio'&&sub==='Mi agenda'?<PlayerAgenda121 userId={user.id} initial55={agenda55} navigate={target=>{if(target==='Mensajes')setChatPeer('');go(target==='Mensajes'?'Inicio':target==='Mis reservas'?'Reservas':'Competir',target);if(target==='Partidos abiertos')setMine57(true)}}/>: 
   area==='Inicio'&&sub==='Mensajes'?<Messages38 preferDirect={direct78} key={user.id+chatPeer} initialPeer={chatPeer} user={user.id} book={()=>go('Reservas','Buscar pistas')} counts={counts37.rooms} direct={direct37}/>: 
-  area==='Inicio'&&sub==='Avisos'?<><Inbox31 counts={counts37.rooms} key={user.id} user={user.id} book={()=>go('Reservas','Buscar pistas')}/><PendingNotices193 userId={user.id} onNavigate={go}/><PlayerNotices128 userId={user.id} onNavigate={go}/></>: 
+  area==='Inicio'&&sub==='Avisos'?<><Inbox31 counts={counts37.rooms} key={user.id} user={user.id} book={()=>go('Reservas','Buscar pistas')}/><PendingNotices193 userId={user.id} onNavigate={go}/><PlayerNotices128 userId={user.id} onNavigate={(area,sub,date)=>{go(area,sub);if(date)setAgenda55(date)}}/></>: 
   area==='Inicio'&&sub==='Mis datos'?<div className="rkt-personal-section">
     <div className="rkt-personal-tabs">{([{name:'Datos personales',icon:UserRound},{name:'Perfil deportivo',icon:Trophy},{name:'Privacidad',icon:ShieldCheck},{name:'Configuración',icon:UserPen},{name:'Mi monedero',icon:Wallet},{name:'Familia',icon:Users}] as {name:string;icon:LucideIcon}[]).map(item=>{const I=item.icon;return <button key={item.name} className={dataTab===item.name?'active':''} type="button" onClick={()=>{setTargetGame('');setDataTab(item.name)}}><I size={17}/>{item.name}</button>})}</div>
     {dataTab==='Perfil deportivo'?<PlayerStart id={user.id} target={targetGame} onExit={()=>{setTargetGame('');setDataTab('Datos personales')}}/>:dataTab==='Datos personales'?<>
