@@ -163,9 +163,24 @@ export function Match31({target}:{target:Ref31}){
 }
 export function Inbox31({user,book,counts,full=false}:{full?:boolean;counts:Record<string,number>;user:string;book:()=>void}){
  const {rows,err}=useMatches31(user),[id,I]=useState(''),[search,Q]=useState('')
+ const [only78,filter78]=useState(false)
+ const pending78=rows.filter(x=>counts[x.id]>0)
+ useEffect(()=>{
+  if(full)return
+  function enter(){
+   Q('')
+   const exact=pending78.length===1&&Object.values(counts).filter(n=>n>0).length===1
+   filter78(!exact&&pending78.length>1)
+   if(exact)I(pending78[0].id)
+   else requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('#rooms37 .match38')?.focus())
+  }
+  window.addEventListener('league-inbox78',enter)
+  return()=>window.removeEventListener('league-inbox78',enter)
+ },[rows,counts,full])
+ const show78=only78&&pending78.length>0
  if(!full&&(!lab||(!rows.length&&!err)))return null
  const clean=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()
- const list=rows.filter(x=>clean(x.title+' '+x.names).includes(clean(search))).sort((a,b)=>Number(!!counts[b.id])-Number(!!counts[a.id]))
+ const list=(show78?pending78:rows).filter(x=>clean(x.title+' '+x.names).includes(clean(search))).sort((a,b)=>Number(!!counts[b.id])-Number(!!counts[a.id]))
  const room=rows.find(x=>x.id===id)
  return <section id="rooms37" className="rooms38"><style>{css+`
  .rooms38{border:1px solid #dfe4ed;border-radius:19px;background:white;color:#142038;margin-bottom:16px;container-type:inline-size;box-shadow:0 7px 25px #1421350a}
@@ -186,8 +201,12 @@ export function Inbox31({user,book,counts,full=false}:{full?:boolean;counts:Reco
  .rooms38 .date38{background:#eff3f9;border-radius:10px;padding:8px 11px;color:#384c66;font:600 12px system-ui}
  .rooms38 .date38.ok38{background:#dcf7ee;color:#066049}
  @container(max-width:600px){.rooms38 button.match38{grid-template-columns:38px minmax(0,1fr) 18px!important;padding:14px;gap:10px}.rooms38 .date38{grid-column:2;grid-row:2}.rooms38 .tools38 input{width:100%}.rooms38 .tools38{padding:15px}}
+ .rooms38 button:focus-visible{outline:3px solid #af1239;outline-offset:-3px}
+ .rooms38 .pending78{min-height:44px;padding:8px 14px;border:1px solid #ccd4df;background:white;color:#182742;border-radius:22px;font-weight:700;cursor:pointer}
+ .rooms38 .pending78[aria-pressed=true]{background:#182742;color:white}
+ .rooms38 .tools38{flex-wrap:wrap}
  `}</style>
- <div className="tools38"><strong>Chats de liga</strong>{(full||rows.length>3)&&<input aria-label="Buscar liga o jugador" placeholder="Buscar liga o jugador…" value={search} onChange={e=>Q(e.target.value)}/>}</div>
+ <div className="tools38"><strong>Chats de liga</strong>{pending78.length>0&&<button type="button" className="pending78" aria-pressed={show78} onClick={()=>{Q('');filter78(!show78)}}>Sin leer · {pending78.length}</button>}{(full||rows.length>3)&&<input aria-label="Buscar liga o jugador" placeholder="Buscar liga o jugador…" value={search} onChange={e=>Q(e.target.value)}/>}</div>
  {err&&<div role="alert" className="note38">No se han podido actualizar los chats de liga.</div>}
  {!list.length&&!err&&<div className="note38">{rows.length?'Prueba con otro nombre.':'Aquí aparecerán las conversaciones de tus partidos de liga.'}</div>}
  {list.map(x=><button type="button" className={'match38'+(counts[x.id]?' fresh38':'')} key={x.id} onClick={()=>I(x.id)}>

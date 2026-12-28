@@ -1284,12 +1284,33 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  const counts58=useCounts58(user.id,lab40)
  const total58=Object.values(counts58).reduce((a,b)=>a+b,0)
  const counts37=useLeague37(user.id)
+ const [direct78,setDirect78]=useState(false)
+ useEffect(()=>{if(sub!=='Mensajes')setDirect78(false)},[sub])
  const [chatPeer,setChatPeer]=useState('');const [direct37,setUnread]=useState(0);
  const league37=Object.values(counts37.rooms).reduce((a,b)=>a+b,0)
+ const [directError76,error76]=useState(false)
+ useEffect(()=>setUnread(0),[user.id])
  const unread=direct37+league37,total37=unread+actions51+total58
 
  useEffect(()=>{const open=(e:Event)=>{const id=(e as CustomEvent).detail;if(typeof id==='string'){setChatPeer(id);setArea('Inicio');setSub('Mensajes')}};window.addEventListener('racketon-chat-open',open);return()=>window.removeEventListener('racketon-chat-open',open)},[]);
- useEffect(()=>{let live=true,running=false;setUnread(0);const load=async()=>{if(!supabase||running||document.hidden)return;running=true;try{const r=await supabase.rpc('racketon_chat_unread_187').abortSignal(AbortSignal.timeout(10000));if(live&&!r.error)setUnread(Number(r.data)||0)}catch{}finally{running=false}};void load();const t=setInterval(load,5000);window.addEventListener('focus',load);return()=>{live=false;clearInterval(t);window.removeEventListener('focus',load)}},[user.id]);
+ useEffect(()=>{
+ let live=true,running=false
+ error76(false)
+ async function load(){
+ if(!supabase||running||document.hidden)return
+ running=true
+ try{
+ const r=await supabase.rpc('racketon_chat_unread_187').abortSignal(AbortSignal.timeout(10000))
+ if(r.error||!Number.isSafeInteger(Number(r.data))||Number(r.data)<0||r.data==null)throw Error()
+ if(live){setUnread(Number(r.data));error76(false)}
+ }catch{if(live)error76(true)}finally{running=false}
+ }
+ void load()
+ const t=setInterval(load,5000)
+ window.addEventListener('focus',load);document.addEventListener('visibilitychange',load)
+ return()=>{live=false;clearInterval(t);window.removeEventListener('focus',load);document.removeEventListener('visibilitychange',load)}
+ },[user.id,sub])
+
 
  const [seed,setSeed]=useState<{city:string;level:number;sport:string}|undefined>()
  const [mine57,setMine57]=useState(false)
@@ -1360,14 +1381,27 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   `}</style>
   <aside className="rkt-sidebar" aria-label="Navegación del jugador"><div className="rkt-sidebar-title"><strong>RACKET<span>ON</span></strong><small>ESPACIO JUGADOR</small></div>{playerArchitecture.map((x,i)=>{const NavIcon=[Home,Trophy,ChartNoAxesColumnIncreasing,CalendarDays][i];return <div key={x.name}><button type="button" className={'rkt-nav-btn '+(area===x.name?'active':'')} onClick={()=>go(x.name)}><NavIcon size={19}/><span>{x.name}</span></button>{area===x.name&&<div className="rkt-nav-sub">{x.children.map(child=><button key={child} type="button" className={sub===child?'active':''} onClick={()=>setSub(child)}>{child}{child==='Mensajes'?<Badge37 n={unread}/>:child==='Avisos'?<Badge37 n={total37}/>:null}</button>)}</div>}</div>})}</aside>
   <div className="rkt-workspace"><div className="rkt-topline"><div className="rkt-breadcrumb">RACKETON / {area.toUpperCase()} / <strong>{sub.toUpperCase()}</strong></div><div className="rkt-header-actions"><button type="button" className="rkt-header-chip" onClick={()=>{setDataTab('Mi monedero');go('Inicio','Mis datos')}}><Wallet size={15}/> Mi monedero</button><button type="button" className="rkt-header-chip" onClick={()=>go('Inicio','Avisos')} aria-label={total37?'Avisos, '+total37+' pendientes':"Avisos"}><Bell size={15}/> Avisos<Badge37 n={total37}/></button></div></div>
-  {sub==='Avisos'&&<div style={{display:'flex',gap:12,flexWrap:'wrap',marginBottom:14,alignItems:'center'}}><strong>{actions51===1?'1 acción pendiente':actions51+' acciones pendientes'}</strong>
+  {sub==='Avisos'&&<section aria-label="Resumen de avisos" className="notice76">
+ <style>{`.notice76{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;align-items:center;color:#14203b}
+ .notice76 .stats76{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px}
+ .notice76 .stats76>div,.notice76 .stats76>button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:6px;border:1px solid #dce1ea;border-radius:16px;background:white;color:#192540;padding:16px;font-family:inherit;font-weight:600;font-size:14px;line-height:1.35;min-width:0}
+ .notice76 .stats76>div{background:#121f38;color:white}
+ .notice76 .stats76 strong{font-size:26px;line-height:1.15}
+ .notice76 .stats76 button strong{color:#b41036}
+ .notice76 .stats76 button:hover{border-color:#b41036;cursor:pointer}
+ .notice76 button:focus-visible{outline:3px solid #ba1035;outline-offset:3px}
+ .notice76 .stats76 small{font-size:13px;font-weight:500}
+ .notice76 .rkt-header-chip{min-height:44px}`}</style>
+ <div className="stats76">
+ <div role="status" aria-atomic="true"><span>Acciones pendientes</span><strong>{actions51+total58}</strong><small>{actions51+total58?'Revisa las solicitudes de abajo':'Sin acciones pendientes'}</small></div>
+ <button type="button" onClick={()=>{setChatPeer('');go('Inicio','Mensajes');setDirect78(true)}}><span>Mensajes directos</span><strong>{directError76?'—':direct37}</strong><small>{directError76?'Sin actualizar':'Sin leer'} · Abrir chats →</small></button>
+ <button type="button" onClick={()=>{const el=document.getElementById('rooms37');if(el){el.tabIndex=-1;el.focus();el.scrollIntoView({block:'center'});window.dispatchEvent(new Event('league-inbox78'))}else{setChatPeer('');go('Inicio','Mensajes')}}}><span>Chats de liga</span><strong>{counts37.failed?'—':league37}</strong><small>{counts37.failed?'Sin actualizar':'Sin leer'} · Ver chats →</small></button>
+ </div>
  {!!n60&&<button className="rkt-header-chip" onClick={()=>{go('Competir','Partidos abiertos');setMine57(true)}}>Preparar partidos <Badge37 n={n60}/> →</button>}
  {!!pending59&&<button className="rkt-header-chip" onClick={()=>{go('Competir','Partidos abiertos');setReview59(true)}}>Revisar resultados <Badge37 n={pending59}/> →</button>}
  {!!total58&&<button className="rkt-header-chip" onClick={()=>{go('Competir','Partidos abiertos');setMine57(true)}}>Partidos abiertos <Badge37 n={total58}/> →</button>}
- {!!direct37&&<button className="rkt-header-chip" onClick={()=>{setChatPeer('');go('Inicio','Mensajes')}}>Mensajes directos <Badge37 n={direct37}/> →</button>}
- {!!league37&&<button className="rkt-header-chip" onClick={()=>document.getElementById('rooms37')?.scrollIntoView({block:'center'})}>Chats de liga <Badge37 n={league37}/> ↓</button>}
- {counts37.failed&&<small>No se pudo consultar el contador de liga.</small>}</div>}
- {lab40&&sub==='Avisos'&&<FriendAlerts51 state={social51} open={()=>go('Clasificaciones','Clasificaciones RACKETON')}/>}
+ {(directError76||counts37.failed)&&<small role="status">El total de avisos puede estar desactualizado. Volveremos a comprobarlo automáticamente.</small>}</section>}
+  {lab40&&sub==='Avisos'&&<FriendAlerts51 state={social51} open={()=>go('Clasificaciones','Clasificaciones RACKETON')}/>}
  <Pending35Alert key={user.id} onCount={setActions37} reviewing={sub==='Avisos'}/>
   <div className="rkt-section-heading" style={sub==='Mi panel'?undefined:{display:'none'}}><h1>{sub==='Mi panel'?'Mi RACKETON':sub}</h1><p>{sub==='Mi panel'?'Tu actividad deportiva, tus rivales y tu evolución en un solo lugar.':area+' · '+sub}</p></div>
   <div className="rkt-mobile-sub">{playerArchitecture.find(x=>x.name===area)!.children.map(child=><button key={child} className={sub===child?'active':''} onClick={()=>setSub(child)}>{child}{child==='Mensajes'?<Badge37 n={unread}/>:child==='Avisos'?<Badge37 n={total37}/>:null}</button>)}</div>
@@ -1400,7 +1434,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   area==='Clasificaciones'&&sub==='Mi rating'?lab40?<Rating40 user={user.id} key={user.id}/>:<><div style={navCard}><h2>Mi rating y perfil competitivo</h2><TennisCompetitiveProfile userId={user.id}/></div><div style={navCard}><h2>Simulador de rating · Tenis</h2><TennisRatingSimulation1091 userId={user.id}/></div></>:
   area==='Clasificaciones'&&sub==='Historial'?<div style={navCard}><History11 key={user.id} user={user.id} initial={historySport}><TennisRatingHistory userId={user.id}/></History11></div>:
   area==='Inicio'&&sub==='Mi agenda'?<PlayerAgenda121 userId={user.id} initial55={agenda55} navigate={target=>{if(target==='Mensajes')setChatPeer('');go(target==='Mensajes'?'Inicio':target==='Mis reservas'?'Reservas':'Competir',target);if(target==='Partidos abiertos')setMine57(true)}}/>: 
-  area==='Inicio'&&sub==='Mensajes'?<Messages38 key={user.id+chatPeer} initialPeer={chatPeer} user={user.id} book={()=>go('Reservas','Buscar pistas')} counts={counts37.rooms} direct={direct37}/>: 
+  area==='Inicio'&&sub==='Mensajes'?<Messages38 preferDirect={direct78} key={user.id+chatPeer} initialPeer={chatPeer} user={user.id} book={()=>go('Reservas','Buscar pistas')} counts={counts37.rooms} direct={direct37}/>: 
   area==='Inicio'&&sub==='Avisos'?<><Inbox31 counts={counts37.rooms} key={user.id} user={user.id} book={()=>go('Reservas','Buscar pistas')}/><PendingNotices193 userId={user.id} onNavigate={go}/><PlayerNotices128 userId={user.id} onNavigate={go}/></>: 
   area==='Inicio'&&sub==='Mis datos'?<div className="rkt-personal-section">
     <div className="rkt-personal-tabs">{([{name:'Datos personales',icon:UserRound},{name:'Perfil deportivo',icon:Trophy},{name:'Privacidad',icon:ShieldCheck},{name:'Configuración',icon:UserPen},{name:'Mi monedero',icon:Wallet},{name:'Familia',icon:Users}] as {name:string;icon:LucideIcon}[]).map(item=>{const I=item.icon;return <button key={item.name} className={dataTab===item.name?'active':''} type="button" onClick={()=>{setTargetGame('');setDataTab(item.name)}}><I size={17}/>{item.name}</button>})}</div>

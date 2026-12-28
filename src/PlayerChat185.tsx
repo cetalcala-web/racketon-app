@@ -84,9 +84,9 @@ const bottom=useRef<HTMLDivElement>(null);const generation=useRef(0);
 }
 function MessageEntry({message:m,day}:{message:Message;day:string}){return <>{day&&<div className="rc-day">{day}</div>}<div className={'rc-bubble '+(m.mine?'mine':'theirs')}>{m.body}<small className="rc-time">{new Date(m.created_at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</small></div></>}
 
-export function Messages38({user,initialPeer,book,counts,direct}:{user:string;initialPeer:string;book:()=>void;counts:Record<string,number>;direct:number}){
+export function Messages38({user,initialPeer,book,counts,direct,preferDirect=false}:{preferDirect?:boolean;user:string;initialPeer:string;book:()=>void;counts:Record<string,number>;direct:number}){
  const league=Object.values(counts).reduce((a,b)=>a+b,0)
- const [tab,select]=useState(initialPeer?'direct':'')
+ const [tab,select]=useState(initialPeer||preferDirect?'direct':'')
  useEffect(()=>{if(!tab&&league>0&&direct===0)select('league')},[league,direct,tab])
  const showLeague=tab==='league'||(!tab&&league>0&&direct===0)
  return <section className="msg38">
