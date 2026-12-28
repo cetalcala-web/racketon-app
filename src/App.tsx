@@ -1307,8 +1307,9 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  }
  void load()
  const t=setInterval(load,5000)
+ window.addEventListener('read79',load)
  window.addEventListener('focus',load);document.addEventListener('visibilitychange',load)
- return()=>{live=false;clearInterval(t);window.removeEventListener('focus',load);document.removeEventListener('visibilitychange',load)}
+ return()=>{live=false;clearInterval(t);window.removeEventListener('read79',load);window.removeEventListener('focus',load);document.removeEventListener('visibilitychange',load)}
  },[user.id,sub])
 
 

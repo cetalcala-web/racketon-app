@@ -3,7 +3,7 @@ import {Trophy as Trophy38} from 'lucide-react'
 import {useEffect,useState,useRef,useLayoutEffect} from 'react';
 import {MessageCircle,CalendarDays,Send,Search,ArrowLeft,Shield,MoreVertical,ArrowDown,X} from 'lucide-react';
 import {supabase} from './supabase';
-type Contact={player_id:string;name:string;blocked_by_me:boolean;available:boolean};
+type Contact={unread?:number;player_id:string;name:string;blocked_by_me:boolean;available:boolean};
 type Message={id:number;mine:boolean;body:string;created_at:string};
 type DateProposal={id:number;mine:boolean;starts_at:string;venue:string;status:string};
 function ChatDates186({peer}:{peer:string}){
@@ -24,8 +24,30 @@ export default function PlayerChat185({initialPeer="",onReturn,paused=false}:{pa
  const jump=()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight;nearEnd.current=true;setAway(false)};
  useLayoutEffect(()=>{const el=composer.current;if(el&&mobile){el.style.height='auto';el.style.height=Math.min(112,Math.max(44,el.scrollHeight))+'px'}},[draft,mobile,peer]);
 const bottom=useRef<HTMLDivElement>(null);const generation=useRef(0);
- async function contactsRead(){if(!supabase)throw new Error('Sin conexión');const r=await supabase.rpc('racketon_chat_contacts_185').abortSignal(AbortSignal.timeout(15000));if(r.error)throw r.error;setContacts(r.data||[])}
- useEffect(()=>{let active=true;const load=()=>contactsRead().catch(e=>{if(active)setError(e.message||String(e))}).finally(()=>{if(active)setLoading(false)});void load();const t=setInterval(load,15000);return()=>{active=false;clearInterval(t)}},[]);
+ const order79=useRef(0)
+ const [only79,filter79]=useState(false),[late79,warn79]=useState(false)
+ async function contactsRead(){
+ if(!supabase)return
+ const seq=++order79.current
+ try{
+ const r=await supabase.rpc('rk_contacts79').abortSignal(AbortSignal.timeout(9000))
+ if(seq!==order79.current)return
+ if(r.error||!Array.isArray(r.data))throw Error()
+ setContacts(r.data);warn79(false)
+ }catch{
+ if(seq!==order79.current)return
+ warn79(true)
+ const r=await supabase.rpc('racketon_chat_contacts_185').abortSignal(AbortSignal.timeout(9000))
+ if(seq===order79.current&&!r.error&&Array.isArray(r.data))setContacts(r.data)
+ }
+ }
+ useEffect(()=>{
+ let active=true
+ const load=()=>{if(!document.hidden)void contactsRead().catch(()=>warn79(true)).finally(()=>{if(active)setLoading(false)})}
+ load();const t=setInterval(load,7000)
+ document.addEventListener('visibilitychange',load)
+ return()=>{active=false;order79.current++;clearInterval(t);document.removeEventListener('visibilitychange',load)}
+ },[])
  async function rpc(id:string,action:string,body:string|null=null,before:number|null=null){if(!supabase)throw new Error('Sin conexión');const r=await supabase.rpc('racketon_chat_185',{p_peer:id,p_action:action,p_body:body,p_before:before}).abortSignal(AbortSignal.timeout(15000));if(r.error)throw r.error;return r.data as Message[]}
  useEffect(()=>{if(paused)return;const g=++generation.current;setMessages([]);setOlder([]);setError('');if(!peer||!selected?.available)return;let running=false;const load=async()=>{if(running)return;running=true;try{const rows=await rpc(peer,'read');if(generation.current===g){setMessages(rows);}}catch(e){if(generation.current===g)setError((e as Error).message)}finally{running=false}};void load();const t=setInterval(load,4000);return()=>{generation.current++;clearInterval(t)}},[peer,selected?.available,paused]);
  const last=messages.at(-1)?.id
@@ -43,6 +65,8 @@ const bottom=useRef<HTMLDivElement>(null);const generation=useRef(0);
     const r=await db.rpc('racketon_chat_seen_187',{p_peer:peer,p_last:last}).abortSignal(AbortSignal.timeout(10000))
     if(r.error)throw r.error
     done=true
+    window.dispatchEvent(new Event("read79"))
+    if(active)void contactsRead().catch(()=>warn79(true))
     if(active)fail77(false)
    }catch{if(active)fail77(true)}finally{busy=false}
   }
@@ -57,7 +81,10 @@ const bottom=useRef<HTMLDivElement>(null);const generation=useRef(0);
  async function previous(){if(busy)return;const g=generation.current;setBusy(true);try{const rows=await rpc(peer,'read',null,older[0]?.id||messages[0]?.id);if(g===generation.current){const el=feed.current;const h=el?.scrollHeight??0;const top=el?.scrollTop??0;setOlder(o=>[...rows,...o]);if(mobile)requestAnimationFrame(()=>{if(el)el.scrollTop=top+el.scrollHeight-h})}}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
  const initials=(name:string)=>name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
  const clean77=(v:string)=>v.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
- const filtered=contacts.filter(c=>clean77(c.name).includes(clean77(search)));
+ const pending79=contacts.filter(c=>c.available&&c.unread).length
+ const narrow79=only79&&pending79>0
+ useEffect(()=>{if(!pending79)filter79(false)},[pending79])
+ const filtered=contacts.filter(c=>(!narrow79||!!c.unread)&&clean77(c.name).includes(clean77(search))).sort((a,b)=>Number(!!b.unread)-Number(!!a.unread));
  const timeline=Array.from(new Map([...older,...messages].map(m=>[m.id,m])).values()).sort((a,b)=>a.id-b.id);
  return <section className={onReturn?'rkchat rk-direct':'rkchat'}>
  {onReturn&&<><button type="button" className="outline" disabled={busy} onClick={onReturn}>← Volver a mis desafíos</button>
@@ -77,8 +104,8 @@ const bottom=useRef<HTMLDivElement>(null);const generation=useRef(0);
  
  {error&&!(mobile&&selected)&&<p role="alert" className="rc-error">{/schema cache|Could not find/i.test(error)?"No se ha podido cargar el chat. Vuelve a intentarlo en unos segundos.":error}</p>}
  <div ref={shell} className={'rc-shell'+(selected?' has-peer':'')}>
- <aside className="rc-side"><div className="rc-sidehead"><h3>Contactos</h3><div className="rc-count">{contacts.length===1?"1 jugador":contacts.length+" jugadores"}</div></div><label className="rc-search"><Search size={17}/><input aria-label="Buscar jugador" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar jugador…"/></label>
- <div className="rc-list">{loading?<div className="rc-empty">Cargando contactos…</div>:!filtered.length?<div className="rc-empty"><MessageCircle size={30}/>{contacts.length?'No hay coincidencias.':'Aún no tienes contactos habilitados.'}</div>:filtered.map(c=><button type="button" key={c.player_id} disabled={busy} aria-pressed={peer===c.player_id} className={'rc-contact'+(peer===c.player_id?' active':'')} onClick={()=>setPeer(c.player_id)}><span className="rc-avatar">{initials(c.name)}</span><span className="rc-person"><strong>{c.name}</strong><small>{c.blocked_by_me?'Bloqueado':c.available?'Abrir conversación':'No disponible'}</small></span></button>)}</div></aside>
+ <aside className="rc-side"><div className="rc-sidehead"><h3>Contactos</h3><div className="rc-count">{contacts.length===1?"1 jugador":contacts.length+" jugadores"}</div>{late79&&<small role="status">No se han actualizado los contadores.</small>}{!!pending79&&<button type="button" className="filter79" aria-pressed={narrow79} onClick={()=>{setSearch('');filter79(!narrow79)}}>Sin leer · {pending79}</button>}</div><label className="rc-search"><Search size={17}/><input aria-label="Buscar jugador" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar jugador…"/></label>
+ <div className="rc-list">{loading?<div className="rc-empty">Cargando contactos…</div>:!filtered.length?<div className="rc-empty"><MessageCircle size={30}/>{contacts.length?'No hay coincidencias.':'Aún no tienes contactos habilitados.'}</div>:filtered.map(c=><button type="button" key={c.player_id} disabled={busy} aria-pressed={peer===c.player_id} className={'rc-contact'+(peer===c.player_id?' active':'')} onClick={()=>setPeer(c.player_id)}><span className="rc-avatar">{initials(c.name)}</span><span className="rc-person"><strong>{c.name}{!!c.unread&&<span aria-label={c.unread+' sin leer'}><Badge37 n={c.unread}/></span>}</strong><small>{c.blocked_by_me?'Bloqueado':c.available?'Abrir conversación':'No disponible'}</small></span></button>)}</div></aside>
  <div className="rc-main">{!selected?<div className="rc-empty welcome38" style={{flex:1}}><MessageCircle size={48} color="#c8102e"/><h3>Selecciona un jugador</h3><p>Abre un chat para escribir o proponer una fecha de juego.</p></div>:<><header className="rc-top"><button type="button" className="rc-btn rc-back" aria-label={onReturn?'Volver a mis desafíos':'Volver a conversaciones'} disabled={busy} onClick={()=>onReturn?onReturn():setPeer('')}><ArrowLeft size={18}/></button><span className="rc-avatar">{initials(selected.name)}</span><div className="rc-person"><strong>{selected.name}</strong><small>{selected.available?'Contacto deportivo':'Conversación no disponible'}</small></div>{selected.available&&<button type="button" className="rc-btn rc-primary" aria-label="Organizar encuentro" aria-expanded={showDates} onClick={()=>setShowDates(v=>!v)}><CalendarDays size={19}/><span className="rc-calendar-label">Encuentro</span></button>}<button type="button" className="rc-btn rc-desktop-block" disabled={busy} onClick={()=>act(selected.blocked_by_me?'unblock':'block')}><Shield size={15}/>{selected.blocked_by_me?'Desbloquear':'Bloquear'}</button>{mobile&&<button type="button" className="rc-btn" aria-label="Opciones de conversación" aria-expanded={menu} onClick={()=>setMenu(v=>!v)}><MoreVertical size={23}/></button>}</header>{mobile&&menu&&<div className="rc-mobile-menu"><button type="button" disabled={busy} onClick={()=>{setMenu(false);void act(selected.blocked_by_me?'unblock':'block')}}><Shield size={18}/>{selected.blocked_by_me?'Desbloquear':'Bloquear'}</button><button type="button" onClick={()=>setMenu(false)}><X size={18}/>Cerrar</button></div>}{mobile&&error&&<div role="alert" className="rc-mobile-error">{error}</div>}
  {!selected.available?<div className="rc-empty">Conversación no disponible.</div>:<><div className="rc-dates" hidden={!showDates}><ChatDates186 key={peer} peer={peer}/></div><div ref={feed} onScroll={e=>{{const el=e.currentTarget;nearEnd.current=el.scrollHeight-el.scrollTop-el.clientHeight<100;setAway(!nearEnd.current)}}} className="rc-feed" role="log" aria-label="Mensajes de la conversación">{messages.length>=100&&<button type="button" className="rc-btn" disabled={busy} onClick={previous}>Ver mensajes anteriores</button>}{!timeline.length&&<div className="rc-empty"><MessageCircle size={30}/><p>Inicia la conversación.</p></div>}{timeline.map((m,i)=>{const day=new Date(m.created_at).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});const previousDay=i?new Date(timeline[i-1].created_at).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}):'';return <MessageEntry key={m.id} message={m} day={day!==previousDay?day:''}/>})}<div ref={bottom} style={{height:2,flexShrink:0}}/></div>{seenError77&&<small role="status">No se pudo actualizar la lectura. Reintentando…</small>}{away&&<button type="button" className="rc-jump" aria-label="Ir al último mensaje" onClick={jump}><ArrowDown size={20}/></button>}<form className="rc-compose" onSubmit={e=>{e.preventDefault();if(draft.trim())void act('send')}}><textarea ref={composer} aria-label="Mensaje" rows={1} value={draft} maxLength={2000} onChange={e=>setDraft(e.target.value)} placeholder="Escribe un mensaje…" onKeyDown={e=>{if(!mobile&&e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(!busy&&draft.trim())void act('send')}}}/><button className="rc-btn rc-primary rc-send" aria-label="Enviar mensaje" type="submit" disabled={busy||!draft.trim()}><Send size={19}/></button></form><div className="rc-note"><Shield size={13}/> Comunícate sin compartir tu teléfono.</div></>}</> }</div></div></section>
 }
@@ -91,6 +118,7 @@ export function Messages38({user,initialPeer,book,counts,direct,preferDirect=fal
  const showLeague=tab==='league'||(!tab&&league>0&&direct===0)
  return <section className="msg38">
  <style>{`
+ .msg38 .filter79{min-height:44px;margin-top:8px;padding:8px 14px;border:1px solid #ced5df;border-radius:22px;background:white;color:#192844;font-weight:700;cursor:pointer}.msg38 .filter79[aria-pressed=true]{background:#192844;color:white}
  .msg38 :is(button,input,textarea):focus-visible{outline:3px solid #bf123a;outline-offset:-3px}
  .msg38 .rc-jump{align-self:center;min-height:44px;min-width:44px;background:white;color:#94142f;border-radius:22px;border:1px solid #ddd}
  .msg38{color:#121e35;min-width:0;container-type:inline-size}
