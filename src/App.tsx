@@ -30,7 +30,7 @@ import TennisChallenges from './TennisChallenges';
 import TennisLeaderboard from './TennisLeaderboard';
 import RacketonNationalRanking108 from './RacketonNationalRanking108';
 import TennisResults from './TennisResults';
-import RacketonDoubles107 from './RacketonDoubles107';
+import RacketonDoubles107,{useResults88} from './RacketonDoubles107';
 import TennisRatingHistory from './TennisRatingHistory';
 import TennisRatingSimulation1091 from './TennisRatingSimulation1091';
 import TennisCompetitiveProfile from './TennisCompetitiveProfile';
@@ -1305,7 +1305,10 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  const pending59=useCount59(user.id,lab40)
  const [review59,setReview59]=useState(false)
  const prep60=usePrep60(user.id,lab40),n60=Object.values(prep60).filter(t=>!t.guest).length
- const actions51=n60+pending59+actions37+social51.incoming.length
+ const dob88=useResults88(user.id,lab40)
+ const [target88,targetSet88]=useState('')
+ useEffect(()=>{if(sub!=='Desafíos')targetSet88('')},[sub,user.id])
+ const actions51=dob88.rows.length+n60+pending59+actions37+social51.incoming.length
  const counts58=useCounts58(user.id,lab40)
  const total58=Object.values(counts58).reduce((a,b)=>a+b,0)
  const counts37=useLeague37(user.id)
@@ -1430,6 +1433,13 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  {!!total58&&<button className="rkt-header-chip" onClick={()=>{go('Competir','Partidos abiertos');setMine57(true)}}>Partidos abiertos <Badge37 n={total58}/> →</button>}
  {(directError76||counts37.failed)&&<small role="status">El total de avisos puede estar desactualizado. Volveremos a comprobarlo automáticamente.</small>}</section>}
   {lab40&&sub==='Avisos'&&<FriendAlerts51 state={social51} open={()=>go('Clasificaciones','Clasificaciones RACKETON')}/>}
+ {(sub==='Avisos'||sub==='Mi panel')&&(dob88.rows.length>0||dob88.failed)&&<section aria-label="Resultados de dobles pendientes" style={{borderRadius:18,background:'#101e36',padding:16,marginBottom:16,color:'white',display:'grid',gap:10,minWidth:0}}>
+ <strong role="status">Dobles · {dob88.failed?'Sin actualizar':dob88.rows.length===1?'1 acción pendiente':dob88.rows.length+' acciones pendientes'}</strong>
+ {dob88.failed&&<button type="button" className="outline" style={{background:'white',color:'#101e36',minHeight:44}} onClick={dob88.retry}>Reintentar actualización</button>}
+ {dob88.rows.slice(0,sub==='Avisos'?undefined:1).map(a=><button type="button" key={a.id} onClick={()=>{targetSet88(a.id);go('Competir','Desafíos')}} style={{display:'grid',gap:6,textAlign:'left',padding:14,background:'white',color:'#152340',borderRadius:12,border:0,cursor:'pointer',overflowWrap:'anywhere',minWidth:0,font:'inherit'}}>
+ <b style={{color:'#ac1035'}}>{a.action} →</b><span style={{fontSize:14}}>{a.detail}</span></button>)}
+ {sub==='Mi panel'&&dob88.rows.length>1&&<button className="primary" type="button" onClick={()=>go('Inicio','Avisos')}>Ver todos los avisos</button>}
+ </section>}
  <Pending35Alert key={user.id} onCount={setActions37} reviewing={sub==='Avisos'}/>
   <div className="rkt-section-heading" style={sub==='Mi panel'?undefined:{display:'none'}}><h1>{sub==='Mi panel'?'Mi RACKETON':sub}</h1><p>{sub==='Mi panel'?'Tu actividad deportiva, tus rivales y tu evolución en un solo lugar.':area+' · '+sub}</p></div>
   <div className="rkt-mobile-sub">{playerArchitecture.find(x=>x.name===area)!.children.map(child=><button key={child} className={sub===child?'active':''} onClick={()=>setSub(child)}>{child}{child==='Mensajes'?<Badge37 n={unread}/>:child==='Avisos'?<Badge37 n={total37}/>:null}</button>)}</div>
@@ -1456,7 +1466,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
   area==='Competir'&&sub==='Explorar competiciones'?<CompetitionExplorer130 userId={user.id}/>:
   lab40&&area==='Competir'&&sub==='Partidos abiertos'?<Open57 reservas={()=>go('Reservas','Mis reservas')} prep={prep60} review={review59} counts={counts58} mine={mine57} key={user.id}/>: 
   area==='Competir'&&sub==='Buscar jugadores'?<div style={navCard}><PlayerSearch key={seed?"quick":"manual"} seed={seed} userId={user.id} onChallenge={p=>{onChallenge(p);go('Competir','Desafíos')}}/></div>:
-  area==='Competir'&&sub==='Desafíos'?<>{!opponent&&<Invites08 key={user.id} user={user.id}/>}<div style={navCard}>{!opponent&&<button type="button" className="primary" onClick={()=>go('Competir','Buscar jugadores')}>Buscar jugadores</button>}<TennisChallenges userId={user.id} opponent={opponent} onClose={onClearOpponent}/></div><div style={navCard}><h2>Resultados y confirmaciones</h2><TennisResults userId={user.id}/></div><div style={navCard}><h2>Desafíos de dobles</h2><RacketonDoubles107 userId={user.id}/></div></>:
+  area==='Competir'&&sub==='Desafíos'?<>{!opponent&&<Invites08 key={user.id} user={user.id}/>}<div style={navCard}>{!opponent&&<button type="button" className="primary" onClick={()=>go('Competir','Buscar jugadores')}>Buscar jugadores</button>}<TennisChallenges userId={user.id} opponent={opponent} onClose={onClearOpponent}/></div><div style={navCard}><h2>Resultados y confirmaciones</h2><TennisResults userId={user.id}/></div><div style={navCard}><h2>Desafíos de dobles</h2><RacketonDoubles107 key={user.id} target88={target88} userId={user.id}/></div></>:
   area==='Clasificaciones'&&sub==='Clasificaciones RACKETON'?<RacketonNationalRanking108 userId={user.id} onChallenge={(p:{id:string;name:string})=>{onChallenge(p);go('Competir','Desafíos')}}/>:
   area==='Competir'&&sub==='Mis ligas'?<Context31.Provider value={{user:user.id,book:()=>go('Reservas','Buscar pistas')}}><PlayerLeagues userId={user.id}/></Context31.Provider>:
   area==='Clasificaciones'&&sub==='Mi rating'?lab40?<Rating40 user={user.id} key={user.id}/>:<><div style={navCard}><h2>Mi rating y perfil competitivo</h2><TennisCompetitiveProfile userId={user.id}/></div><div style={navCard}><h2>Simulador de rating · Tenis</h2><TennisRatingSimulation1091 userId={user.id}/></div></>:

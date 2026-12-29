@@ -8,13 +8,62 @@ type Candidate={user_id:string;display_name:string};
 const field:React.CSSProperties={width:'100%',padding:10,border:'1px solid #ddd',borderRadius:9,background:'white',boxSizing:'border-box'};
 const card:React.CSSProperties={padding:18,border:'1px solid #e5e5ea',borderRadius:14,background:'white',display:'grid',gap:12};
 const labels:Record<string,string>={invited:'Esperando aceptación',accepted:'Partido aceptado',declined:'Rechazado',result_pending:'Resultado en revisión',disputed:'Impugnado',confirmed:'Resultado confirmado',cancelled:'Cancelado'};
-export default function RacketonDoubles107({userId,invite}:{userId:string;invite?:{sport:Sport;id:string;name:string;role:'partner'|'rival'}}){
+type Alert88={id:string;action:string;detail:string}
+export function collect88(rows:Match[],uid:string,now=Date.now()){
+ const alerts=new Map<string,Alert88>()
+ for(const m of rows){
+ const me=m.players.find(x=>x.user_id===uid),author=m.players.find(x=>x.user_id===m.submitted_by)
+ if(!me||!author||!m.score)continue
+ let action=''
+ if(m.status==='disputed'&&m.submitted_by===uid)action='Corregir marcador'
+ if(m.status==='result_pending'){
+ if(m.review_deadline){if(Date.parse(m.review_deadline)<=now)action='Cerrar acta'}
+ else if(me.team!==author.team)action='Revisar resultado'
+ }
+ if(action)alerts.set(m.id,{id:m.id,action,detail:[m.sport,m.players.filter(x=>x.team!==me.team).map(x=>x.name).join(' y '),m.score.map(pair=>pair.join('–')).join('  '),m.proposed_at?new Date(m.proposed_at).toLocaleDateString('es-ES'):m.location].filter(Boolean).join(' · ')})
+ }
+ return [...alerts.values()]
+}
+export function useResults88(uid:string,enabled:boolean){
+ const [state,set]=useState({uid:'',rows:[] as Alert88[],failed:false})
+ const [retry,R]=useState(0)
+ useEffect(()=>{
+ const db=supabase
+ if(!db||!enabled)return
+ let seq=0
+ async function sync(){
+ if(document.hidden||!db)return
+ const token=++seq
+ try{
+ const {data,error}=await db.rpc('my_doubles_107').abortSignal(AbortSignal.timeout(12000))
+ if(error)throw error
+ if(token===seq)set({uid,rows:collect88(data||[],uid),failed:false})
+ }catch{if(token===seq)set(old=>({uid,rows:old.uid===uid?old.rows:[],failed:true}))}
+ }
+ void sync()
+ const timer=setInterval(sync,30000)
+ document.addEventListener('visibilitychange',sync)
+ window.addEventListener('rk35change',sync)
+ window.addEventListener('focus',sync)
+ return()=>{seq++;clearInterval(timer);document.removeEventListener('visibilitychange',sync);window.removeEventListener('focus',sync);window.removeEventListener('rk35change',sync)}
+ },[uid,enabled,retry])
+ return {rows:enabled&&state.uid===uid?state.rows:[],failed:enabled&&state.uid===uid&&state.failed,retry:()=>R(n=>n+1)}
+}
+export default function RacketonDoubles107({userId,invite,target88}:{target88?:string;userId:string;invite?:{sport:Sport;id:string;name:string;role:'partner'|'rival'}}){
  const [sport,setSport]=useState<Sport>(invite?.sport||'Pádel'),[candidates,setCandidates]=useState<Candidate[]>([]),[matches,setMatches]=useState<Match[]>([]);
  const [partner,setPartner]=useState(''),[rival1,setRival1]=useState(''),[rival2,setRival2]=useState(''),[place,setPlace]=useState(''),[date,setDate]=useState('');
  const kind='friendly'; const [joined,J]=useState(false),[visible,V]=useState(false),[refresh,R]=useState(0);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[scores,setScores]=useState<Record<string,string[]>>({});
  const [active,A]=useState('')
- const tasks=matches.filter(m=>m.status==='disputed'?m.submitted_by===userId:m.status==='result_pending'&&(m.review_deadline?Date.now()>=Date.parse(m.review_deadline):m.players.find(p=>p.user_id===userId)?.team!==m.players.find(p=>p.user_id===m.submitted_by)?.team))
+ const tasks=collect88(matches,userId)
+ const [focused,F]=useState('')
+ useEffect(()=>{
+ if(!target88||focused===target88||!matches.length)return
+ const el=document.getElementById('act'+target88)
+ F(target88)
+ if(!el){setNotice('Este partido ya no está en la lista. Actualiza los avisos.');return}
+ el.focus({preventScroll:true});el.scrollIntoView({block:'center',behavior:'instant'})
+ },[target88,focused,matches])
  const load=useCallback(async()=>{if(!supabase)return;const {data,error}=await supabase.rpc('my_doubles_107');if(error)setNotice(error.message);else setMatches((data||[]) as Match[])},[]);
  useEffect(()=>{void load()},[load,userId]);
  useEffect(()=>{let active=true;setCandidates([]);setPartner('');setRival1('');setRival2('');async function get(){if(!supabase)return;
@@ -37,7 +86,7 @@ export default function RacketonDoubles107({userId,invite}:{userId:string;invite
  if(name==='create_doubles_107'){setPartner('');setRival1('');setRival2('');setDate('');setPlace('');setNotice('Invitaciones enviadas. Consulta las respuestas en Mis partidos de dobles.')}
  else if(name==='rk_change86'){setNotice(args.p_mode==='cancel'?'Partido cancelado.':'Nueva convocatoria enviada. Esperando confirmaciones.');window.dispatchEvent(new Event('rk35change'))}
  else setNotice('Operación registrada correctamente.')
- await load()
+ window.dispatchEvent(new Event('rk35change'));await load()
  }
  }catch{setNotice('Error. No se pudo confirmar la operación. Actualiza los partidos antes de repetirla.')}finally{setBusy(false)}
  }
@@ -90,7 +139,7 @@ export default function RacketonDoubles107({userId,invite}:{userId:string;invite
  const changes86=me?.team===1&&me.slot===1&&['invited','accepted','declined'].includes(m.status)&&!m.score&&(!m.proposed_at||Date.parse(m.proposed_at)>Date.now())
  const options86=(m.sport===sport?candidates:[]).filter(c=>!m.players.some(p=>p.user_id===c.user_id))
  const canFinalize=m.status==='result_pending'&&m.review_deadline&&Date.now()>=new Date(m.review_deadline).getTime();
- return <article id={'act'+m.id} tabIndex={-1} key={m.id} style={{border:'1px solid #eee',borderRadius:10,padding:14,display:'grid',gap:10}}>
+ return <article id={'act'+m.id} tabIndex={-1} key={m.id} style={{border:m.id===target88?'2px solid #b41036':'1px solid #eee',scrollMarginTop:90,borderRadius:10,padding:14,display:'grid',gap:10}}>
  <strong>{m.sport} · {m.kind==='ranking'?'Competitivo':'Amistoso'} · {labels[m.status]||m.status}</strong>
  {pending&&<strong style={{color:'#ac1035'}}>Te toca responder</strong>}
  <div style={{fontWeight:650,overflowWrap:'anywhere'}}>{m.proposed_at?new Date(m.proposed_at).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'Hora por acordar'} · {m.location||'Lugar por acordar'}</div>
