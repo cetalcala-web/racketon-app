@@ -27,17 +27,17 @@ export default function TennisResults({userId}:{userId:string}){
   pairs.forEach(pair=>{const a=Number(pair[0]),b=Number(pair[1]);if(String(pair[0])!==''&&String(pair[1])!==''&&a!==b)wins[a>b?0:1]++});
   return <div style={{borderRadius:18,overflow:'hidden',background:'#101827',color:'#fff',boxShadow:'0 12px 30px rgba(15,23,42,.15)'}}>
    <div style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center',padding:'14px 18px',borderBottom:'1px solid #334155',background:'#19253a'}}>
-    <span style={{fontSize:11,fontWeight:900,letterSpacing:2,color:'#fda4af'}}>RACKETON <span style={{color:'#fff'}}>LIVE SCORE</span></span>
+    <span style={{fontSize:11,fontWeight:900,letterSpacing:2,color:'#fda4af'}}>RACKETON <span style={{color:'#fff'}}>MARCADOR</span></span>
     <span style={{fontSize:11,color:'#cbd5e1'}}>{editable?'INTRODUCIR RESULTADO':'MARCADOR DEL PARTIDO'}</span>
    </div>
-   <div style={{overflowX:'auto'}}><div style={{minWidth:Math.max(380,220+pairs.length*74)}}>
-    <div style={{display:'grid',gridTemplateColumns:`minmax(155px,1fr) 54px repeat(${pairs.length},64px)`,gap:6,padding:'12px 14px 7px',color:'#94a3b8',fontSize:10,fontWeight:800,letterSpacing:1}}>
+   <div style={{overflowX:'auto'}}><div style={{minWidth:0}}>
+    <div style={{display:'grid',gridTemplateColumns:`minmax(60px,1fr) 34px repeat(${pairs.length},48px)`,gap:6,padding:'12px 6px 7px',color:'#94a3b8',fontSize:10,fontWeight:800,letterSpacing:1}}>
      <span>JUGADOR</span><span style={{textAlign:'center'}}>SETS</span>{pairs.map((_,i)=><span key={i} style={{textAlign:'center'}}>SET {i+1}</span>)}
     </div>
-    {players.map((name,j)=><div key={j} style={{display:'grid',gridTemplateColumns:`minmax(155px,1fr) 54px repeat(${pairs.length},64px)`,gap:6,alignItems:'center',padding:'12px 14px',borderTop:'1px solid #334155',background:j===0?'#172338':'#101827'}}>
+    {players.map((name,j)=><div key={j} style={{display:'grid',gridTemplateColumns:`minmax(60px,1fr) 34px repeat(${pairs.length},48px)`,gap:6,alignItems:'center',padding:'12px 6px',borderTop:'1px solid #334155',background:j===0?'#172338':'#101827'}}>
      <div style={{display:'flex',gap:9,alignItems:'center',minWidth:0}}><span style={{width:5,height:31,borderRadius:5,background:j===0?'#ef4444':'#64748b',flexShrink:0}}/><strong style={{fontSize:14,overflowWrap:'anywhere',lineHeight:1.3}}>{name}</strong></div>
      <strong style={{fontSize:23,textAlign:'center',color:'#fda4af'}}>{wins[j]}</strong>
-     {pairs.map((pair,i)=><div key={i} style={{textAlign:'center'}}>{editable?<select aria-label={`Set ${i+1}, juegos de ${name}`} value={String(pair[j])} style={{...input,width:54,height:47,padding:4,border:'1px solid #64748b',borderRadius:9,background:'#fff',color:'#111827',fontSize:20}} onChange={e=>setSets(old=>old.map((p,k)=>k===i?p.map((v,l)=>l===j?e.target.value:v):p))}><option value=''>–</option>{Array.from({length:8},(_,n)=><option key={n} value={n}>{n}</option>)}</select>:<strong style={{fontSize:25,fontVariantNumeric:'tabular-nums'}}>{pair[j]}</strong>}</div>)}
+     {pairs.map((pair,i)=><div key={i} style={{textAlign:'center'}}>{editable?<select aria-label={`Set ${i+1}, juegos de ${name}`} value={String(pair[j])} style={{...input,width:46,height:47,padding:4,border:'1px solid #64748b',borderRadius:9,background:'#fff',color:'#111827',fontSize:20}} onChange={e=>setSets(old=>old.map((p,k)=>k===i?p.map((v,l)=>l===j?e.target.value:v):p))}><option value=''>–</option>{Array.from({length:8},(_,n)=><option key={n} value={n}>{n}</option>)}</select>:<strong style={{fontSize:25,fontVariantNumeric:'tabular-nums'}}>{pair[j]}</strong>}</div>)}
     </div>)}
    </div></div>
    <div style={{padding:'10px 18px',fontSize:11,color:'#94a3b8',borderTop:'1px solid #334155'}}>TENIS · {editable?'Selecciona los juegos de cada set':'Resultado registrado en RACKETON'}</div>
@@ -48,13 +48,13 @@ export default function TennisResults({userId}:{userId:string}){
   setBusy(true);setNotice('');const {error}=await supabase.rpc('submit_tennis_result',{p_challenge_id:id,p_sets:parsed});setBusy(false);
   if(error){setNotice(error.message);return;}setEditing(null);setNotice('Marcador enviado. Pendiente de confirmación del rival.');await load();}
  async function review(id:string,action:'confirm'|'dispute'){if(!supabase)return;setBusy(true);setNotice('');
-  const {error}=await supabase.rpc('review_tennis_result',{p_challenge_id:id,p_action:action});setBusy(false);
+  const {error}=await supabase.rpc('review_tennis_result',{p_challenge_id:id,p_action:action,p_stamp:resultFor(id)?.submitted_at});setBusy(false);
   if(error){setNotice(error.message);return;}setNotice(action==='confirm'?'Resultado confirmado.':'Resultado rechazado; el autor puede corregirlo.');await load();}
  function start(id:string,r?:Result){setEditing(id);setSets(r?r.sets.map(s=>s.map(String)):[['',''],['','']]);setNotice('');}
  return <section style={{display:'grid',gap:16,margin:'24px auto',maxWidth:950}}>
   <div style={panel}><h2 style={{margin:0}}>Resultados e historial de tenis</h2>
-   <div style={{display:'flex',gap:16,flexWrap:'wrap'}}><strong>Partidos: {stats.played}</strong><span>Victorias: {stats.wins}</span><span>Derrotas: {stats.losses}</span><span>Pendientes: {stats.pending}</span><span>Victorias: {stats.played?Math.round(stats.wins/stats.played*100):0}%</span></div>
-   <small style={{color:'#666'}}>Solo cuentan los resultados confirmados por ambos jugadores. El rating experimental se actualiza al confirmar, si está instalada la migración 0011.</small>
+   <div style={{display:'flex',gap:16,flexWrap:'wrap'}}><strong>Partidos: {stats.played}</strong><span>Victorias: {stats.wins}</span><span>Derrotas: {stats.losses}</span><span>Pendientes: {stats.pending}</span><span>Efectividad: {stats.played?Math.round(stats.wins/stats.played*100):0}%</span></div>
+   <small style={{color:'#666'}}>Solo cuentan los resultados confirmados por ambos jugadores. En LAB, estos partidos todavía no modifican tu rating.</small>
    <button type="button" className="outline" disabled={loading} onClick={()=>void load()} style={{justifySelf:'start'}}>Actualizar resultados</button>
   </div>
   {loading?<p>Cargando resultados…</p>:challenges.length===0?<div style={panel}>Acepta un desafío para poder registrar un partido.</div>:challenges.map(c=>{
