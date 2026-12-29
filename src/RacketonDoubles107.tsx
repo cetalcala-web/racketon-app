@@ -2,7 +2,7 @@ import {Equipos47} from './Equipos47'
 import {useCallback,useEffect,useState} from 'react';
 import {supabase} from './supabase';
 type Sport='Pádel'|'Pickleball';
-type Player={user_id:string;name:string;team:number;slot:number;accepted:boolean|null};
+type Player={stamp:string|null;user_id:string;name:string;team:number;slot:number;accepted:boolean|null};
 type Match={id:string;sport:Sport;kind:string;status:string;location:string;proposed_at:string|null;score:number[][]|null;winning_team:number|null;submitted_by:string|null;review_deadline:string|null;players:Player[]};
 type Candidate={user_id:string;display_name:string};
 const field:React.CSSProperties={width:'100%',padding:10,border:'1px solid #ddd',borderRadius:9,background:'white',boxSizing:'border-box'};
@@ -12,7 +12,9 @@ export default function RacketonDoubles107({userId,invite}:{userId:string;invite
  const [sport,setSport]=useState<Sport>(invite?.sport||'Pádel'),[candidates,setCandidates]=useState<Candidate[]>([]),[matches,setMatches]=useState<Match[]>([]);
  const [partner,setPartner]=useState(''),[rival1,setRival1]=useState(''),[rival2,setRival2]=useState(''),[place,setPlace]=useState(''),[date,setDate]=useState('');
  const kind='friendly'; const [joined,J]=useState(false),[visible,V]=useState(false),[refresh,R]=useState(0);
- const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[scores,setScores]=useState<Record<string,string>>({});
+ const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[scores,setScores]=useState<Record<string,string[]>>({});
+ const [active,A]=useState('')
+ const tasks=matches.filter(m=>m.status==='disputed'?m.submitted_by===userId:m.status==='result_pending'&&(m.review_deadline?Date.now()>=Date.parse(m.review_deadline):m.players.find(p=>p.user_id===userId)?.team!==m.players.find(p=>p.user_id===m.submitted_by)?.team))
  const load=useCallback(async()=>{if(!supabase)return;const {data,error}=await supabase.rpc('my_doubles_107');if(error)setNotice(error.message);else setMatches((data||[]) as Match[])},[]);
  useEffect(()=>{void load()},[load,userId]);
  useEffect(()=>{let active=true;setCandidates([]);setPartner('');setRival1('');setRival2('');async function get(){if(!supabase)return;
@@ -29,7 +31,7 @@ export default function RacketonDoubles107({userId,invite}:{userId:string;invite
  const {error}=await supabase.rpc('rk_pool862',{p_sport:sport,p_join:!joined});
  if(error)setNotice('Error: '+error.message);else{setNotice(joined?'Has dejado de recibir invitaciones de '+sport:'Ya puedes recibir invitaciones de '+sport);R(x=>x+1)}
  }catch{setNotice('Error: Comprueba tu conexión.')}finally{setBusy(false)}}
- async function call(name:string,args:Record<string,unknown>){if(!supabase||busy)return;setBusy(true);setNotice('');try{
+ async function call(name:string,args:Record<string,unknown>){if(!supabase||busy)return;A(String(args.p_match||''));setBusy(true);setNotice('');try{
  const {error}=await supabase.rpc(name,args);
  if(error)setNotice('Error: '+error.message);else{
  if(name==='create_doubles_107'){setPartner('');setRival1('');setRival2('');setDate('');setPlace('');setNotice('Invitaciones enviadas. Consulta las respuestas en Mis partidos de dobles.')}
@@ -43,16 +45,24 @@ export default function RacketonDoubles107({userId,invite}:{userId:string;invite
  await call('create_doubles_107',{p_sport:sport,p_partner:partner,p_opponent1:rival1,p_opponent2:rival2,p_kind:kind,p_location:place,p_proposed_at:date?new Date(date).toISOString():null});
  }
 
- async function submit(m:Match){const raw=scores[m.id]||'';if(!/^\s*\d{1,3}\s*-\s*\d{1,3}(\s*,\s*\d{1,3}\s*-\s*\d{1,3}){1,2}\s*$/.test(raw)){setNotice('Introduce dos o tres juegos completos.');return;}const sets=raw.split(',').map(x=>x.trim().split('-').map(Number));
- if(sets.length<2||sets.length>3||sets.some(x=>x.length!==2||x.some(v=>!Number.isInteger(v)))){setNotice('Formato: 6-4, 6-3 (o tres sets)');return;}
- if(m.sport==='Pádel'&&sets.some(([x,y])=>!(Math.max(x,y)===6&&Math.min(x,y)<=4||Math.max(x,y)===7&&[5,6].includes(Math.min(x,y))))){setNotice('Revisa los sets de pádel. Ejemplos válidos: 6-4, 7-5 o 7-6.');return}
- if(m.sport==='Pickleball'&&sets.some(([x,y])=>Math.max(x,y)!==Math.max(11,Math.min(x,y)+2)||Math.abs(x-y)<2)){setNotice('Pickleball: juegos a 11 puntos con diferencia de dos.');return;}
+ function draft(m:Match){return scores[m.id]??[...(m.status==='disputed'?m.score?.flat().map(String)??[]:[]),'','','','','',''].slice(0,6)}
+ async function submit(m:Match){A(m.id);
+ const v=draft(m),sets:number[][]=[]
+ for(let i=0;i<6;i+=2){
+ if(i===4&&!v[i]&&!v[i+1])break
+ if(!v[i]||!v[i+1]){setNotice('Completa los dos valores de la columna '+(1+i/2));return}
+ sets.push([Number(v[i]),Number(v[i+1])])
+ }
+ const raw=sets.map(pair=>pair.join('-')).join(', ')
+ if(sets.some(([x,y])=>m.sport==='Pádel'?!(Math.max(x,y)===6&&Math.min(x,y)<=4||Math.max(x,y)===7&&[5,6].includes(Math.min(x,y))):Math.max(x,y)!==Math.max(11,Math.min(x,y)+2))){setNotice(m.sport==='Pádel'?'Revisa los sets. Ejemplos válidos 6-4, 7-5 y 7-6.':'Cada juego termina a 11 o más con dos puntos de diferencia.');return}
  const a=sets.filter(x=>x[0]>x[1]).length,b=sets.filter(x=>x[1]>x[0]).length;
  if((a!==2&&b!==2)||(sets.length===3&&((sets[0][0]>sets[0][1])===(sets[1][0]>sets[1][1])))){setNotice('El partido debe decidirse al mejor de tres sets.');return;}
  if(!window.confirm('Equipo 1 primero · '+raw+' · Gana el equipo '+(a===2?1:2)+'. ¿Enviar el marcador?'))return
+ if(m.status==='disputed'){await call('rk_act87',{p_match:m.id,p_stamp:m.players[0].stamp,p_action:'correct',p_score:sets,p_winner:a===2?1:2});return}
  await call('submit_doubles_result_107',{p_match:m.id,p_score:sets,p_winning_team:a===2?1:2});
  }
  return <div style={{maxWidth:980,margin:'20px auto',display:'grid',gap:20}}>
+ {tasks.length>0&&<button className="primary" style={{minHeight:46}} onClick={()=>document.getElementById('act'+tasks[0].id)?.focus()}>Resultados pendientes · {tasks.length} → Ver partido</button>}
  <form style={card} onSubmit={e=>void create(e)}>
  <div style={{background:'linear-gradient(115deg,#101d36,#781534)',padding:18,color:'white',borderRadius:16}}><small>{sport.toUpperCase()} · DOBLES</small><h2 style={{margin:'6px 0',color:'white'}}>Forma las parejas</h2>Elige a tu compañero y a los dos rivales.</div>
  <small>Amistoso · Sin cambios en el rating. La confirmación rival abre 24 horas para impugnar.</small>
@@ -75,11 +85,12 @@ export default function RacketonDoubles107({userId,invite}:{userId:string;invite
  {matches.length===0?<p>No hay partidos de dobles todavía.</p>:matches.map(m=>{
  const me=m.players.find(x=>x.user_id===userId);
  const pending=me?.accepted===null&&m.status==='invited';
+ const rival=me?.team!==m.players.find(p=>p.user_id===m.submitted_by)?.team;
  const canReview=m.status==='result_pending'&&m.submitted_by!==userId&&(!m.review_deadline||Date.now()<Date.parse(m.review_deadline))
  const changes86=me?.team===1&&me.slot===1&&['invited','accepted','declined'].includes(m.status)&&!m.score&&(!m.proposed_at||Date.parse(m.proposed_at)>Date.now())
  const options86=(m.sport===sport?candidates:[]).filter(c=>!m.players.some(p=>p.user_id===c.user_id))
  const canFinalize=m.status==='result_pending'&&m.review_deadline&&Date.now()>=new Date(m.review_deadline).getTime();
- return <article key={m.id} style={{border:'1px solid #eee',borderRadius:10,padding:14,display:'grid',gap:10}}>
+ return <article id={'act'+m.id} tabIndex={-1} key={m.id} style={{border:'1px solid #eee',borderRadius:10,padding:14,display:'grid',gap:10}}>
  <strong>{m.sport} · {m.kind==='ranking'?'Competitivo':'Amistoso'} · {labels[m.status]||m.status}</strong>
  {pending&&<strong style={{color:'#ac1035'}}>Te toca responder</strong>}
  <div style={{fontWeight:650,overflowWrap:'anywhere'}}>{m.proposed_at?new Date(m.proposed_at).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'Hora por acordar'} · {m.location||'Lugar por acordar'}</div>
@@ -101,10 +112,20 @@ export default function RacketonDoubles107({userId,invite}:{userId:string;invite
  {m.score&&<div style={{background:'#13213a',color:'white',padding:16,borderRadius:14}}>{[1,2].map(n=><div key={n} style={{display:'flex',gap:12,padding:6}}><b style={{flex:1}}>Equipo {n}{n===m.winning_team?' ✓':''}</b>{m.score?.map((pair,i)=><b key={i} style={{width:28,textAlign:'center',color:pair[n-1]>pair[2-n]?'#8aefca':'white'}}>{pair[n-1]}</b>)}</div>)}<small>Ganador del marcador · Equipo {m.winning_team}</small></div>}
  {m.review_deadline&&<p style={{fontSize:13,margin:0}}>Fin del plazo de impugnación: {new Date(m.review_deadline).toLocaleString('es-ES')}</p>}
  {pending&&<div style={{display:'flex',gap:8}}><button className="primary" disabled={busy} onClick={()=>void call('respond_doubles_107',{p_match:m.id,p_accept:true})}>Aceptar</button><button className="outline" disabled={busy} onClick={()=>void call('respond_doubles_107',{p_match:m.id,p_accept:false})}>Rechazar</button></div>}
- {m.status==='accepted'&&<div style={{display:'grid',gap:8}}><label>Equipo 1 primero · {m.sport==='Pickleball'?'Resultado a 11 puntos (mejor de 3 juegos)':'Resultado (ej.: 6-4, 6-3)'}<input style={field} placeholder={m.sport==='Pickleball'?'11-7, 11-9':'6-4, 6-3'} value={scores[m.id]||''} onChange={e=>setScores(s=>({...s,[m.id]:e.target.value}))}/></label><button className="primary" disabled={busy} onClick={()=>void submit(m)}>Registrar resultado</button></div>}
- {canReview&&<div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="outline" disabled={busy} onClick={()=>void call('review_doubles_107',{p_match:m.id,p_action:'confirm'})}>Confirmar marcador</button><button className="outline" disabled={busy} onClick={()=>void call('review_doubles_107',{p_match:m.id,p_action:'dispute'})}>Impugnar resultado</button></div>}
+ {(m.status==='accepted'||(m.status==='disputed'&&m.submitted_by===userId))&&<section style={{background:'#101e36',color:'white',padding:14,borderRadius:16,display:'grid',gap:12,minWidth:0}}>
+ <strong>{m.status==='disputed'?'Corrige y reenvía el marcador':'Anota el resultado'}</strong>
+ <small>{m.sport==='Pádel'?'Sets a 6 o 7 juegos':'Juegos a 11 con diferencia de dos'} · Deja la tercera columna vacía si se decidió en dos.</small>
+ <div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) repeat(3,minmax(0,48px))',gap:5,alignItems:'center',textAlign:'center'}}>
+ <small>Pareja</small>{[1,2,3].map(n=><small key={n}>{m.sport==='Pádel'?'Set':'J.'} {n}</small>)}
+ {[0,1].flatMap(k=>[<b key={'t'+k} style={{fontSize:13,overflowWrap:'anywhere'}}>{me?.team===k+1?'Tú':'Rival'} · {k+1}</b>,...[0,1,2].map(j=>{
+ const idx=j*2+k;return <input key={idx} aria-label={'Equipo '+(k+1)+', parcial '+(j+1)} inputMode="numeric" maxLength={2} style={{...field,padding:2,height:44,textAlign:'center',fontWeight:800,fontSize:18,color:'#12213c'}} value={draft(m)[idx]} onChange={e=>{const v=draft(m).slice();v[idx]=e.target.value.replace(/[^0-9]/g,'');setScores(old=>({...old,[m.id]:v}))}}/>
+ })])}</div>
+ <button className="primary" disabled={busy} onClick={()=>void submit(m)}>{m.status==='disputed'?'Enviar de nuevo a revisión':'Enviar resultado'}</button></section>}
+ {m.status==='result_pending'&&!m.review_deadline&&<strong>{rival?'Tu pareja puede confirmar el resultado':'Esperando confirmación rival'}</strong>}
+ {canReview&&<div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{rival&&!m.review_deadline&&<button className="primary" disabled={busy} onClick={()=>void call('rk_act87',{p_stamp:me?.stamp,p_match:m.id,p_action:'confirm'})}>Confirmar marcador</button>}<button className="outline" disabled={busy} onClick={()=>{if(window.confirm('¿Devolver el marcador a su autor para que lo revise?'))void call('rk_act87',{p_stamp:me?.stamp,p_match:m.id,p_action:'dispute'})}}>Solicitar corrección</button></div>}
+ {notice&&active===m.id&&<strong role="status">{notice}</strong>}
  {canFinalize&&<button className="primary" disabled={busy} onClick={()=>void call('finalize_doubles_107',{p_match:m.id})}>Cerrar acta tras 24 horas</button>}
- {m.status==='disputed'&&<p style={{color:'#a33',margin:0}}>Acta bloqueada por impugnación. Pendiente de resolución administrativa (próxima versión).</p>}
+ {m.status==='disputed'&&<p style={{color:'#a33',margin:0}}>El autor debe revisar y reenviar el resultado. Se necesitará una nueva confirmación rival.</p>}
  </article>})}
  </div>
  </div>;
