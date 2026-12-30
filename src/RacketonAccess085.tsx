@@ -532,6 +532,38 @@ function Season97({p,events,side,owner,custom,jump}:{p:Plan29;events:Event33[];s
  </section>
 }
 
+function Report101({act,groups,side,teams,events,fixtures,error}:{act?:Receipt100;groups:ReturnType<typeof table30>;side:(ids:string[])=>string;teams:string[][];events?:Event33[];fixtures:number;error:string}){
+ const latest=new Map<string,Event33>()
+ for(const e of events||[])if(!e.archived&&!latest.has(e.pair))latest.set(e.pair,e)
+ const scores=[...latest.values()].filter(e=>e.stage==='confirmed').reverse()
+ const date=(v:string)=>new Date(v).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Madrid'})
+ const label=(i:number)=>teams[i]?side(teams[i]):'Participante pendiente de identificar'
+ return <section aria-label="Acta de temporada" className="act101">
+ <style>{`.cal29 .act101{border:1px solid #d5dfeb;border-radius:18px;background:white;color:#18263f;margin:16px 0;overflow:hidden;overflow-wrap:anywhere;min-width:0;text-align:left}
+ .cal29 .act101 .head101{background:linear-gradient(115deg,#101d36,#24294a);color:white;padding:20px;display:grid;gap:7px}
+ .cal29 .act101 .head101 strong{color:white;font-size:21px}
+ .cal29 .act101 .head101 span{color:#8df1c9;font-weight:800;font-size:12px;letter-spacing:1px}
+ .cal29 .act101 .w101{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;padding:16px}
+ .cal29 .act101 .w101 div{border-left:4px solid #cc1641;padding:4px 12px;display:grid;gap:6px;min-width:0}
+ .cal29 .act101 summary{padding:16px;cursor:pointer;background:#eef3fa;font-weight:700;color:#152541;min-height:44px;box-sizing:border-box}
+ .cal29 .act101 summary:focus-visible{outline:3px solid #b41037;outline-offset:-4px}
+ .cal29 .act101 article{padding:16px;display:grid;gap:7px;border-top:1px solid #dde4ee}
+ .cal29 .act101 article b{font-size:19px;color:#a30e34;font-variant-numeric:tabular-nums}
+ .cal29 .act101 small{color:#465875;font-size:13px}`}</style>
+ <div className="head101"><span>✓ TEMPORADA FINALIZADA</span><strong>Acta de la liga</strong>
+ <div>{act?date(act.at)+' · Madrid':'Cierre anterior sin fecha de acta'} · {fixtures} {fixtures===1?'partido':'partidos'}</div></div>
+ <div className="w101">{groups.map((rows,g)=>{
+ const top=act?.rows.find(r=>r.pool===g+1&&r.pos===1)
+ const first=rows.find(x=>x.i===(top?.team_index??rows[0]?.i))
+ return first&&<div key={g}><small>{groups.length>1?'Grupo '+(g+1)+' · ':''}Primer puesto{top?.drawn?' por sorteo':''}</small><strong>{label(first.i)}</strong><small>{first.won*3} puntos · {first.won} {first.won===1?'victoria':'victorias'}</small></div>
+ })}</div>
+ <details><summary>Consultar marcadores confirmados</summary>
+ {error?<p role="alert">No se han podido actualizar los marcadores.</p>:!events?<p role="status">Cargando marcadores…</p>:<>
+ {scores.length!==fixtures&&<p>Hay marcadores pendientes de recuperar.</p>}
+ {scores.map(e=>{const [a,b]=e.pair.split('-').map(Number)
+ return <article key={e.id}><small>{groups.length>1?'Grupo '+(a%groups.length+1)+' · ':''}{date(e.at)} · Madrid</small><strong>{label(a)} frente a {label(b)}</strong><b>{e.score||'Sin marcador'}</b>{e.winner!==null&&<div>Victoria de {label(e.winner)}</div>}</article>})}</>}
+ </details></section>
+}
 function Board30({season,reload,league,p,side,date,ranking,owner,sport,demo,custom,busy}:{season:League;reload:()=>Promise<void>;owner:boolean;sport:string;league?:string;p:Plan29;side:(a:string[])=>string;date:(j:number)=>string;ranking:boolean;demo:boolean;custom:boolean;busy:boolean}){
  const [round,R]=useState(0),[sample,S]=useState<Wins30>({}),[show,H]=useState(false)
  const rounds=rounds29(p),j=Math.min(round,rounds.length-1)
@@ -564,7 +596,7 @@ function Board30({season,reload,league,p,side,date,ranking,owner,sport,demo,cust
  const avatar=(a:string[])=><strong><i>{a.map(x=>side([x]).split(' ').map(t=>t[0]).join('').slice(0,a.length===1?2:1)).join('').toUpperCase()}</i>{side(a)}</strong>
  if(league&&results.data&&(!live||JSON.stringify(live.ids)!==JSON.stringify(p.ids)||p.team!==live.team||p.pools!==live.pools))return <p>Ha cambiado el calendario. Actualiza la página.</p>
  const info=league&&<>
- {closed?<section role="status" style={{padding:18,background:'#10392f',color:'white',borderRadius:16,marginBlock:12}}><strong>✓ Temporada finalizada</strong><div>Clasificación definitiva · Resultados en modo lectura</div></section>:null}
+ {closed&&<Report101 act={act} groups={tables} teams={teams} side={side} events={results.data?.events} fixtures={total} error={results.err}/>}
  {!closed&&live&&results.data&&!results.err&&<Season97 p={live} events={results.data.events} side={side} owner={owner} custom={custom} jump={ranking?undefined:(day,key)=>{
  R(day)
  requestAnimationFrame(()=>{const el=document.getElementById('fixture97-'+league+'-'+key);el?.focus({preventScroll:true});el?.scrollIntoView({block:'center'})})
