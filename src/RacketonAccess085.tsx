@@ -508,10 +508,37 @@ function Board30({league,p,side,date,ranking,owner,sport,demo,custom,busy}:{owne
  {results.data?.events.map(e=>{const [a,b]=e.pair.split('-').map(Number);return <div key={e.id} className="history33"><b>{e.archived?'Calendario anterior':side(teams[a])+' / '+side(teams[b])} · {e.score||'Sin marcador'}</b><br/>{verbs33[e.action]} · {e.name} · {new Date(e.at).toLocaleString('es-ES')}{e.reason&&<p>{e.reason}</p>}</div>})}</details></>
  if(ranking||show)return <>{info}
  <div className="bar29"><h3>{demo?'Clasificación de ejemplo':'Clasificación provisional'}</h3>{demo&&<button onClick={()=>H(false)}>Volver a jornadas</button>}</div>
- <p>{custom?'Referencia estándar. El texto personalizado no se aplica automáticamente. ':''}3 puntos por victoria y 0 por derrota. En igualdad de puntos cuentan las victorias entre empatados. Si persiste el empate, comparten puesto hasta el sorteo.</p>
- {table30(teams.length,p.pools,wins).map((rows,g)=><div key={g}>{p.pools>1&&<h4>Grupo {g+1}</h4>}<div className="row30 head30"><span>#</span><strong>{p.team===2?'Pareja':'Jugador'}</strong><span>PJ</span><span>G</span><span>P</span><span>Pts</span></div>
- {rows.map(x=><div key={x.i} className={'row30 '+(x.pos===1&&x.won?'lead30':'')}><span>{rows.some(y=>y.won)?x.pos:'–'}</span><strong>{side(teams[x.i])}</strong><span>{x.won+x.lost}</span><span>{x.won}</span><span>{x.lost}</span><b>{3*x.won}</b></div>)}</div>)}
- <small>PJ · Jugados　 G · Ganados　 P · Perdidos　 Pts · Puntos</small></>
+ <style>{`
+ .cal29 .rk96{background:white;border:1px solid #dfe4ef;border-radius:18px;overflow:hidden;min-width:0;margin:14px 0;color:#142340}
+ .cal29 .rk96 header{display:grid;gap:9px;padding:18px;background:linear-gradient(112deg,#111f39,#25233a 70%,#711634);color:white;position:static;height:auto}
+ .cal29 .rk96 header b{color:white;font-size:19px;overflow-wrap:anywhere}
+ .cal29 .rk96 progress{width:100%;height:9px;accent-color:#f04a67}
+ .cal29 .rk96 table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:clamp(12px,1.6vw,15px)}
+ .cal29 .rk96 :is(th,td){padding:14px 2px;text-align:center;border-bottom:1px solid #e8edf4;color:#243750}
+ .cal29 .rk96 th{background:#f3f6fb;font-weight:700}
+ .cal29 .rk96 :is(td,th):not(:nth-child(2)){width:clamp(23px,8%,54px)}
+ .cal29 .rk96 :is(td,th):nth-child(2){text-align:left;overflow-wrap:anywhere}
+ .cal29 .rk96 td:last-child{font-weight:900;color:#ae1233;font-size:1.15em}
+ .cal29 .rk96 tr.top96 td{background:#fff2f4;color:#86122f;font-weight:750}
+ .cal29 .rk96 p{font-size:13px;margin:0;padding:13px;line-height:1.55}
+ `}</style>
+ {custom&&<p role="note">Tabla de referencia. El reglamento personalizado no se aplica automáticamente.</p>}
+ {table30(teams.length,p.pools,wins).map((rows,g)=>{
+ const played=rows.reduce((v,r)=>v+r.won,0),count=rows.length*(rows.length-1)/2
+ const name=p.pools>1?'Grupo '+(g+1):'Liga'
+ const first=rows.filter(x=>x.pos===1)
+ const tied=played>0&&first.length>1
+ return <section className="rk96" key={g} aria-label={'Clasificación · '+name}>
+ <header><span>{name} · {played} de {count} partidos con resultado</span>
+ <b>{!played?'Aún sin resultados':tied?'Primer puesto compartido':(played===count?'Primer puesto · ':'Lidera · ')+side(teams[first[0].i])}</b>
+ {count>0&&<progress value={played} max={count} aria-label={'Partidos con resultado · '+name}/>}</header>
+ <table aria-label={'Posiciones · '+name}><thead><tr>{['Pos.',p.team===2?'Pareja':'Jugador','PJ','G','P','Pts'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
+ <tbody>{rows.map(x=><tr key={x.i} className={played&&x.pos===1?'top96':''}><td>{played?x.pos:'–'}</td><td>{side(teams[x.i])}</td><td>{x.won+x.lost}</td><td>{x.won}</td><td>{x.lost}</td><td>{3*x.won}</td></tr>)}</tbody></table>
+ {tied&&<p>{first.length} en cabeza con los mismos puntos y victorias entre sí. {played===count?'Consulta el reglamento para resolver el empate.':'Quedan partidos por resolver.'}</p>}
+ </section>})}
+ <small>PJ · Jugados　 G · Ganados　 P · Perdidos　 Pts · Puntos</small>
+ <details><summary style={{cursor:'pointer',paddingBlock:14,fontWeight:700}}>Puntuación y desempates</summary>
+ <p>Victoria, 3 puntos. Derrota, 0 puntos. A igualdad de puntos se cuentan las victorias entre quienes empatan. Si persiste el empate, comparten posición en esta tabla.</p></details></>
  return <>
  {info}<div className="stats30"><span><b>{rounds.length}</b>Jornadas</span><span><b>{total}</b>Partidos</span><span><b>{done} / {total}</b>Confirmados</span></div>
  {demo&&<button onClick={()=>H(true)}>Ver clasificación del ejemplo →</button>}
