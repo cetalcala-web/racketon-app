@@ -77,13 +77,78 @@ function standard27(f:string){
  manual:'La organización publica los emparejamientos antes de cada ronda. Cada victoria suma un punto. En caso de empate por el primer puesto se disputa una ronda de desempate entre los líderes.'}
  return [formats[f]||formats.manual,'Los rivales acuerdan hora y pista dentro de la jornada. Se aplica el tanteo habitual del deporte. El formato y la duración se acuerdan antes de empezar.','Ambas partes confirman el marcador en las 24 horas siguientes. Si hay discrepancias, resuelve la organización.','Tras 15 minutos de espera sin aviso, la organización puede dar el partido por perdido. Los aplazamientos requieren su autorización.'].join('\n')
 }
-function Rules27({format,value,change}:{format:string;value:string|null;change:(v:string|null)=>void}){
+const options110=[
+ ['Modalidad','Individual','Parejas fijas'],
+ ['Cruces','Por decisión del organizador','Todos contra todos','Sorteo por jornada'],
+ ['Jornadas',...Array.from({length:52},(_,i)=>String(i+1))],
+ ['Puntos por victoria','1','2','3','4','5','6','7','8','9','10'],
+ ['Puntos por derrota','0','1','2','3','4','5','6','7','8','9'],
+ ['Desempate','Ronda de desempate','Victorias entre los empatados y después sorteo público','Posición compartida'],
+ ['Confirmación','En 24 horas','En 48 horas','Al terminar el partido']
+]
+function read110(value:string){
+ const lines=value.split('\n')
+ const fields=options110.map(([label,...opts],i)=>opts.find(x=>lines[i]===label+' · '+x))
+ if(fields.some(x=>!x)||Number(fields[3])<=Number(fields[4])||lines[7]!=='Normas adicionales')return null
+ return {fields:fields as string[],extra:lines.slice(8).join('\n')}
+}
+function text110(fields:string[],extra:string){
+ return fields.map((x,i)=>options110[i][0]+' · '+x).join('\n')+'\nNormas adicionales\n'+extra
+}
+function Preview110({value}:{value:string}){
+ const parsed=read110(value)
+ if(!parsed)return <div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{value}</div>
+ return <div style={{display:'grid',gap:12,minWidth:0}}>
+ <div style={{background:'linear-gradient(115deg,#101d36,#49203c)',padding:18,color:'white',borderRadius:15}}>
+ <small style={{color:'#ffd4df'}}>LIGA PERSONALIZADA</small><div style={{fontWeight:800,fontSize:21,marginBlock:6}}>{parsed.fields[0]} · {parsed.fields[2]} {parsed.fields[2]==='1'?'jornada':'jornadas'}</div>
+ {parsed.fields[1]}</div>
+ <dl style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,165px),1fr))',gap:10,margin:0}}>
+ {parsed.fields.slice(3).map((v,i)=><div key={i} style={{padding:14,background:'#f1f4fa',color:'#14233a',borderRadius:12}}><dt>{options110[i+3][0]}</dt><dd style={{margin:0,fontWeight:750,fontSize:i<2?24:15}}>{v}</dd></div>)}</dl>
+ {parsed.extra.trim()&&<div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{parsed.extra}</div>}</div>
+}
+function Manual110({sport,value,change}:{sport?:string;value:string|null;change:(v:string|null)=>void}){
+ const base=standard27('manual'),parsed=value===null?null:read110(value)
+ const [free,F]=useState(false),[notice,N]=useState('')
+ const mode=value===null?0:parsed&&!free?1:2
+ function apply(fields:string[],extra:string){
+ const next=text110(fields,extra)
+ if(next.length>6000){N('No cabe el texto completo. Acorta las normas antes de continuar.');return}
+ N('');change(next);F(false)
+ }
+ function choose(i:number){
+ if(i===mode)return
+ N('')
+ if(i===0){if(value!==null&&value!==base&&!window.confirm('¿Descartar los cambios y recuperar el reglamento estándar?'))return
+ change(null);F(false);return}
+ if(i===2){change(value??base);F(true);return}
+ if(parsed){F(false);return}
+ apply([sport==='padel'?'Parejas fijas':'Individual',options110[1][1],'3','1','0',options110[5][1],options110[6][1]],value===null||value===base?base.split('\n').slice(1).join('\n').replace('Ambas partes confirman el marcador en las 24 horas siguientes. ',''):value)
+ }
+ return <section className="rules27 manual110" style={{minWidth:0,display:'grid',gap:14}}>
+ <style>{`.manual110 :is(button,select,textarea):focus-visible{outline:3px solid #1663b4;outline-offset:3px}.manual110 :is(textarea,select){width:100%;min-width:0;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #bac5d7;background:white;color:#142340;border-radius:10px;min-height:44px}.manual110 label{display:grid;gap:6px;min-width:0;font-size:15px}`}</style>
+ <strong style={{fontSize:20}}>Reglamento de tu liga</strong>
+ <div role="group" aria-label="Tipo de reglamento" style={{display:'flex',gap:8,flexWrap:'wrap'}}>{['Estándar','Configuración guiada','Texto libre'].map((t,i)=><button type="button" key={t} aria-pressed={i===mode} onClick={()=>choose(i)} style={{minHeight:46,flex:'1 1 145px',whiteSpace:'normal',borderRadius:12,background:i===mode?'#a41032':'#eef2f8',color:i===mode?'white':'#152340'}}>{t}</button>)}</div>
+ {mode===0&&<Preview110 value={base}/>}
+ {mode===1&&parsed&&<>
+ <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,200px),1fr))',gap:14}}>
+ {options110.map(([label,...opts],i)=><label key={label}>{label}<select value={parsed.fields[i]} onChange={e=>{
+ const fields=[...parsed.fields];fields[i]=e.target.value;apply(fields,parsed.extra)
+ }}>{opts.map(x=><option key={x} disabled={(i===3&&+x<=+parsed.fields[4])||(i===4&&+x>=+parsed.fields[3])}>{x}</option>)}</select></label>)}</div>
+ <label>Normas adicionales<textarea rows={5} value={parsed.extra} onChange={e=>apply(parsed.fields,e.target.value)}/></label>
+ <details><summary style={{cursor:'pointer',paddingBlock:14}}>Vista previa para jugadores</summary><Preview110 value={value||''}/></details></>}
+ {mode===2&&<label>Reglamento personalizado<textarea required rows={10} maxLength={6000} value={value||''} onChange={e=>{N('');change(e.target.value)}}/></label>}
+ <div role="status">{notice|| (value!==null?value.length+' / 6000 caracteres':'')}</div>
+ <small>Los jugadores podrán leer estas normas antes de unirse. De momento, la organización gestiona los cruces y la puntuación manualmente.</small>
+ </section>
+}
+function Rules27({format,value,change,sport}:{sport?:string;format:string;value:string|null;change:(v:string|null)=>void}){
+ if(format==='manual')return <Manual110 sport={sport} value={value} change={change}/>
  const base=standard27(format)
  return <section className="rules27"><h3>Reglamento de la liga</h3><div className="choice27">{['Estándar RACKETON','Personalizado'].map((t,i)=><button type="button" key={t} aria-pressed={i===Number(value!==null)} onClick={()=>{if(i)change(value??base);else if(value===null||value===base||confirm('¿Descartar tu texto y recuperar el estándar?'))change(null)}}>{t}</button>)}</div>{value===null?<ol>{base.split('\n').map(t=><li key={t}>{t}</li>)}</ol>:<><textarea aria-label="Reglamento personalizado" required maxLength={6000} rows={10} value={value} onChange={e=>change(e.target.value)}/><small>{value.trim()?value.length+' / 6000':'Escribe las normas para guardar.'}</small></>}<small>Los jugadores podrán leer estas normas antes de unirse. La puntuación se gestiona de forma manual.</small></section>
 }
-function Read27({data,save,expanded}:{expanded?:boolean;data:{format:string;custom_rules?:string|null};save?:(v:string|null)=>Promise<void>}){
+function Read27({data,save,expanded}:{expanded?:boolean;data:{format:string;sport?:string;custom_rules?:string|null};save?:(v:string|null)=>Promise<void>}){
  const [edit,E]=useState(false),[v,V]=useState<string|null>(null),[busy,B]=useState(false),[error,X]=useState('')
- return <details className="rules27" open={expanded}><summary style={expanded?{pointerEvents:"none",display:"block"}:undefined} onClick={expanded?e=>e.preventDefault():undefined}>Reglamento · {data.custom_rules?'Personalizado':'Estándar RACKETON'}</summary>{edit?<><Rules27 format={data.format} value={v} change={V}/>{error&&<p role="alert">{error}</p>}<button type="button" disabled={busy||!v?.trim()&&v!==null} style={action} onClick={async()=>{B(true);try{await save?.(v);E(false)}catch(e){X((e as Error).message)}finally{B(false)}}}>Guardar reglamento</button> <button type="button" disabled={busy} style={field} onClick={()=>E(false)}>Cancelar edición</button></>:<><div className="clauses28">{data.custom_rules?<div>{data.custom_rules}</div>:standard27(data.format).split('\n').map((t,j)=><div key={j}><b>0{j+1}　{['Formato y clasificación','Horario y pista','Confirmación del resultado','Retrasos y aplazamientos'][j]}</b>{t}</div>)}</div>{save&&<button style={{...action,width:'auto'}} type="button" onClick={()=>{X('');V(data.custom_rules??null);E(true)}}>Editar reglamento</button>}</>}</details>
+ return <details className="rules27" open={expanded}><summary style={expanded?{pointerEvents:"none",display:"block"}:undefined} onClick={expanded?e=>e.preventDefault():undefined}>Reglamento · {data.custom_rules?'Personalizado':'Estándar RACKETON'}</summary>{edit?<><Rules27 sport={data.sport} format={data.format} value={v} change={V}/>{error&&<p role="alert">{error}</p>}<button type="button" disabled={busy||!v?.trim()&&v!==null} style={action} onClick={async()=>{B(true);try{await save?.(v);E(false)}catch(e){X((e as Error).message)}finally{B(false)}}}>Guardar reglamento</button> <button type="button" disabled={busy} style={field} onClick={()=>E(false)}>Cancelar edición</button></>:<><div className="clauses28">{data.custom_rules?<Preview110 value={data.custom_rules}/>:standard27(data.format).split('\n').map((t,j)=><div key={j}><b>0{j+1}　{['Formato y clasificación','Horario y pista','Confirmación del resultado','Retrasos y aplazamientos'][j]}</b>{t}</div>)}</div>{save&&<button style={{...action,width:'auto'}} type="button" onClick={()=>{X('');V(data.custom_rules??null);E(true)}}>Editar reglamento</button>}</>}</details>
 }
 const css27=`
 .rk27{--ink:#131b32;--red:#bd1234;overflow-wrap:anywhere}
@@ -874,7 +939,7 @@ export function PlayerLeagues({userId}:{userId:string}){
  <Diagram28 id={x.id}/><em>{who}</em><strong>{x.title}</strong><span className="explain28">{how}</span><span className="example28"><b>Ejemplo · </b>{example}</span></button>
  <footer><span>{format===x.id?'✓ Seleccionada':''}</span><button type="button" onClick={()=>setRuleId(x.id)}>Ver reglamento →</button></footer></article>
  })}</div></>:<><h1>Elige tu forma de competir.</h1><p>Descubre las reglas antes de elegir tu modalidad.</p>{[{title:'RACKETON ORIGINALS',items:originals},{title:'RACKETON CLASSIC',items:classics}].filter(g=>!lab26||g.items===classics).map(group=><div key={group.title}><h3 style={{marginBottom:12}}>{group.title}</h3><div className="wizardGrid">{group.items.map(x=>{const idx=originals.findIndex(o=>o.id===x.id);const Icon=idx>=0?originals[idx].icon:lab26?({box:Users,ladder:TrendingUp,points:Trophy,manual:Target} as Record<string,typeof Trophy>)[x.id]||Trophy:Trophy;return <article key={x.id} className={'wizardTile '+(format===x.id?'selected':'')} style={{background:idx>=0?palette[idx]:'#353942',color:'white'}}><button type="button" className="wizardPick" aria-pressed={format===x.id} onClick={()=>{if(x.id!==format&&rules!==null){if(!confirm("¿Cambiar de modalidad y descartar el reglamento en edición?"))return;setRules(null)}setFormat(x.id)}}><Icon size={32}/><strong style={{fontSize:19}}>{x.title}</strong><span>{x.desc}</span><small>{format===x.id?'✓ Seleccionada':idx>=0?'Borrador · motor en desarrollo':'Formato clásico'}</small></button><button type="button" className="wizardRules" onClick={()=>setRuleId(x.id)}>Funcionamiento y normativa →</button></article>})}</div></div>)}</>}<div className="wizardFooter"><strong>{formatName(format)}</strong>{btn('Continuar →',()=>setStep(2),true)}</div></>}
- {step===2&&<form className="wizardForm" onSubmit={create}><h2>Configura tu competición</h2><p>{formatName(format)} · Define las condiciones de participación.</p><label>Nombre<input style={field} required minLength={3} maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label><label>Deporte<select style={field} value={sport} onChange={e=>setSport(e.target.value)}>{sports.filter(([id])=>format!=='king'||id!=='padel').map(([id,t])=><option key={id} value={id}>{t}</option>)}</select></label><label>Descripción<textarea style={field} maxLength={2000} value={description} onChange={e=>setDescription(e.target.value)}/></label><label>Acceso<select style={field} value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="private">Privada · invitación directa</option><option value="public">Pública · solicitud</option><option value="invite">Por código · solicitud</option></select></label><div className="tiles"><label>Inicio<input style={field} type="date" required={format==='king'} value={startDate} onChange={e=>setStartDate(e.target.value)}/></label><label>Fin<input style={field} type="date" required={format==='king'} value={endDate} onChange={e=>setEndDate(e.target.value)}/></label><label>Capacidad (incluye propietario)<input style={field} type="number" min={format==='king'?4:2} value={capacity} onChange={e=>setCapacity(e.target.value)}/></label>{!lab26&&<><label>Rating mínimo<input style={field} type="number" min={0} step="any" value={min} onChange={e=>setMin(e.target.value)}/></label><label>Rating máximo<input style={field} type="number" min={0} step="any" value={max} onChange={e=>setMax(e.target.value)}/></label></>}</div>{lab26?<Rules27 format={format} value={rules} change={setRules}/>:<div style={card}><strong>Normativa de referencia</strong><ul>{(regulations[format]||[]).map(r=><li key={r}>{r}</li>)}</ul><small>Propuesta informativa; no configura automáticamente el motor competitivo.</small>{btn('Reglamento general',()=>setRuleId('general'))}</div>}<div className="wizardFooter">{btn('Atrás',()=>setStep(1))}<button style={action} disabled={busy||!!(lab26&&rules!==null&&!rules.trim())}>Guardar borrador</button></div></form>}
+ {step===2&&<form className="wizardForm" onSubmit={create}><h2>Configura tu competición</h2><p>{formatName(format)} · Define las condiciones de participación.</p><label>Nombre<input style={field} required minLength={3} maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label><label>Deporte<select style={field} value={sport} onChange={e=>setSport(e.target.value)}>{sports.filter(([id])=>format!=='king'||id!=='padel').map(([id,t])=><option key={id} value={id}>{t}</option>)}</select></label><label>Descripción<textarea style={field} maxLength={2000} value={description} onChange={e=>setDescription(e.target.value)}/></label><label>Acceso<select style={field} value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="private">Privada · invitación directa</option><option value="public">Pública · solicitud</option><option value="invite">Por código · solicitud</option></select></label><div className="tiles"><label>Inicio<input style={field} type="date" required={format==='king'} value={startDate} onChange={e=>setStartDate(e.target.value)}/></label><label>Fin<input style={field} type="date" required={format==='king'} value={endDate} onChange={e=>setEndDate(e.target.value)}/></label><label>Capacidad (incluye propietario)<input style={field} type="number" min={format==='king'?4:2} value={capacity} onChange={e=>setCapacity(e.target.value)}/></label>{!lab26&&<><label>Rating mínimo<input style={field} type="number" min={0} step="any" value={min} onChange={e=>setMin(e.target.value)}/></label><label>Rating máximo<input style={field} type="number" min={0} step="any" value={max} onChange={e=>setMax(e.target.value)}/></label></>}</div>{lab26?<Rules27 sport={sport} format={format} value={rules} change={setRules}/>:<div style={card}><strong>Normativa de referencia</strong><ul>{(regulations[format]||[]).map(r=><li key={r}>{r}</li>)}</ul><small>Propuesta informativa; no configura automáticamente el motor competitivo.</small>{btn('Reglamento general',()=>setRuleId('general'))}</div>}<div className="wizardFooter">{btn('Atrás',()=>setStep(1))}<button style={action} disabled={busy||!!(lab26&&rules!==null&&!rules.trim())}>Guardar borrador</button></div></form>}
 </main>{ruleId&&<div className="ruleOverlay" onClick={()=>setRuleId(null)}><div className="ruleDialog" role="dialog" aria-label="Normativa" onClick={e=>e.stopPropagation()}>{btn('Cerrar ×',()=>setRuleId(null))}<h2>{ruleId==='general'?'Reglamento general':formatName(ruleId)}</h2><ol style={{display:'grid',gap:12,paddingLeft:22}}>{(ruleId==='general'?generalRules:lab26?standard27(ruleId).split('\n'):regulations[ruleId]||[]).map(r=><li key={r}>{r}</li>)}</ol><small>Normativa propuesta. Aplicación automática pendiente.</small></div></div>}</div>,document.body)}
  {step===0&&tab==='mine'&&!current&&<><h3>Tus ligas</h3><div className="tiles">{mine.map(l=>tile(l,true))}</div>{!mine.length&&<div style={{...card,textAlign:'center',justifyItems:'center',padding:32}}><Trophy size={36} color="#c8102e"/><h3>Tu próxima competición empieza aquí</h3><p>Crea una liga o descubre nuevos formatos de competición.</p><div className="line">{btn('Crear liga',()=>begin(),true)}{btn('Descubrir modalidades',()=>navigate('formats'))}</div></div>}</>}
  {step===0&&tab==='clubs'&&<PlayerEnrollments084 userId={userId}/>}
