@@ -138,7 +138,7 @@ function Manual110({sport,value,change}:{sport?:string;value:string|null;change:
  <details><summary style={{cursor:'pointer',paddingBlock:14}}>Vista previa para jugadores</summary><Preview110 value={value||''}/></details></>}
  {mode===2&&<label>Reglamento personalizado<textarea required rows={10} maxLength={6000} value={value||''} onChange={e=>{N('');change(e.target.value)}}/></label>}
  <div role="status">{notice|| (value!==null?value.length+' / 6000 caracteres':'')}</div>
- <small>Los jugadores podrán leer estas normas antes de unirse. De momento, la organización gestiona los cruces y la puntuación manualmente.</small>
+ <small>Los jugadores podrán leer estas normas antes de unirse. Los puntos se calculan con las normas estándar o guiadas. Con texto libre solo se muestra el balance de partidos. El primer marcador bloquea el reglamento.</small>
  </section>
 }
 function Rules27({format,value,change,sport}:{sport?:string;format:string;value:string|null;change:(v:string|null)=>void}){
@@ -755,9 +755,9 @@ function Review107({item,busy,decide}:{item:Issue107;busy:boolean;decide:(op:str
  </div></article>
 }
 type Duel105={vote?:string;name:string;id:string;incoming:boolean;state:string;score?:string;revision?:string;mine?:boolean;disputed?:boolean}
-function Score105({d,busy,run}:{d:Duel105;busy:boolean;run:(op:string,key:string,score?:string,best?:number)=>Promise<void>}){
+function Score105({d,busy,run,labels}:{labels?:string[];d:Duel105;busy:boolean;run:(op:string,key:string,score?:string,best?:number)=>Promise<void>}){
  const [best,setBest]=useState(3),[cells,set]=useState<string[]>(Array(10).fill('')),[error,X]=useState('')
- const names=d.incoming?[d.name,'Tú']:['Tú',d.name]
+ const names=labels??(d.incoming?[d.name,'Tú']:['Tú',d.name])
  const edit=!d.score||d.disputed
  function send(){
  const scores=[]
@@ -859,23 +859,72 @@ function Ladder103({id,ranking,reload}:{id:string;ranking:boolean;reload:()=>Pro
 }
 type Day111={date:string;games:string[][]}
 type Plan111={team:number;days:Day111[];rev?:string}
+type Result112={stage:string;score:string;winner:number;mine:boolean;revision:string}
+type View112=Plan111&{scores:Record<string,Result112>;me:string;rules:string|null}
+function standings112(p:View112,win:number,loss:number,direct:boolean){
+ const map=new Map<string,{key:string;ids:string[];w:number;l:number;pts:number;head:number;pos:number}>()
+ const matches:string[][]=[]
+ p.days.forEach((day,i)=>day.games.forEach((game,j)=>{
+ const sides=[0,1].map(n=>{
+ const ids=game.slice(n*p.team,(n+1)*p.team).sort(),key=ids.join('|')
+ if(!map.has(key))map.set(key,{key,ids,w:0,l:0,pts:0,head:0,pos:0})
+ return map.get(key)!
+ })
+ const score=p.scores[i+':'+j]
+ if(score?.stage!=='confirmed')return
+ const a=sides[score.winner],b=sides[1-score.winner]
+ a.w++;a.pts+=win;b.l++;b.pts+=loss;matches.push([a.key,b.key])
+ }))
+ if(direct)for(const [a,b] of matches)if(map.get(a)!.pts===map.get(b)!.pts)map.get(a)!.head++
+ const rows=[...map.values()].sort((a,b)=>b.pts-a.pts||b.head-a.head)
+ rows.forEach((r,i)=>{const prev=rows[i-1];r.pos=prev&&prev.pts===r.pts&&prev.head===r.head?prev.pos:i+1})
+ return rows
+}
+function Table112({p,names}:{p:View112;names:Map<string,string>}){
+ const fields=read110(p.rules||'')?.fields,free=!!p.rules&&!fields
+ const win=Number(fields?.[3]||1),loss=Number(fields?.[4]||0),direct=!!fields?.[5].startsWith('Victorias entre')
+ const rows=standings112(p,win,loss,direct)
+ const n=Object.values(p.scores).filter(r=>r.stage==='confirmed').length
+ const total=p.days.reduce((a,d)=>a+d.games.length,0)
+ if(!total)return <p>La tabla aparecerá cuando se publiquen los cruces.</p>
+ return <section style={{minWidth:0,overflowWrap:'anywhere'}}>
+ <div style={{background:'linear-gradient(115deg,#11213c,#572139)',color:'white',padding:18,borderRadius:16}}>
+ <strong style={{fontSize:21}}>{free?'Balance de partidos':'Clasificación provisional'}</strong>
+ <p>{n} de {total} partidos confirmados</p>
+ <progress aria-label="Partidos confirmados" style={{width:'100%',accentColor:'#ff4866'}} value={n} max={total}/>
+ </div>
+ <p>{free?'Reglamento libre. Se muestran victorias y derrotas sin asignar puntos.':('Victoria · '+win+' / Derrota · '+loss+' · '+(direct?'Desempate por victorias directas. ':'')+'Los empates sin resolver comparten puesto.')}</p>
+ <table aria-label="Resultados de la liga" style={{width:'100%',tableLayout:'fixed',borderCollapse:'collapse',textAlign:'center',fontSize:14}}>
+ <thead><tr>{!free&&<th scope="col" style={{width:32}}>Pos.</th>}<th scope="col" style={{textAlign:'left'}}>{p.team===2?'Pareja':'Jugador'}</th>{['PJ','G','P',...(free?[]:['Pts'])].map(h=><th key={h} scope="col" style={{width:30}}>{h}</th>)}</tr></thead>
+ <tbody>{(free?rows.sort((a,b)=>a.key.localeCompare(b.key)):rows).map(r=><tr key={r.key} style={{background:r.ids.includes(p.me)?'#fff0f3':'white',borderBottom:'1px solid #dfe6ef',color:'#11243b'}}>
+ {!free&&<td>{n?r.pos:'–'}</td>}<th scope="row" style={{paddingBlock:14,textAlign:'left'}}>{r.ids.map(x=><div key={x}>{names.get(x)||'Sin ficha'}</div>)}{r.ids.includes(p.me)&&<small style={{color:'#a21037'}}>Tú</small>}</th><td>{r.w+r.l}</td><td>{r.w}</td><td>{r.l}</td>{!free&&<td><strong>{r.pts}</strong></td>}</tr>)}</tbody></table>
+ <small>PJ · Jugados　G · Ganados　P · Perdidos</small></section>
+}
+function Game112({p,i,j,names,busy,send,open}:{p:View112;i:number;j:number;names:Map<string,string>;busy:boolean;send:(op:string,score?:string,best?:number)=>Promise<void>;open:boolean}){
+ const game=p.days[i].games[j],r=p.scores[i+':'+j],can=open&&game.includes(p.me)
+ const labels=[0,1].map(n=>game.slice(n*p.team,(n+1)*p.team).map(x=>names.get(x)||'Sin ficha').join(' / '))
+ if(r?.stage==='confirmed'||!can)return <div style={{padding:14,background:r?.stage==='confirmed'?'#dff6eb':'#e5eaf2',color:'#12364a',borderRadius:12}}>
+ <strong>{r?.stage==='confirmed'?'Victoria de '+labels[r.winner]:r?.stage==='pending'?'Pendiente de confirmación':r?.stage==='disputed'?'En revisión':'Sin resultado'}</strong>
+ {r&&<div style={{fontSize:20,fontWeight:750}}>A – B · {r.score}</div>}</div>
+ return <Score105 key={i+':'+j+':'+(r?.revision||'new')} labels={labels} d={{id:'manual',state:'accepted',name:'',incoming:false,mine:r?.mine,disputed:r?.stage==='disputed',score:r?.score}} busy={busy} run={(op,_key,score,best)=>send(op,score,best)}/>
+}
 function Manual111({l,list,ranking}:{l:League;list:Member[];ranking:boolean}){
  const rules=read110(l.custom_rules||'')?.fields
  const max=Number(rules?.[2]||52)
  const size=rules?(rules[0]==='Individual'?1:2):l.sport==='padel'?2:1
  const owner=l.role==='owner'&&l.status==='registration'
- const [saved,S]=useState<Plan111>(),[draft,D]=useState<Plan111>(),[idx,J]=useState(0),[busy,B]=useState(false),[msg,M]=useState('')
+ const [saved,S]=useState<View112>(),[draft,D]=useState<Plan111>(),[idx,J]=useState(0),[busy,B]=useState(false),[msg,M]=useState('')
  const names=new Map(list.map(m=>[m.player_id,m.display_name]))
  const ids=Array.from(names.keys()),plan=draft||saved,t=plan?.team||size,days=plan?.days||[],day=days[idx]
  const used=day?.games.flat()||[],free=ids.filter(x=>!used.includes(x))
- async function request(edit?:Plan111){
+ async function request(edit?:Plan111,q?:Record<string,unknown>){
  if(!supabase||busy)return
  B(true);M('')
  try{
- const {data,error}=await supabase.rpc('rk_manual111',{p_id:l.id,p_plan:edit?{team:edit.team,days:edit.days}:null,p_rev:saved?.rev??null})
+ const {data,error}=await supabase.rpc('rk_manual112',{q:q||{},p_id:l.id,p_plan:edit?{team:edit.team,days:edit.days}:null,p_rev:saved?.rev??null})
  if(error)throw Error(error.message)
- S(data);D(undefined);if(edit)M('Calendario publicado. Los participantes ya pueden consultarlo.')
- }catch(e){M(e instanceof Error&&/^(Revisa|El calendario|Faltan|Jugador|Las parejas|Solo )/.test(e.message)?e.message:'No se pudo completar la operación. Comprueba la conexión y la instalación 111.')}finally{B(false)}
+ S(data);D(undefined);if(q)M(q.op==='confirm'?'Resultado confirmado. Clasificación actualizada.':q.op==='dispute'?'Resultado rechazado. Podéis corregirlo.':'Resultado enviado. Debe confirmarlo el rival.');if(edit)M('Calendario publicado. Los participantes ya pueden consultarlo.')
+ }catch(e){M(e instanceof Error&&/^(Revisa|El calendario|Faltan|Jugador|Las parejas|Solo |Formato|Sobran|Parcial|El partido|Actualiza|El marcador|Acción|Conserva)/.test(e.message)?e.message:'No se pudo completar la operación. Comprueba la conexión y la instalación 112.')}finally{B(false)}
  }
  useEffect(()=>{void request()},[l.id])
  function update(patch:Partial<Day111>){if(draft)D({...draft,days:days.map((d,i)=>i===idx?{...d,...patch}:d)})}
@@ -921,7 +970,7 @@ function Manual111({l,list,ranking}:{l:League;list:Member[];ranking:boolean}){
  }
  if(confirm('¿Publicar el calendario completo para los participantes?'))void request(draft)
  }
- if(ranking)return <div style={card}>La clasificación personalizada se habilitará con el registro de resultados. Consulta los cruces en Calendario.</div>
+ if(ranking)return <div style={{...card,minWidth:0}}><button type="button" disabled={busy} style={{minHeight:44}} onClick={()=>void request()}>Actualizar clasificación</button><div role="status">{busy?'Cargando…':msg}</div>{saved&&<Table112 p={saved} names={names}/>}</div>
  return <section className="manual111" style={{...card,minWidth:0,overflowWrap:'anywhere',display:'grid',gap:14}}>
  <style>{`.rk27 .manual111 :is(button,input,select){min-height:44px;max-width:100%;min-width:0;white-space:normal;box-sizing:border-box;font-size:15px;border-radius:11px;padding:10px;border:1px solid #bec9d8;background:white;color:#142744}
  .rk27 .manual111 button.main111{background:#ac1133;color:white;border:0}
@@ -938,7 +987,7 @@ function Manual111({l,list,ranking}:{l:League;list:Member[];ranking:boolean}){
  <fieldset disabled={busy} style={{display:'grid',gap:12,minWidth:0,padding:0,border:0,margin:0}}>
  {draft&&<>
  {!rules&&<label>Modalidad <select value={t} disabled={days.some(d=>d.games.length>0)} onChange={e=>D({...draft,team:Number(e.target.value)})}><option value={1}>Individual</option><option value={2}>Parejas fijas</option></select></label>}
- <small>Los cambios se pierden al salir sin publicar. {t===2?'Elige las parejas en la primera jornada. Si quedan jugadores sin pareja, la propuesta los agrupa por orden de lista.':''}</small>
+ <small>Los cambios se pierden al salir sin publicar. Conserva los partidos con marcador en la misma jornada y posición. {t===2?'Elige las parejas en la primera jornada. Si quedan jugadores sin pareja, la propuesta los agrupa por orden de lista.':''}</small>
  {ids.length<2*t?<p>Necesitas al menos {2*t} jugadores activos.</p>:<div className="bar111"><button type="button" onClick={()=>suggest(true)}>Generar todos contra todos</button><button type="button" onClick={()=>suggest(false)}>Sortear esta jornada</button></div>}
  </>}
  {day&&<>
@@ -950,6 +999,7 @@ function Manual111({l,list,ranking}:{l:League;list:Member[];ranking:boolean}){
  <strong>Partido {i+1}</strong><div className="vs111">{[0,1].map(side=><div key={side} style={{display:'grid',gap:6,minWidth:0}}>
  <b style={{color:side?'#a41032':'#183455'}}>{t===2?'Pareja':'Jugador'} {side?'B':'A'}</b>
  {game.slice(side*t,side*t+t).map((x,j)=>draft?<select key={j} aria-label={'Partido '+(i+1)+' · lado '+(side?'B':'A')+' · jugador '+(j+1)} value={x} onChange={e=>update({games:day.games.map((g,n)=>i===n?g.map((v,k)=>k===side*t+j?e.target.value:v):g)})}><option value="">Elegir jugador</option>{ids.map(id=><option key={id} disabled={id!==x&&used.includes(id)} value={id}>{names.get(id)}</option>)}</select>:<span key={j}>{names.get(x)||'Jugador sin ficha'}</span>)}</div>)}</div>
+ {!draft&&saved&&<Game112 p={saved} open={l.status==='registration'} i={idx} j={i} names={names} busy={busy} send={(op,score,best)=>request(undefined,{day:idx,game:i,op,score,best,revision:saved.scores[idx+':'+i]?.revision})}/>}
  {draft&&<button type="button" onClick={()=>update({games:day.games.filter((_,n)=>n!==i)})}>Quitar partido</button>}</article>)}
  {draft&&day.games.length*2*t+2*t<=ids.length&&<button type="button" onClick={()=>update({games:[...day.games,Array(2*t).fill('')]})}>+ Partido manual</button>}
  {free.length>0&&<small>{draft?'Sin asignar':'Sin partido'} · {free.map(x=>names.get(x)).join(', ')}</small>}
