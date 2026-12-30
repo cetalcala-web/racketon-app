@@ -489,6 +489,48 @@ function Score33({p,x,y,side,sport,owner,results}:{p:Plan29;x:number;y:number;si
  <button disabled={blocked||!note.trim()} onClick={()=>send('void')}>Anular resultado</button></details>}
  </section>
 }
+function summary97(p:Plan29,events:Event33[]){
+ const latest=new Map<string,Event33>()
+ for(const e of events)if(!e.archived&&!latest.has(e.pair))latest.set(e.pair,e)
+ const indices=new Map(p.ids.map((id,i)=>[id,Math.floor(i/p.team)]))
+ const games=rounds29(p).flatMap((day,j)=>day.filter(f=>f.b.length).map(f=>{
+ const a=indices.get(f.a[0])!,b=indices.get(f.b[0])!,key=key30(a,b),e=latest.get(key),win=p.wins?.[key]
+ const state=e?.stage==='disputed'?'Reclamados':e?.stage==='pending'?'Por confirmar':win===a||win===b?'Confirmados':'Sin resultado'
+ return {...f,j,key,state}
+ }))
+ const ties=table30(p.ids.length/p.team,p.pools,p.wins||{}).flatMap((rows,i)=>rows.filter(r=>r.pos===1&&r.won>0).length>1?[i+1]:[])
+ return {games,ties}
+}
+function Season97({p,events,side,owner,custom,jump}:{p:Plan29;events:Event33[];side:(a:string[])=>string;owner:boolean;custom:boolean;jump?:(j:number,key:string)=>void}){
+ const {games,ties}=summary97(p,events)
+ const [choice,select]=useState('')
+ const groups=['Reclamados','Por confirmar','Sin resultado','Confirmados']
+ const count=(s:string)=>games.filter(g=>g.state===s).length
+ const current=choice||groups.find(count)||groups[0]
+ const complete=games.length>0&&count('Confirmados')===games.length
+ return <section aria-label="Estado de la temporada" className="season97">
+ <style>{`.cal29 .season97{display:grid;gap:14px;background:#111e35;color:white;border-radius:18px;padding:clamp(12px,3vw,24px);margin:14px 0;min-width:0}
+ .cal29 .season97 .tiles97{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:8px}
+ .cal29 .season97 button{font:inherit;text-align:left;overflow-wrap:anywhere;min-height:44px;padding:11px;color:#15223c}
+ .cal29 .tiles97 button{background:#243651;color:white;border:1px solid #536781;font-size:13px}
+ .cal29 .tiles97 button[aria-pressed=true]{background:white;color:#981235;box-shadow:inset 0 -4px #ed315b}
+ .cal29 .tiles97 b{display:block;font-size:24px;color:inherit}
+ .cal29 .season97 button:focus-visible,.cal29 article.fixture30:focus{outline:3px solid #fdaf38;outline-offset:3px}
+ .cal29 .season97 .list97{display:grid;gap:7px;max-height:270px;overflow:auto;padding:6px;overflow-wrap:anywhere}
+ .cal29 .season97 .list97 button{display:grid;gap:4px;width:100%}
+ .cal29 .season97 small{color:#dbe5f6;line-height:1.55}`}</style>
+ <div><small>LIGA · TEMPORADA</small><div style={{fontWeight:800,fontSize:21}}>{complete?'Todos los partidos confirmados':'Seguimiento de partidos'}</div></div>
+ <div className="tiles97">{groups.map(s=><button type="button" key={s} aria-pressed={current===s} onClick={()=>select(s)}><b>{count(s)}</b>{s}</button>)}</div>
+ {complete&&<small>{ties.length?'Primer puesto compartido en '+(p.pools>1?'los grupos '+ties.join(', '):'la liga')+'. Consulta el reglamento. ':''}{custom?'Revisa las reglas personalizadas. ':''}La temporada sigue sin cerrarse automáticamente.</small>}
+ <small role="status">{!count(current)?'No hay partidos en este apartado.':current==='Reclamados'?(owner?'Abre el partido para revisar el motivo y resolver la reclamación.':'La organización debe revisar el marcador.'):current==='Por confirmar'?'La parte rival debe confirmar el marcador o reclamarlo.':current==='Sin resultado'?'Falta registrar un marcador válido.':'Partidos que cuentan para la clasificación.'}</small>
+ {!!count(current)&&<div className="list97">{games.filter(g=>g.state===current).map(g=>{
+ const text='Jornada '+(g.j+1)+(p.pools>1?' · Grupo '+(g.group+1):'')+' · '+side(g.a)+' vs. '+side(g.b)
+ return jump?<button type="button" key={g.key} onClick={()=>jump(g.j,g.key)}>{text}<b style={{color:'#a11031'}}>Ver partido →</b></button>:<div key={g.key}>{text}</div>
+ })}</div>}
+ {!jump&&!!count(current)&&<small>Abre Calendario para gestionar estos partidos.</small>}
+ </section>
+}
+
 function Board30({league,p,side,date,ranking,owner,sport,demo,custom,busy}:{owner:boolean;sport:string;league?:string;p:Plan29;side:(a:string[])=>string;date:(j:number)=>string;ranking:boolean;demo:boolean;custom:boolean;busy:boolean}){
  const [round,R]=useState(0),[sample,S]=useState<Wins30>({}),[show,H]=useState(false)
  const rounds=rounds29(p),j=Math.min(round,rounds.length-1)
@@ -501,6 +543,10 @@ function Board30({league,p,side,date,ranking,owner,sport,demo,custom,busy}:{owne
  const avatar=(a:string[])=><strong><i>{a.map(x=>side([x]).split(' ').map(t=>t[0]).join('').slice(0,a.length===1?2:1)).join('').toUpperCase()}</i>{side(a)}</strong>
  if(league&&results.data&&(!live||JSON.stringify(live.ids)!==JSON.stringify(p.ids)||p.team!==live.team||p.pools!==live.pools))return <p>Ha cambiado el calendario. Actualiza la página.</p>
  const info=league&&<>
+ {live&&results.data&&!results.err&&<Season97 p={live} events={results.data.events} side={side} owner={owner} custom={custom} jump={ranking?undefined:(day,key)=>{
+ R(day)
+ requestAnimationFrame(()=>{const el=document.getElementById('fixture97-'+league+'-'+key);el?.focus({preventScroll:true});el?.scrollIntoView({block:'center'})})
+ }}/>}
  <style>{`.sc33{display:grid;gap:9px;min-width:0}.sc33 table{width:100%;font-size:13px}.sc33 th:first-child{text-align:left;min-width:75px}.rk27 .sc33 td input{padding:9px 2px!important;text-align:center;min-width:36px}.sc33 strong{text-align:center;background:#eff4fa;padding:12px;border-radius:10px}.sc33 summary{cursor:pointer}.sc33 details button{width:100%}.cal29 .history33{padding:12px;line-height:1.55;border-bottom:1px solid #dfe4ef}`}</style>
  {results.err&&<div role="alert" style={{color:'#a51032'}}>{results.err} <button onClick={()=>{results.clear();void results.run()}}>Actualizar</button></div>}
  <details><summary>Historial de resultados · {results.data?.events.length||0}</summary>
@@ -550,7 +596,7 @@ function Board30({league,p,side,date,ranking,owner,sport,demo,custom,busy}:{owne
  if(demo){const copy={...sample};if(v===null)delete copy[key];else copy[key]=v;S(copy)}
 
  }
- return <article className="fixture30" key={key}><header>{p.pools>1?'Grupo '+(group+1)+' · ':''}{b.length?'Partido '+(i+1):'Descanso'}<span className={winner!==undefined?'done30':''}>{!b.length?'Sin rival':winner!==undefined?'Confirmado':'Pendiente'}</span></header>
+ return <article id={league&&b.length?'fixture97-'+league+'-'+key:undefined} tabIndex={-1} className="fixture30" key={key}><header>{p.pools>1?'Grupo '+(group+1)+' · ':''}{b.length?'Partido '+(i+1):'Descanso'}<span className={winner!==undefined?'done30':''}>{!b.length?'Sin rival':winner!==undefined?'Confirmado':'Pendiente'}</span></header>
  {b.length?<><div className="duel30">{avatar(a)}<small>VS</small>{avatar(b)}</div>
  {winner!==undefined&&<b>✓ Victoria de {side(teams[winner])}</b>}
  {league&&<Match31 target={{league,a:Math.min(x,y),b:Math.max(x,y),players:x<y?[...a,...b]:[...b,...a]}}/>}
