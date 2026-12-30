@@ -672,38 +672,56 @@ function defaults46(sport:string,format:string,n:number){
  const team=sport==='padel'?2:1
  return {team,pools:format==='box'&&n>=4*team?2:1}
 }
-type Ladder103Row={name:string;position:number;mine:boolean;eligible:boolean}
+type Ladder103Row={name:string;position:number;mine:boolean;eligible:boolean;key:string;occupied:boolean}
 function Ladder103({id,ranking}:{id:string;ranking:boolean}){
  const [rows,set]=useState<Ladder103Row[]>([]),[state,S]=useState('loading'),[attempt,A]=useState(0)
- useEffect(()=>{
- let active=true
- S('loading')
- async function load(){
+ const [duel,D]=useState<{name:string;id:string;incoming:boolean;state:string}|null>(null)
+ const [enabled,E]=useState(false),[busy,B]=useState(false),[msg,M]=useState('')
+ const seq=useRef(0),lock=useRef(false)
+ async function run(op='read',key:string|null=null){
+ if(!supabase||lock.current)return
+ const token=++seq.current
+ if(op!=='read'){lock.current=true;B(true);M('')}
  try{
- if(!supabase)throw Error()
- const {data,error}=await supabase.rpc('rk_ladder103',{p_id:id})
- if(!active)return
- if(error||!data)throw Error()
+ const {data,error}=await supabase.rpc('rk_ladder104',{p_id:id,p_op:op,p_key:key})
+ if(token!==seq.current)return
+ if(error)throw Error(error.message)
  if(data.pending){S('pending');return}
  if(!Array.isArray(data.rows)||!data.rows.some((r:Ladder103Row)=>r.mine))throw Error()
- set(data.rows);S('ready')
- }catch{if(active)S('error')}
+ set(data.rows);D(data.duel);E(data.enabled);S('ready')
+ if(op!=='read')M(op==='withdraw'?'Reto retirado.':op==='decline'?'Reto rechazado.':op==='accept'?'Reto aceptado.':'Reto enviado.')
+ }catch{
+ if(token===seq.current){S('error');M(op==='read'?'':'Comprueba el estado antes de volver a intentarlo.')}
+ }finally{if(op!=='read'){lock.current=false;B(false)}}
  }
- void load()
- return ()=>{active=false}
+ useEffect(()=>{
+ void run()
+ const sync=()=>{if(!document.hidden&&!lock.current){M('');void run()}}
+ const interval=setInterval(sync,20000)
+ window.addEventListener('focus',sync)
+ return ()=>{seq.current++;clearInterval(interval);window.removeEventListener('focus',sync)}
  },[id,attempt])
+ const action=(op:string,key:string,title:string,name:string)=><button type="button" aria-label={title+' · '+name} style={{minHeight:44,background:['accept','send'].includes(op)?'#ae1035':'white',color:['accept','send'].includes(op)?'white':'#152542',padding:'10px 16px',border:'1px solid #bcc8dd',borderRadius:12}} disabled={busy} onClick={()=>{if(op!=='send'||window.confirm('¿Enviar un reto a '+name+'? Solo puedes tener un reto abierto en esta liga.'))void run(op,key)}}>{title}</button>
  const me=rows.find(r=>r.mine),list=ranking?rows:rows.filter(r=>r.eligible)
  return <section aria-label="Escalera de desafíos" style={{...card,minWidth:0,overflowWrap:'anywhere'}}>
  <div style={{background:'linear-gradient(120deg,#101d36,#392341)',color:'white',padding:18,borderRadius:16,display:'grid',gap:8}}>
  <span style={{color:'#ffc0cc',fontWeight:800,fontSize:13}}>ESCALERA · {ranking?'CLASIFICACIÓN':'RIVALES'}</span>
  <strong style={{fontSize:23,color:'white'}}>{state==='ready'&&me?'Tu puesto · '+me.position+' de '+rows.length:'Escalera de desafíos'}</strong>
  <span>El orden inicial sigue la inscripción. Puedes retar hasta tres puestos por encima. Si ganas, intercambiáis posiciones.</span></div>
- <div role="status">{state==='loading'?'Cargando posiciones…':state==='pending'?'Falta confirmar el orden de inscripción de esta liga anterior.':state==='error'?'No se ha podido cargar la escalera.':''}</div>
- {state==='ready'&&<><p>{ranking?'Orden inicial de la liga':'Rivales por posición · El envío de retos aún no está disponible.'}</p>
- {!list.length&&<p>{rows.length===1?'Aún no hay otros jugadores inscritos.':'Vas en cabeza. Puedes recibir retos cuando se active el envío.'}</p>}
+ <div role="status">{state==='loading'?'Cargando posiciones…':state==='pending'?'Falta confirmar el orden de inscripción de esta liga anterior.':state==='error'?'Actualiza las posiciones para consultar el estado del reto.':''}</div>
+ <div role="status">{busy?'Guardando…':msg}</div>
+ {state==='ready'&&<>
+ {duel&&<div style={{marginBlock:14,background:'#fff2f5',borderLeft:'4px solid #ad1234',padding:16,borderRadius:12,display:'grid',gap:10}}>
+ <b>{duel.state==='accepted'?'Partido acordado':duel.incoming?'Te han retado':'Esperando respuesta'}</b>
+ <strong style={{fontSize:20}}>{duel.name}</strong>
+ {duel.state==='accepted'?<span>Reto aceptado. El registro del resultado estará disponible en la próxima versión.</span>:<div style={{display:'flex',gap:10,flexWrap:'wrap'}}>{duel.incoming?<>{enabled&&action('accept',duel.id,'Aceptar',duel.name)}{action('decline',duel.id,'Rechazar',duel.name)}</>:action('withdraw',duel.id,'Retirar reto',duel.name)}</div>}
+ </div>}
+ {!enabled&&<p>La liga no admite retos nuevos.</p>}
+ <p>{ranking?'Orden inicial de la liga':'Rivales a tu alcance · Un reto abierto por jugador.'}</p>
+ {!list.length&&<p>{rows.length===1?'Aún no hay otros jugadores inscritos.':'Vas en cabeza. No hay rivales por encima.'}</p>}
  <ol style={{listStyle:'none',padding:0,display:'grid',gap:8}}>{list.map(r=><li key={r.position} style={{padding:14,background:r.mine?'#fff0f3':'#f3f6fa',borderRadius:12,display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',color:'#152542'}}>
- <b>{r.position}.</b><strong style={{flex:'1 1 125px',minWidth:0}}>{r.name}</strong>{r.mine?<b style={{color:'#ad1234'}}>Tú</b>:r.eligible&&<small style={{color:'#12574a'}}>A tu alcance</small>}</li>)}</ol></>}
- <button type="button" disabled={state==='loading'} style={{minHeight:44}} onClick={()=>A(x=>x+1)}>Actualizar posiciones</button></section>
+ <b>{r.position}.</b><strong style={{flex:'1 1 125px',minWidth:0}}>{r.name}</strong>{r.mine?<b style={{color:'#ad1234'}}>Tú</b>:r.eligible&&<small style={{color:'#12574a'}}> {r.occupied?'Con reto abierto':'A tu alcance'}</small>}{enabled&&!duel&&r.eligible&&!r.occupied&&action('send',r.key,'Retar',r.name)}</li>)}</ol></>}
+ <button type="button" disabled={busy||state==='loading'} style={{minHeight:44}} onClick={()=>A(x=>x+1)}>Actualizar posiciones</button></section>
 }
 function Calendar29({l,members,reload,ranking}:{ranking:boolean;l:League;members:Member[];reload:()=>Promise<void>}){
  const list=members.filter(m=>m.status==='active')
