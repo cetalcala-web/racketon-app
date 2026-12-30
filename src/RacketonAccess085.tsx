@@ -672,7 +672,24 @@ function defaults46(sport:string,format:string,n:number){
  const team=sport==='padel'?2:1
  return {team,pools:format==='box'&&n>=4*team?2:1}
 }
-type Duel105={name:string;id:string;incoming:boolean;state:string;score?:string;revision?:string;mine?:boolean;disputed?:boolean}
+type Issue107={id:string;revision:string;first:string;second:string;score:string;winner:string}
+function Review107({item,busy,decide}:{item:Issue107;busy:boolean;decide:(op:string,note:string)=>void}){
+ const [note,N]=useState('')
+ function choose(op:string){
+ if(window.confirm((op==='void'?'¿Anular el reto sin cambiar puestos?':'¿Confirmar la victoria de '+item.winner+' y aplicar el resultado?')+' Ambos jugadores verán el motivo.'))decide(op,note.trim())
+ }
+ return <article style={{padding:16,background:'#fff7ed',borderRadius:16,display:'grid',gap:12,marginBlock:12,minWidth:0}}>
+ <strong>Resultado en disputa</strong>
+ <div style={{padding:14,background:'#14233c',borderRadius:12,color:'white'}}>
+ {[item.first,item.second].map((name,i)=><div key={i} style={{display:'flex',gap:8,alignItems:'center',marginBlock:8}}><span style={{flex:1,minWidth:0}}>{name}</span>{item.score.split(' ').map((v,j)=><b key={j} style={{color:'white',textAlign:'center',width:22}}>{v.split('-')[i]}</b>)}</div>)}</div>
+ <span>El marcador da la victoria a {item.winner}.</span>
+ <label>Motivo para ambos jugadores (5–400 caracteres)
+ <textarea value={note} maxLength={400} rows={3} onChange={e=>N(e.target.value)} style={{width:'100%',padding:10,boxSizing:'border-box',fontSize:16,borderRadius:10}}/></label>
+ <div style={{display:'flex',flexWrap:'wrap',gap:10}}>
+ {['uphold','void'].map(op=><button type="button" key={op} disabled={busy||note.trim().length<5} onClick={()=>choose(op)} style={{minHeight:46,whiteSpace:'normal',opacity:note.trim().length<5?.65:1,background:op==='void'?'white':'#153351',color:op==='void'?'#94223a':'white'}}>{op==='void'?'Anular sin cambiar puestos':'Validar marcador'}</button>)}
+ </div></article>
+}
+type Duel105={vote?:string;name:string;id:string;incoming:boolean;state:string;score?:string;revision?:string;mine?:boolean;disputed?:boolean}
 function Score105({d,busy,run}:{d:Duel105;busy:boolean;run:(op:string,key:string,score?:string,best?:number)=>Promise<void>}){
  const [best,setBest]=useState(3),[cells,set]=useState<string[]>(Array(10).fill('')),[error,X]=useState('')
  const names=d.incoming?[d.name,'Tú']:['Tú',d.name]
@@ -708,22 +725,24 @@ function Score105({d,busy,run}:{d:Duel105;busy:boolean;run:(op:string,key:string
 type Ladder103Row={name:string;position:number;mine:boolean;eligible:boolean;key:string;occupied:boolean}
 function Ladder103({id,ranking}:{id:string;ranking:boolean}){
  const [rows,set]=useState<Ladder103Row[]>([]),[state,S]=useState('loading'),[attempt,A]=useState(0)
+ const [issues,I]=useState<Issue107[]>([])
+ const [ruling,Ruling]=useState<{cancelled:boolean;at:string;opponent:string;reason:string}|null>(null)
  const [duel,D]=useState<Duel105|null>(null)
  const [last,L]=useState<{won:boolean;incoming:boolean;score:string;name:string}|null>(null)
  const [enabled,E]=useState(false),[busy,B]=useState(false),[msg,M]=useState('')
  const seq=useRef(0),lock=useRef(false)
- async function run(op='read',key:string|null=null,score?:string,best=3){
+ async function run(op='read',key:string|null=null,score?:string,best=3,revision?:string,reason?:string){
  if(!supabase||lock.current)return
  const token=++seq.current
  if(op!=='read'){lock.current=true;B(true);M('')}
  try{
- const {data,error}=await supabase.rpc('rk_ladder105',{p_id:id,p_op:op,p_key:key,p_revision:duel?.revision??null,p_score:score??null,p_best:best})
+ const {data,error}=await supabase.rpc('rk_ladder107',{p_id:id,p_op:op,p_key:key,p_reason:reason??null,p_revision:revision??duel?.revision??null,p_score:score??null,p_best:best})
  if(token!==seq.current)return
  if(error)throw Error(error.message)
  if(data.pending){S('pending');return}
  if(!Array.isArray(data.rows)||!data.rows.some((r:Ladder103Row)=>r.mine))throw Error()
- set(data.rows);D(data.duel);L(data.last);E(data.enabled);S('ready')
- if(op!=='read')M(op==='confirm'?'Resultado confirmado. Clasificación actualizada.':op==='dispute'?'Resultado rechazado. Podéis corregirlo.':op==='submit'?'Resultado enviado al rival.':op==='withdraw'?'Reto retirado.':op==='decline'?'Reto rechazado.':op==='accept'?'Reto aceptado.':'Reto enviado.')
+ set(data.rows);D(data.duel);I(data.issues||[]);Ruling(data.ruling);L(data.last);E(data.enabled);S('ready')
+ if(op!=='read')M(op==='agree'?(data.duel?'Anulación propuesta.':'Reto anulado por acuerdo.'):op==='void'?'Reto anulado.':op==='uphold'?'Marcador validado.':op==='confirm'?'Resultado confirmado. Clasificación actualizada.':op==='dispute'?'Resultado rechazado. Podéis corregirlo.':op==='submit'?'Resultado enviado al rival.':op==='withdraw'?'Reto retirado.':op==='decline'?'Reto rechazado.':op==='accept'?'Reto aceptado.':'Reto enviado.')
  }catch(e){
  if(op==='submit'&&e instanceof Error&&/^(Formato|Sobran|Parcial|El partido)/.test(e.message)){M(e.message);return}
  if(token===seq.current){S('error');M(op==='read'?'':'Comprueba el estado antes de volver a intentarlo.')}
@@ -746,9 +765,13 @@ function Ladder103({id,ranking}:{id:string;ranking:boolean}){
  <div role="status">{state==='loading'?'Cargando posiciones…':state==='pending'?'Falta confirmar el orden de inscripción de esta liga anterior.':state==='error'?'Actualiza las posiciones para consultar el estado del reto.':''}</div>
  <div role="status">{busy?'Guardando…':msg}</div>
  {state==='ready'&&<>
+ {issues.map(item=><Review107 key={item.id+item.revision} item={item} busy={busy} decide={(op,note)=>void run(op,item.id,undefined,3,item.revision,note)}/>)}
+ {ruling&&<details style={{padding:12,background:'#f1f5fb',marginBlock:12,borderRadius:10}}><summary style={{cursor:'pointer',paddingBlock:12}}>Última resolución · {ruling.opponent} · {ruling.cancelled?'Reto anulado':'Marcador validado'}</summary><small>{new Date(ruling.at).toLocaleString('es-ES',{timeZone:'Europe/Madrid'})} (Madrid)</small><p>{ruling.reason}</p></details>}
  {duel&&<div style={{marginBlock:14,background:'#fff2f5',borderLeft:'4px solid #ad1234',padding:16,borderRadius:12,display:'grid',gap:10}}>
  <b>{duel.state==='accepted'?'Partido acordado':duel.incoming?'Te han retado':'Esperando respuesta'}</b>
  <strong style={{fontSize:20}}>{duel.name}</strong>
+ {duel.disputed&&<div><p>Podéis corregir el marcador o anular el reto de común acuerdo. Solo un organizador ajeno al partido puede decidir por su cuenta.</p>
+ {duel.vote==='mine'?<strong>Falta la aceptación de tu rival.</strong>:<button type="button" style={{minHeight:46,whiteSpace:'normal'}} disabled={busy} onClick={()=>{if(window.confirm('Con la aprobación de ambos se anula este reto sin mover los puestos. ¿Continuar?'))void run('agree',duel.id)}}>{duel.vote==='other'?'Aceptar la anulación':'Proponer anulación'}</button>}</div>}
  {duel.state==='accepted'?<Score105 key={duel.id+duel.revision} d={duel} busy={busy} run={run}/>:<div style={{display:'flex',gap:10,flexWrap:'wrap'}}>{duel.incoming?<>{enabled&&action('accept',duel.id,'Aceptar',duel.name)}{action('decline',duel.id,'Rechazar',duel.name)}</>:action('withdraw',duel.id,'Retirar reto',duel.name)}</div>}
  </div>}
  {last&&<div style={{background:'#eef3fa',padding:16,borderRadius:14,display:'grid',gap:6}}><small>ÚLTIMO RESULTADO CONFIRMADO</small><strong>{last.won?'Victoria':'Derrota'} frente a {last.name}</strong><span>Tu marcador · {last.incoming?last.score.split(' ').map(v=>v.split('-').reverse().join('-')).join(' '):last.score}</span></div>}
