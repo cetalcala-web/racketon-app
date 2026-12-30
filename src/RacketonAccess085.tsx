@@ -857,12 +857,113 @@ function Ladder103({id,ranking,reload}:{id:string;ranking:boolean;reload:()=>Pro
  </section>}</>}
  <button type="button" disabled={busy||state==='loading'} style={{minHeight:44}} onClick={()=>A(x=>x+1)}>Actualizar posiciones</button></section>
 }
+type Day111={date:string;games:string[][]}
+type Plan111={team:number;days:Day111[];rev?:string}
+function Manual111({l,list,ranking}:{l:League;list:Member[];ranking:boolean}){
+ const rules=read110(l.custom_rules||'')?.fields
+ const max=Number(rules?.[2]||52)
+ const size=rules?(rules[0]==='Individual'?1:2):l.sport==='padel'?2:1
+ const owner=l.role==='owner'&&l.status==='registration'
+ const [saved,S]=useState<Plan111>(),[draft,D]=useState<Plan111>(),[idx,J]=useState(0),[busy,B]=useState(false),[msg,M]=useState('')
+ const names=new Map(list.map(m=>[m.player_id,m.display_name]))
+ const ids=Array.from(names.keys()),plan=draft||saved,t=plan?.team||size,days=plan?.days||[],day=days[idx]
+ const used=day?.games.flat()||[],free=ids.filter(x=>!used.includes(x))
+ async function request(edit?:Plan111){
+ if(!supabase||busy)return
+ B(true);M('')
+ try{
+ const {data,error}=await supabase.rpc('rk_manual111',{p_id:l.id,p_plan:edit?{team:edit.team,days:edit.days}:null,p_rev:saved?.rev??null})
+ if(error)throw Error(error.message)
+ S(data);D(undefined);if(edit)M('Calendario publicado. Los participantes ya pueden consultarlo.')
+ }catch(e){M(e instanceof Error&&/^(Revisa|El calendario|Faltan|Jugador|Las parejas|Solo )/.test(e.message)?e.message:'No se pudo completar la operación. Comprueba la conexión y la instalación 111.')}finally{B(false)}
+ }
+ useEffect(()=>{void request()},[l.id])
+ function update(patch:Partial<Day111>){if(draft)D({...draft,days:days.map((d,i)=>i===idx?{...d,...patch}:d)})}
+ function start(){
+ if(!saved)return
+ D({...saved,team:rules?size:t,days:days.length?days:[{date:'',games:[]}]});J(0);M('')
+ }
+ function teams(){
+ if(t===1)return ids.map(x=>[x])
+ const groups:string[][]=[],taken=new Set<string>()
+ for(const d of days)for(const g of d.games)for(const a of [g.slice(0,2),g.slice(2)]){
+ if(a.length===2&&a.every(x=>x&&names.has(x)&&!taken.has(x))){groups.push(a);a.forEach(x=>taken.add(x))}
+ }
+ const rest=ids.filter(x=>!taken.has(x))
+ for(let i=0;i+1<rest.length;i+=2)groups.push(rest.slice(i,i+2))
+ return groups
+ }
+ function suggest(all:boolean){
+ const sides=teams()
+ if(sides.length<2)return
+ if(all){
+ const rounds=rounds29({ids:sides.flat(),team:t,pools:1,date:null,gap:7})
+ if(rounds.length>max){M('Una vuelta necesita '+rounds.length+' jornadas. Amplía el límite en Reglamento.');return}
+ if(days.some(d=>d.games.length||d.date)&&!confirm('¿Sustituir el borrador por una vuelta completa? Se conservarán las fechas de las jornadas coincidentes.'))return
+ D({team:t,days:rounds.map((r,i)=>({date:days[i]?.date||'',games:r.filter(x=>x.b.length).map(x=>[...x.a,...x.b])}))});J(0)
+ }else{
+ if(day.games.length&&!confirm('¿Sustituir los partidos de esta jornada por un sorteo?'))return
+ for(let i=sides.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[sides[i],sides[j]]=[sides[j],sides[i]]}
+ update({games:Array.from({length:Math.floor(sides.length/2)},(_,i)=>[...sides[2*i],...sides[2*i+1]])})
+ }
+ M('Propuesta editable. Revisa las parejas, los cruces y los descansos antes de publicar.')
+ }
+ function publish(){
+ if(!draft)return
+ const pairs=new Map<string,string>()
+ for(const [i,d] of days.entries()){
+ const players=d.games.flat()
+ if(!players.length||d.games.some(g=>g.length!==2*t)||players.some(x=>!names.has(x))||new Set(players).size!==players.length){J(i);M('Completa los partidos con jugadores distintos en la jornada '+(i+1)+'.');return}
+ if(t===2)for(const g of d.games)for(const [j,x] of g.entries()){
+ if(pairs.has(x)&&pairs.get(x)!==g[j^1]){J(i);M('Revisa la pareja de '+names.get(x)+' en la jornada '+(i+1)+'.');return}
+ pairs.set(x,g[j^1])
+ }
+ }
+ if(confirm('¿Publicar el calendario completo para los participantes?'))void request(draft)
+ }
+ if(ranking)return <div style={card}>La clasificación personalizada se habilitará con el registro de resultados. Consulta los cruces en Calendario.</div>
+ return <section className="manual111" style={{...card,minWidth:0,overflowWrap:'anywhere',display:'grid',gap:14}}>
+ <style>{`.rk27 .manual111 :is(button,input,select){min-height:44px;max-width:100%;min-width:0;white-space:normal;box-sizing:border-box;font-size:15px;border-radius:11px;padding:10px;border:1px solid #bec9d8;background:white;color:#142744}
+ .rk27 .manual111 button.main111{background:#ac1133;color:white;border:0}
+ .rk27 .manual111 :focus-visible{outline:3px solid #1372bc;outline-offset:2px}
+ .manual111 .bar111{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+ .manual111 .vs111{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:14px}
+ .manual111 button:disabled{opacity:.55}`}</style>
+ <div style={{background:'linear-gradient(115deg,#11213c,#542338)',color:'white',padding:18,borderRadius:16}}>
+ <small style={{color:'#ffd5dd'}}>{draft?'BORRADOR LOCAL':'CALENDARIO'} · {t===2?'PAREJAS FIJAS':'INDIVIDUAL'}</small>
+ <div style={{fontWeight:800,fontSize:22,marginTop:8}}>{days.length} {days.length===1?'jornada':'jornadas'} · {days.reduce((a,d)=>a+d.games.length,0)} partidos</div></div>
+ <div role="status">{busy?'Guardando o consultando el calendario…':msg}</div>
+ {!draft&&<div className="bar111">{owner&&saved&&<button type="button" className="main111" onClick={start} disabled={busy}>{days.length?'Editar calendario':'Crear jornadas'}</button>}<button type="button" disabled={busy} onClick={()=>{J(0);void request()}}>Actualizar</button></div>}
+ {saved&&!days.length&&!draft&&<p>No hay jornadas publicadas.</p>}
+ <fieldset disabled={busy} style={{display:'grid',gap:12,minWidth:0,padding:0,border:0,margin:0}}>
+ {draft&&<>
+ {!rules&&<label>Modalidad <select value={t} disabled={days.some(d=>d.games.length>0)} onChange={e=>D({...draft,team:Number(e.target.value)})}><option value={1}>Individual</option><option value={2}>Parejas fijas</option></select></label>}
+ <small>Los cambios se pierden al salir sin publicar. {t===2?'Elige las parejas en la primera jornada. Si quedan jugadores sin pareja, la propuesta los agrupa por orden de lista.':''}</small>
+ {ids.length<2*t?<p>Necesitas al menos {2*t} jugadores activos.</p>:<div className="bar111"><button type="button" onClick={()=>suggest(true)}>Generar todos contra todos</button><button type="button" onClick={()=>suggest(false)}>Sortear esta jornada</button></div>}
+ </>}
+ {day&&<>
+ <div className="bar111"><select aria-label="Jornada" value={idx} onChange={e=>J(Number(e.target.value))}>{days.map((d,i)=><option key={i} value={i}>Jornada {i+1} · {d.games.length} partidos</option>)}</select>
+ {draft?<><label>Fecha <input type="date" value={day.date} onChange={e=>update({date:e.target.value})}/></label>
+ {days.length<max&&<button type="button" onClick={()=>{J(days.length);D({...draft,days:[...days,{date:'',games:[]}]})}}>+ Jornada</button>}
+ {days.length>1&&<button type="button" onClick={()=>{if(confirm('¿Quitar esta jornada del borrador?')){D({...draft,days:days.filter((_,i)=>i!==idx)});J(Math.max(0,idx-1))}}}>Quitar jornada</button>}</>:<strong>{day.date?day.date.split('-').reverse().join('/'):'Fecha por acordar'}</strong>}</div>
+ {day.games.map((game,i)=><article key={i} style={{padding:14,background:'#f1f5fb',borderRadius:14,display:'grid',gap:10,minWidth:0}}>
+ <strong>Partido {i+1}</strong><div className="vs111">{[0,1].map(side=><div key={side} style={{display:'grid',gap:6,minWidth:0}}>
+ <b style={{color:side?'#a41032':'#183455'}}>{t===2?'Pareja':'Jugador'} {side?'B':'A'}</b>
+ {game.slice(side*t,side*t+t).map((x,j)=>draft?<select key={j} aria-label={'Partido '+(i+1)+' · lado '+(side?'B':'A')+' · jugador '+(j+1)} value={x} onChange={e=>update({games:day.games.map((g,n)=>i===n?g.map((v,k)=>k===side*t+j?e.target.value:v):g)})}><option value="">Elegir jugador</option>{ids.map(id=><option key={id} disabled={id!==x&&used.includes(id)} value={id}>{names.get(id)}</option>)}</select>:<span key={j}>{names.get(x)||'Jugador sin ficha'}</span>)}</div>)}</div>
+ {draft&&<button type="button" onClick={()=>update({games:day.games.filter((_,n)=>n!==i)})}>Quitar partido</button>}</article>)}
+ {draft&&day.games.length*2*t+2*t<=ids.length&&<button type="button" onClick={()=>update({games:[...day.games,Array(2*t).fill('')]})}>+ Partido manual</button>}
+ {free.length>0&&<small>{draft?'Sin asignar':'Sin partido'} · {free.map(x=>names.get(x)).join(', ')}</small>}
+ </>}
+ {draft&&<div className="bar111"><button type="button" className="main111" onClick={publish}>Publicar calendario</button><button type="button" onClick={()=>{if(confirm('¿Descartar los cambios locales?')){D(undefined);J(0);M('')}}}>Cancelar edición</button></div>}
+ </fieldset></section>
+}
 function Calendar29({l,members,reload,ranking}:{ranking:boolean;l:League;members:Member[];reload:()=>Promise<void>}){
  const list=members.filter(m=>m.status==='active')
  const owner=l.role==='owner',saved=l.calendar29
  const [editing,E]=useState(false),[demo,D]=useState(false),[busy,B]=useState(false),[msg,M]=useState(''),[notice,N]=useState('')
  const init=():Plan29=>saved??{ids:list.map(m=>m.player_id),...defaults46(l.sport,l.format,list.length),gap:7,date:l.starts_at?new Date(l.starts_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}):null}
  const [draft,P]=useState(init)
+ if(lab26&&l.format==='manual')return <Manual111 key={l.id} l={l} list={list} ranking={ranking}/>
  if(lab26&&l.format==='ladder')return l.custom_rules?<div style={card}>Escalera personalizada. Consulta el reglamento para conocer los cruces y el orden de juego.</div>:<Ladder103 reload={reload} key={l.id} id={l.id} ranking={ranking}/>
  if(!['box','points'].includes(l.format))return <div style={card}>{l.format==='ladder'?'En la escalera, los cruces dependen de los retos y de la posición de cada jugador.':'La organización decide los cruces. La programación manual está pendiente.'}</div>
  const start=(sample:boolean)=>{M('');N('');D(sample);P(sample?{ids:Array.from({length:8},(_,i)=>'J'+(i+1)),...defaults46(l.sport,l.format,8),gap:7,date:null}:init());E(true)}
