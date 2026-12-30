@@ -57,7 +57,8 @@ const regulations:Record<string,string[]>={
 };
 const generalRules=['Participación de usuarios registrados y admisión según privacidad, capacidad y rating.','Partidos por acuerdo o calendario; resultados confirmados por ambos participantes.','Discrepancias resueltas por administración; respeto y juego limpio obligatorios.','Manipulación e incomparecencias sujetas a sanciones según reglamento.','Solo computan para rating los partidos elegibles. Reglas publicadas antes de inscribirse, sin cambios unilaterales durante la competición.'];
 const palette=['#181c32','#92132a','#244b40','#23436a','#58324d','#795024','#353942'];
-type League={calendar29?:Plan29|null;custom_rules?:string|null;id:string;name:string;format:string;sport:string;description:string;visibility?:string;status?:string;role?:string;member_status?:string;invite_code?:string;participants:number;max_participants?:number;starts_at?:string|null;ends_at?:string|null};
+type Receipt100={at:string;rows:{pool:number;pos:number;team_index:number;drawn:boolean}[]}
+type League={draw100?:Receipt100;calendar29?:Plan29|null;custom_rules?:string|null;id:string;name:string;format:string;sport:string;description:string;visibility?:string;status?:string;role?:string;member_status?:string;invite_code?:string;participants:number;max_participants?:number;starts_at?:string|null;ends_at?:string|null};
 type Member={player_id:string;display_name:string;role:string;status:string;rating:number|null};
 type Invitation={custom_rules?:string|null;format:string;invitation_id:string;league_name:string;sport:string};
 type Sent={display_name?:string;id:string;player_id:string;status:string};
@@ -540,13 +541,21 @@ function Board30({season,reload,league,p,side,date,ranking,owner,sport,demo,cust
  const [sealed,seal]=useState(false),[saving,save]=useState(false),[problem,report]=useState('')
  const closed=!demo&&(sealed||season.status==='finished')
  const live=results.data?.plan
+ const [receipt,setReceipt]=useState<Receipt100>()
+ const act=closed?(receipt||season.draw100):undefined
+ const tables=table30(teams.length,p.pools,(live||p).wins||{})
+ const draws=tables.flatMap((rows,g)=>rows.flatMap((r,i)=>{
+ if(i&&rows[i-1].pos===r.pos)return []
+ const tied=rows.filter(x=>x.pos===r.pos)
+ return tied.length<2?[]:[(p.pools>1?'Grupo '+(g+1)+' · ':'')+'Puestos '+r.pos+'–'+(r.pos+tied.length-1)+' · '+tied.map(x=>side(teams[x.i])).join(' / ')]
+ }))
  async function finish99(){
- if(!league||!live||!supabase||saving||closed||!window.confirm('¿Finalizar «'+season.name+'»? La clasificación será definitiva. Ya no podrás modificar participantes, calendario, reglamento ni resultados.'))return
+ if(!league||!live||!supabase||saving||closed||!window.confirm((draws.length?'Se sortearán estas posiciones una sola vez y se publicará el resultado en la liga.\n'+draws.join('\n')+'\n\n':'')+'¿Finalizar «'+season.name+'»? La clasificación será definitiva. Ya no podrás modificar participantes, calendario, reglamento ni resultados.'))return
  save(true);report('')
  try{
- const {error}=await supabase.rpc('rk_close99',{p_id:league,p_plan:live})
+ const {data,error}=await supabase.rpc('rk_close100',{p_id:league,p_plan:live,p_draw:draws.length>0})
  if(error)throw Error(error.message)
- seal(true);await reload()
+ setReceipt(data as Receipt100);seal(true);await reload()
  }catch(e){report((e as Error).message)}finally{save(false)}
  }
  const ready99=live&&results.data?summary97(live,results.data.events):null
@@ -560,9 +569,9 @@ function Board30({season,reload,league,p,side,date,ranking,owner,sport,demo,cust
  R(day)
  requestAnimationFrame(()=>{const el=document.getElementById('fixture97-'+league+'-'+key);el?.focus({preventScroll:true});el?.scrollIntoView({block:'center'})})
  }}/>}
- {lab26&&ranking&&owner&&!closed&&!custom&&season.status==='registration'&&['points','box'].includes(season.format)&&ready99&&ready99.games.length>0&&ready99.games.every(x=>x.state==='Confirmados')&&!ready99.ties.length&&!results.err&&<section style={{padding:16,border:'1px solid #c5d0dd',borderRadius:14,marginBlock:12}}>
- <strong>Clasificación lista para revisar</strong><p>El cierre es definitivo. Revisa los resultados antes de continuar.</p>
- <button type="button" className="primary29" style={{minHeight:46,whiteSpace:'normal'}} disabled={saving||busy} onClick={finish99}>{saving?'Guardando…':'Finalizar temporada'}</button>
+ {lab26&&ranking&&owner&&!closed&&!custom&&season.status==='registration'&&['points','box'].includes(season.format)&&ready99&&ready99.games.length>0&&ready99.games.every(x=>x.state==='Confirmados')&&!results.err&&<section style={{padding:16,border:'1px solid #c5d0dd',borderRadius:14,marginBlock:12}}>
+ {draws.length?<div style={{overflowWrap:'anywhere'}}><strong>Sorteo público de desempate</strong><p>Igualdad en puntos y victorias directas. Al cerrar, se sorteará una sola vez el orden de cada empate. Todos los participantes podrán consultar el resultado.</p><ul>{draws.map(d=><li key={d}>{d}</li>)}</ul></div>:<strong>Clasificación lista para revisar</strong>}<p>El cierre es definitivo. Revisa los resultados antes de continuar.</p>
+ <button type="button" className="primary29" style={{minHeight:46,whiteSpace:'normal'}} disabled={saving||busy} onClick={finish99}>{saving?'Guardando…':draws.length?'Sortear y finalizar temporada':'Finalizar temporada'}</button>
  {problem&&<p role="alert">{problem}</p>}</section>}
  <style>{`.sc33{display:grid;gap:9px;min-width:0}.sc33 table{width:100%;font-size:13px}.sc33 th:first-child{text-align:left;min-width:75px}.rk27 .sc33 td input{padding:9px 2px!important;text-align:center;min-width:36px}.sc33 strong{text-align:center;background:#eff4fa;padding:12px;border-radius:10px}.sc33 summary{cursor:pointer}.sc33 details button{width:100%}.cal29 .history33{padding:12px;line-height:1.55;border-bottom:1px solid #dfe4ef}`}</style>
  {results.err&&<div role="alert" style={{color:'#a51032'}}>{results.err} <button onClick={()=>{results.clear();void results.run()}}>Actualizar</button></div>}
@@ -587,6 +596,11 @@ function Board30({season,reload,league,p,side,date,ranking,owner,sport,demo,cust
  `}</style>
  {custom&&<p role="note">Tabla de referencia. El reglamento personalizado no se aplica automáticamente.</p>}
  {table30(teams.length,p.pools,wins).map((rows,g)=>{
+ const official=act?.rows.filter(x=>x.pool===g+1)
+ if(official?.length===rows.length&&official.length){
+ for(const r of rows)r.pos=official.find(o=>o.team_index===r.i)?.pos??r.pos
+ rows.sort((a,b)=>a.pos-b.pos)
+ }
  const played=rows.reduce((v,r)=>v+r.won,0),count=rows.length*(rows.length-1)/2
  const name=p.pools>1?'Grupo '+(g+1):'Liga'
  const first=rows.filter(x=>x.pos===1)
@@ -597,11 +611,12 @@ function Board30({season,reload,league,p,side,date,ranking,owner,sport,demo,cust
  {count>0&&<progress value={played} max={count} aria-label={'Partidos con resultado · '+name}/>}</header>
  <table aria-label={'Posiciones · '+name}><thead><tr>{['Pos.',p.team===2?'Pareja':'Jugador','PJ','G','P','Pts'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
  <tbody>{rows.map(x=><tr key={x.i} className={played&&x.pos===1?'top96':''}><td>{played?x.pos:'–'}</td><td>{side(teams[x.i])}</td><td>{x.won+x.lost}</td><td>{x.won}</td><td>{x.lost}</td><td>{3*x.won}</td></tr>)}</tbody></table>
+ {act&&official?.some(o=>o.drawn)&&<div style={{padding:14,background:'#eef6ff',color:'#122743',overflowWrap:'anywhere'}}><strong>Sorteo de desempate · {new Date(act.at).toLocaleString('es-ES',{timeZone:'Europe/Madrid'})} (Madrid)</strong>{official.filter(o=>o.drawn).map(o=><div key={o.pos}>{o.pos}. {side(teams[o.team_index])}</div>)}</div>}
  {tied&&<p>{first.length} en cabeza con los mismos puntos y victorias entre sí. {played===count?'Consulta el reglamento para resolver el empate.':'Quedan partidos por resolver.'}</p>}
  </section>})}
  <small>PJ · Jugados　 G · Ganados　 P · Perdidos　 Pts · Puntos</small>
  <details><summary style={{cursor:'pointer',paddingBlock:14,fontWeight:700}}>Puntuación y desempates</summary>
- <p>Victoria, 3 puntos. Derrota, 0 puntos. A igualdad de puntos se cuentan las victorias entre quienes empatan. Si persiste el empate, comparten posición en esta tabla.</p></details></>
+ <p>Victoria, 3 puntos. Derrota, 0 puntos. A igualdad de puntos se cuentan las victorias entre quienes empatan. En las ligas estándar, si persiste el empate, se comparte posición hasta el sorteo público del cierre.</p></details></>
  return <>
  {info}<div className="stats30"><span><b>{rounds.length}</b>Jornadas</span><span><b>{total}</b>Partidos</span><span><b>{done} / {total}</b>Confirmados</span></div>
  {demo&&<button onClick={()=>H(true)}>Ver clasificación del ejemplo →</button>}
