@@ -672,12 +672,46 @@ function defaults46(sport:string,format:string,n:number){
  const team=sport==='padel'?2:1
  return {team,pools:format==='box'&&n>=4*team?2:1}
 }
+type Ladder103Row={name:string;position:number;mine:boolean;eligible:boolean}
+function Ladder103({id,ranking}:{id:string;ranking:boolean}){
+ const [rows,set]=useState<Ladder103Row[]>([]),[state,S]=useState('loading'),[attempt,A]=useState(0)
+ useEffect(()=>{
+ let active=true
+ S('loading')
+ async function load(){
+ try{
+ if(!supabase)throw Error()
+ const {data,error}=await supabase.rpc('rk_ladder103',{p_id:id})
+ if(!active)return
+ if(error||!data)throw Error()
+ if(data.pending){S('pending');return}
+ if(!Array.isArray(data.rows)||!data.rows.some((r:Ladder103Row)=>r.mine))throw Error()
+ set(data.rows);S('ready')
+ }catch{if(active)S('error')}
+ }
+ void load()
+ return ()=>{active=false}
+ },[id,attempt])
+ const me=rows.find(r=>r.mine),list=ranking?rows:rows.filter(r=>r.eligible)
+ return <section aria-label="Escalera de desafíos" style={{...card,minWidth:0,overflowWrap:'anywhere'}}>
+ <div style={{background:'linear-gradient(120deg,#101d36,#392341)',color:'white',padding:18,borderRadius:16,display:'grid',gap:8}}>
+ <span style={{color:'#ffc0cc',fontWeight:800,fontSize:13}}>ESCALERA · {ranking?'CLASIFICACIÓN':'RIVALES'}</span>
+ <strong style={{fontSize:23,color:'white'}}>{state==='ready'&&me?'Tu puesto · '+me.position+' de '+rows.length:'Escalera de desafíos'}</strong>
+ <span>El orden inicial sigue la inscripción. Puedes retar hasta tres puestos por encima. Si ganas, intercambiáis posiciones.</span></div>
+ <div role="status">{state==='loading'?'Cargando posiciones…':state==='pending'?'Falta confirmar el orden de inscripción de esta liga anterior.':state==='error'?'No se ha podido cargar la escalera.':''}</div>
+ {state==='ready'&&<><p>{ranking?'Orden inicial de la liga':'Rivales por posición · El envío de retos aún no está disponible.'}</p>
+ {!list.length&&<p>{rows.length===1?'Aún no hay otros jugadores inscritos.':'Vas en cabeza. Puedes recibir retos cuando se active el envío.'}</p>}
+ <ol style={{listStyle:'none',padding:0,display:'grid',gap:8}}>{list.map(r=><li key={r.position} style={{padding:14,background:r.mine?'#fff0f3':'#f3f6fa',borderRadius:12,display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',color:'#152542'}}>
+ <b>{r.position}.</b><strong style={{flex:'1 1 125px',minWidth:0}}>{r.name}</strong>{r.mine?<b style={{color:'#ad1234'}}>Tú</b>:r.eligible&&<small style={{color:'#12574a'}}>A tu alcance</small>}</li>)}</ol></>}
+ <button type="button" disabled={state==='loading'} style={{minHeight:44}} onClick={()=>A(x=>x+1)}>Actualizar posiciones</button></section>
+}
 function Calendar29({l,members,reload,ranking}:{ranking:boolean;l:League;members:Member[];reload:()=>Promise<void>}){
  const list=members.filter(m=>m.status==='active')
  const owner=l.role==='owner',saved=l.calendar29
  const [editing,E]=useState(false),[demo,D]=useState(false),[busy,B]=useState(false),[msg,M]=useState(''),[notice,N]=useState('')
  const init=():Plan29=>saved??{ids:list.map(m=>m.player_id),...defaults46(l.sport,l.format,list.length),gap:7,date:l.starts_at?new Date(l.starts_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}):null}
  const [draft,P]=useState(init)
+ if(lab26&&l.format==='ladder')return l.custom_rules?<div style={card}>Escalera personalizada. Consulta el reglamento para conocer los cruces y el orden de juego.</div>:<Ladder103 key={l.id} id={l.id} ranking={ranking}/>
  if(!['box','points'].includes(l.format))return <div style={card}>{l.format==='ladder'?'En la escalera, los cruces dependen de los retos y de la posición de cada jugador.':'La organización decide los cruces. La programación manual está pendiente.'}</div>
  const start=(sample:boolean)=>{M('');N('');D(sample);P(sample?{ids:Array.from({length:8},(_,i)=>'J'+(i+1)),...defaults46(l.sport,l.format,8),gap:7,date:null}:init());E(true)}
  const p=editing?draft:saved
@@ -761,7 +795,7 @@ export function PlayerLeagues({userId}:{userId:string}){
  {step===0&&tab==='mine'&&current&&<>{lab26&&<><div className="back28">{btn('← Mis ligas',()=>setSelected(''))}</div><Cover28 l={current}/>{current.description&&<div>{current.description}</div>}
 <style>{css30}</style><nav className="nav30" aria-label="Secciones de liga">
 <button aria-pressed={!reading} onClick={()=>setPane29(0)}><Users size={19}/>Participantes <sup>{current.participants}</sup></button>
-{current.member_status==='active'&&<><button aria-pressed={pane29===1} onClick={()=>setPane29(1)}><CalendarDays size={19}/>Calendario</button><button aria-pressed={pane29===3} onClick={()=>setPane29(3)}><Trophy size={19}/>Clasificación</button></>}
+{current.member_status==='active'&&<><button aria-pressed={pane29===1} onClick={()=>setPane29(1)}><CalendarDays size={19}/>{lab26&&current.format==='ladder'?'Rivales':'Calendario'}</button><button aria-pressed={pane29===3} onClick={()=>setPane29(3)}><Trophy size={19}/>Clasificación</button></>}
 <button aria-pressed={pane29===2} onClick={()=>setPane29(2)}><BookOpen size={19}/>Reglamento</button></nav>
 {(pane29===1||pane29===3)&&current.member_status==='active'&&<Calendar29 ranking={pane29===3} key={current.id+pane29} l={current} members={members} reload={load}/>}<div hidden={pane29!==2}><Read27 key={current.id} data={current} save={current.status!=='finished'&&current.role==='owner'?async v=>{await leagueRpc('racketon_league_rules_270',{p_league_id:current.id,p_rules:v});await load()}:undefined} expanded/></div></>}<div className={lab26&&reading?"hide28":"leagueDetail"} style={{...card,padding:16,...(lab26&&reading?{display:"none"}:{})}}>{!lab26&&<>{btn('← Volver a mis ligas',()=>setSelected(''))}{current.format!=='king'&&<><h2>{current.name}</h2><p>{formatName(current.format)} · {sportName(current.sport)} · {statusName(current.status)}</p><p>{current.description}</p></>}<small>{current.participants} participantes · {current.member_status==='pending'?'Solicitud pendiente':'Miembro activo'}</small></>}{current.role==='owner'&&current.status==='draft'&&classics.some(c=>c.id===current.format)&&btn('Abrir inscripciones',()=>void mutate('racketon_league_publish_250',{p_league_id:current.id},'Inscripciones abiertas'),true)}{current.visibility==='invite'&&current.invite_code&&<label>Código de acceso<input readOnly style={field} value={current.invite_code} onFocus={e=>e.target.select()}/></label>}{current.role!=='owner'&&btn('Abandonar liga',()=>{if(window.confirm('¿Abandonar esta liga?'))void mutate('racketon_league_leave_251',{p_league_id:current.id},'Has abandonado la liga')})}{!lab26&&btn('Consultar normativa',()=>setRuleId(current.format))}{!lab26&&current.format!=='king'&&<small>Calendario y motor competitivo pendientes.</small>}</div>
  {current.format==='king'&&current.member_status==='active'&&<KingCourt275 key={current.id} leagueId={current.id} leagueName={current.name} sportLabel={sportName(current.sport)} participants={current.participants} manager={!!manager} status={current.status||''} members={members} startsAt={current.starts_at} endsAt={current.ends_at} onChanged={async()=>{await load();await details(current.id,!!manager)}} />}
