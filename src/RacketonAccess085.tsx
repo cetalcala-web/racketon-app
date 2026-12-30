@@ -672,31 +672,66 @@ function defaults46(sport:string,format:string,n:number){
  const team=sport==='padel'?2:1
  return {team,pools:format==='box'&&n>=4*team?2:1}
 }
+type Duel105={name:string;id:string;incoming:boolean;state:string;score?:string;revision?:string;mine?:boolean;disputed?:boolean}
+function Score105({d,busy,run}:{d:Duel105;busy:boolean;run:(op:string,key:string,score?:string,best?:number)=>Promise<void>}){
+ const [best,setBest]=useState(3),[cells,set]=useState<string[]>(Array(10).fill('')),[error,X]=useState('')
+ const names=d.incoming?[d.name,'Tú']:['Tú',d.name]
+ const edit=!d.score||d.disputed
+ function send(){
+ const scores=[]
+ for(let i=0;i<best;i++){
+ const a=cells[2*i],b=cells[2*i+1]
+ if(!a&&!b)continue
+ if(!a||!b||scores.length!==i){X('Completa ambos valores de cada parcial, en orden.');return}
+ scores.push(a+'-'+b)
+ }
+ if(!scores.length){X('Introduce el marcador.');return}
+ X('');void run('submit',d.id,scores.join(' '),best)
+ }
+ return <div style={{display:'grid',gap:12,minWidth:0}}>
+ <style>{`.rk27 .score105 input{min-width:0;width:100%;height:44px;text-align:center;padding:3px;font-size:17px;font-weight:700;border-radius:10px;border:1px solid #939db0;background:white;color:#142340;box-sizing:border-box}
+ .rk27 .score105 :focus-visible{outline:3px solid #215bc0;outline-offset:2px}`}</style>
+ {d.score&&<div style={{background:'#13213a',color:'white',padding:14,borderRadius:14}}>
+ <small style={{color:'#dbe5f6'}}>{d.disputed?'Resultado rechazado · Hay que corregirlo':d.mine?'Pendiente de confirmación del rival':'Revisa el resultado'}</small>
+ {names.map((name,i)=><div key={i} style={{display:'flex',gap:10,alignItems:'center',marginTop:10}}><span style={{flex:1,minWidth:0}}>{name}</span>{d.score?.split(' ').map((v,j)=><b key={j} style={{color:'white',width:23,textAlign:'center'}}>{v.split('-')[i]}</b>)}</div>)}</div>}
+ {edit?<div className="score105" style={{display:'grid',gap:10}}>
+ <label>Formato <select style={{minHeight:44}} value={best} onChange={e=>{setBest(Number(e.target.value));set(Array(10).fill(''));X('')}}>{[1,3,5].map(n=><option key={n} value={n}>{n===1?'Un parcial':'Al mejor de '+n}</option>)}</select></label>
+ <small>Deja en blanco los parciales que no se jugaron.</small>
+ <div style={{display:'grid',gridTemplateColumns:'auto repeat(2,minmax(0,1fr))',gap:8,alignItems:'center'}}><span>N.º</span><strong>{names[0]}</strong><strong>{names[1]}</strong>
+ {Array.from({length:best},(_,i)=><div key={i} style={{display:'contents'}}><span>{i+1}</span>{names.map((name,j)=><input key={j} aria-label={name+' · parcial '+(i+1)} inputMode="numeric" maxLength={2} value={cells[2*i+j]} onChange={e=>{const v=e.target.value;if(/^\d*$/.test(v)){const copy=[...cells];copy[2*i+j]=v;set(copy);X('')}}}/>)}</div>)}</div>
+ {error&&<span role="alert">{error}</span>}
+ <button type="button" disabled={busy} style={{minHeight:46,background:'#ae1035',color:'white'}} onClick={send}>Enviar resultado</button></div>:!d.mine&&<div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
+ <button type="button" disabled={busy} style={{minHeight:46,background:'#146246',color:'white'}} onClick={()=>{if(window.confirm('¿Confirmar el resultado y actualizar la clasificación?'))void run('confirm',d.id)}}>Confirmar</button>
+ <button type="button" disabled={busy} style={{minHeight:46}} onClick={()=>void run('dispute',d.id)}>Rechazar resultado</button></div>}
+ </div>
+}
 type Ladder103Row={name:string;position:number;mine:boolean;eligible:boolean;key:string;occupied:boolean}
 function Ladder103({id,ranking}:{id:string;ranking:boolean}){
  const [rows,set]=useState<Ladder103Row[]>([]),[state,S]=useState('loading'),[attempt,A]=useState(0)
- const [duel,D]=useState<{name:string;id:string;incoming:boolean;state:string}|null>(null)
+ const [duel,D]=useState<Duel105|null>(null)
+ const [last,L]=useState<{won:boolean;incoming:boolean;score:string;name:string}|null>(null)
  const [enabled,E]=useState(false),[busy,B]=useState(false),[msg,M]=useState('')
  const seq=useRef(0),lock=useRef(false)
- async function run(op='read',key:string|null=null){
+ async function run(op='read',key:string|null=null,score?:string,best=3){
  if(!supabase||lock.current)return
  const token=++seq.current
  if(op!=='read'){lock.current=true;B(true);M('')}
  try{
- const {data,error}=await supabase.rpc('rk_ladder104',{p_id:id,p_op:op,p_key:key})
+ const {data,error}=await supabase.rpc('rk_ladder105',{p_id:id,p_op:op,p_key:key,p_revision:duel?.revision??null,p_score:score??null,p_best:best})
  if(token!==seq.current)return
  if(error)throw Error(error.message)
  if(data.pending){S('pending');return}
  if(!Array.isArray(data.rows)||!data.rows.some((r:Ladder103Row)=>r.mine))throw Error()
- set(data.rows);D(data.duel);E(data.enabled);S('ready')
- if(op!=='read')M(op==='withdraw'?'Reto retirado.':op==='decline'?'Reto rechazado.':op==='accept'?'Reto aceptado.':'Reto enviado.')
- }catch{
+ set(data.rows);D(data.duel);L(data.last);E(data.enabled);S('ready')
+ if(op!=='read')M(op==='confirm'?'Resultado confirmado. Clasificación actualizada.':op==='dispute'?'Resultado rechazado. Podéis corregirlo.':op==='submit'?'Resultado enviado al rival.':op==='withdraw'?'Reto retirado.':op==='decline'?'Reto rechazado.':op==='accept'?'Reto aceptado.':'Reto enviado.')
+ }catch(e){
+ if(op==='submit'&&e instanceof Error&&/^(Formato|Sobran|Parcial|El partido)/.test(e.message)){M(e.message);return}
  if(token===seq.current){S('error');M(op==='read'?'':'Comprueba el estado antes de volver a intentarlo.')}
  }finally{if(op!=='read'){lock.current=false;B(false)}}
  }
  useEffect(()=>{
  void run()
- const sync=()=>{if(!document.hidden&&!lock.current){M('');void run()}}
+ const sync=()=>{if(!document.hidden&&!lock.current){void run()}}
  const interval=setInterval(sync,20000)
  window.addEventListener('focus',sync)
  return ()=>{seq.current++;clearInterval(interval);window.removeEventListener('focus',sync)}
@@ -714,10 +749,11 @@ function Ladder103({id,ranking}:{id:string;ranking:boolean}){
  {duel&&<div style={{marginBlock:14,background:'#fff2f5',borderLeft:'4px solid #ad1234',padding:16,borderRadius:12,display:'grid',gap:10}}>
  <b>{duel.state==='accepted'?'Partido acordado':duel.incoming?'Te han retado':'Esperando respuesta'}</b>
  <strong style={{fontSize:20}}>{duel.name}</strong>
- {duel.state==='accepted'?<span>Reto aceptado. El registro del resultado estará disponible en la próxima versión.</span>:<div style={{display:'flex',gap:10,flexWrap:'wrap'}}>{duel.incoming?<>{enabled&&action('accept',duel.id,'Aceptar',duel.name)}{action('decline',duel.id,'Rechazar',duel.name)}</>:action('withdraw',duel.id,'Retirar reto',duel.name)}</div>}
+ {duel.state==='accepted'?<Score105 key={duel.id+duel.revision} d={duel} busy={busy} run={run}/>:<div style={{display:'flex',gap:10,flexWrap:'wrap'}}>{duel.incoming?<>{enabled&&action('accept',duel.id,'Aceptar',duel.name)}{action('decline',duel.id,'Rechazar',duel.name)}</>:action('withdraw',duel.id,'Retirar reto',duel.name)}</div>}
  </div>}
+ {last&&<div style={{background:'#eef3fa',padding:16,borderRadius:14,display:'grid',gap:6}}><small>ÚLTIMO RESULTADO CONFIRMADO</small><strong>{last.won?'Victoria':'Derrota'} frente a {last.name}</strong><span>Tu marcador · {last.incoming?last.score.split(' ').map(v=>v.split('-').reverse().join('-')).join(' '):last.score}</span></div>}
  {!enabled&&<p>La liga no admite retos nuevos.</p>}
- <p>{ranking?'Orden inicial de la liga':'Rivales a tu alcance · Un reto abierto por jugador.'}</p>
+ <p>{ranking?'Clasificación actual':'Rivales a tu alcance · Un reto abierto por jugador.'}</p>
  {!list.length&&<p>{rows.length===1?'Aún no hay otros jugadores inscritos.':'Vas en cabeza. No hay rivales por encima.'}</p>}
  <ol style={{listStyle:'none',padding:0,display:'grid',gap:8}}>{list.map(r=><li key={r.position} style={{padding:14,background:r.mine?'#fff0f3':'#f3f6fa',borderRadius:12,display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',color:'#152542'}}>
  <b>{r.position}.</b><strong style={{flex:'1 1 125px',minWidth:0}}>{r.name}</strong>{r.mine?<b style={{color:'#ad1234'}}>Tú</b>:r.eligible&&<small style={{color:'#12574a'}}> {r.occupied?'Con reto abierto':'A tu alcance'}</small>}{enabled&&!duel&&r.eligible&&!r.occupied&&action('send',r.key,'Retar',r.name)}</li>)}</ol></>}
