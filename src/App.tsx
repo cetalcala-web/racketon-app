@@ -780,7 +780,14 @@ function Partner23({sport,userId,choose}:{sport:string;userId:string;choose:(id:
  return ()=>{live=false;clearTimeout(timer)}
  },[q,city,picked,sport,userId])
  const reset=()=>{choose('');P(null);R(null);E('')}
- return <div className="mate23"><b>Tu pareja de dobles</b>
+ return <div className="mate23"><style>{`
+.comp24 .side241 .mate23{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:100%;text-align:left;color:#14243c}
+.comp24 .side241 .mate23 label{display:grid;gap:6px;font-size:14px;font-weight:600}
+.comp24 .side241 .mate23 :is(input,button){padding:10px 12px;border:1px solid #bcc9da;border-radius:12px;width:100%;min-width:0;min-height:46px;font-size:16px;background:white;color:#17233d;box-sizing:border-box}
+.comp24 .side241 .mate23 small{font-size:14px;line-height:1.45;color:#465775}
+.comp24 .side241 .mate23 summary{cursor:pointer;padding:12px 0;color:#9e1332;font-weight:600}
+.comp24 .side241 .mate23 :focus-visible{outline:3px solid #176ccc;outline-offset:2px}
+`}</style><b>Tu pareja de dobles</b>
  {picked?<><span>{picked.display_name} · {picked.city}</span><button type="button" onClick={()=>{reset();Q('')}}>Cambiar pareja</button></>:<>
  <label>Nombre del jugador<input value={q} placeholder="Escribe al menos dos letras" onChange={e=>{reset();Q(e.target.value)}}/></label>
  <label>Localidad opcional<input value={city} placeholder="Filtrar por localidad" onChange={e=>{reset();C(e.target.value)}}/></label>
@@ -1139,8 +1146,8 @@ function useTour119(uid:string,enabled:boolean,review:boolean){
  return {list,unread,mark,fresh,refresh:()=>V(v=>v+1),busy:state.busy,failed:state.failed}
 }
 function Tour119({t}:{t:ReturnType<typeof useTour119>}){
- return <section aria-label="Avisos de torneos" style={{padding:16,borderRadius:16,background:'#eef3fa',color:'#15243c',marginBottom:16}}>
- <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:12}}><h3>Torneos · {t.unread.length} sin leer</h3>
+ return <section className="tour120" aria-label="Avisos de torneos" style={{padding:16,borderRadius:16,background:'#eef3fa',color:'#15243c',marginBottom:16}}>
+ <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:12,marginBottom:14}}><style>{`.tour120{font-family:inherit}.tour120 button.rkt-header-chip{background:white;border:1px solid #c2cede;color:#15243c;padding:10px 14px;border-radius:12px;font-weight:600;white-space:normal}.tour120 button:focus-visible{outline:3px solid #176ccc;outline-offset:2px}.tour120 article{line-height:1.45}.tour120 article button{border:0;font-weight:600}`}</style><h3 style={{margin:0}}>Torneos · {t.unread.length} sin leer</h3>
  <button type="button" className="rkt-header-chip" style={{minHeight:44}} disabled={t.busy} onClick={t.refresh}>{t.busy?'Consultando…':'Actualizar'}</button>
  {!!t.unread.length&&<button type="button" className="rkt-header-chip" style={{minHeight:44}} onClick={()=>t.mark(t.unread)}>Marcar todos como leídos</button>}</div>
  {t.failed?<p role="status">No se han podido comprobar todos los torneos. Vuelve a actualizar.</p>:!t.busy&&!t.list.length&&<p>Sin horarios próximos ni resultados recientes.</p>}
@@ -1205,7 +1212,7 @@ function Schedule153({competitionId,organizer=false,ids=[]}:{competitionId:strin
  const edit=(id:string,key:string,value:any)=>setRows(old=>old.map(r=>r.id===id?{...r,[key]:value}:r));
  if(!organizer)return <section style={{display:'grid',minWidth:0,gap:12}}>
  <button type="button" aria-expanded={open} style={{width:'100%',justifyContent:'space-between',background:'#15243e',color:'white',minHeight:50}} onClick={()=>{setOpen(!open);if(!open&&!busy)void run('read')}}>Orden de juego <span aria-hidden="true">{open?'−':'+'}</span></button>
- {open&&<><button type="button" disabled={busy} style={{minHeight:44,justifySelf:'end',borderRadius:10}} onClick={()=>void run('read')}>Actualizar horarios</button>
+ {open&&<><button type="button" disabled={busy} style={{minHeight:44,justifySelf:'end',borderRadius:12,padding:'10px 14px',border:'1px solid #c2cede',background:'white',color:'#15243c',fontWeight:600}} onClick={()=>void run('read')}>Actualizar horarios</button>
  {busy?<p role="status">Consultando horarios…</p>:msg?<p role="alert">No se pudo consultar el orden de juego. Pulsa Actualizar horarios para volver a intentarlo.</p>:<Order118 matches={matches} rows={rows} ids={ids}/>}</>}</section>
  return <section style={{border:'1px solid #e2e5eb',borderRadius:14,padding:14,margin:'12px 0',display:'grid',gap:10}}><button type="button" onClick={()=>{setOpen(!open);if(!open)void run('read');}}>{open?'Ocultar orden de juego':'Orden de juego'}</button>{open&&<><strong>Programación · Todas las rondas con participantes conocidos</strong>{organizer&&<><div style={{display:'flex',gap:10,flexWrap:'wrap'}}><label>Pistas (separadas por comas)<input value={courts} onChange={e=>setCourts(e.target.value)}/></label><label>Jornada<input type="date" value={day} onChange={e=>setDay(e.target.value)}/></label><label>Desde<input type="time" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Hasta<input type="time" value={until} onChange={e=>setUntil(e.target.value)}/></label><label>Duración (min)<input type="number" min={10} max={480} value={duration} onChange={e=>setDuration(Number(e.target.value))}/></label><label>Descanso (min)<input type="number" min={0} value={rest} onChange={e=>setRest(Number(e.target.value))}/></label></div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button type="button" disabled={busy} onClick={auto}>Programar jornada automáticamente</button><button type="button" disabled={busy} onClick={()=>void run('save')}>Guardar borrador</button><button type="button" disabled={busy} onClick={()=>{if(window.confirm('¿Publicar este orden de juego?'))void run('publish');}}>Publicar</button></div></>}{msg&&<p role="status">{msg}</p>}{(organizer?matches:matches.filter(m=>rows.some(r=>r.id===m.id))).map(m=>{const r=rows.find(x=>x.id===m.id);return <article key={m.id} style={{background:'#f5f6f8',padding:12,borderRadius:9,display:'grid',gap:6}}><small>{m.label}</small><strong>{m.a} — {m.b}</strong>{r?organizer?<div style={{display:'flex',gap:8,flexWrap:'wrap'}}><input aria-label="Pista" value={r.court} onChange={e=>edit(m.id,'court',e.target.value)}/><input aria-label="Fecha y hora" type="datetime-local" value={r.start_at} onChange={e=>edit(m.id,'start_at',e.target.value)}/><input aria-label="Duración" type="number" value={r.duration} onChange={e=>edit(m.id,'duration',Number(e.target.value))}/><button type="button" onClick={()=>setRows(old=>old.filter(x=>x.id!==m.id))}>Quitar horario</button></div>:<span>{r.start_at.replace('T',' · ')} · {r.court}</span>:<button type="button" onClick={()=>setRows(old=>[...old,{id:m.id,court:courts.split(',')[0].trim(),start_at:day+'T'+from,duration}])}>Asignar horario</button>}</article>})}{!busy&&!(organizer?matches.length:rows.length)&&<small>No hay partidos {organizer?'con participantes conocidos y cuadro publicado':'programados y publicados'}.</small>}</>}</section>;
 }
