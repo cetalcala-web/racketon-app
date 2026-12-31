@@ -6,7 +6,7 @@ const kinds44={friendly:'Amistoso',challenge:'Desafío',league:'Liga',tournament
 type Kind44=keyof typeof kinds44
 const weights44:Record<Kind44,number>={friendly:.6,challenge:.85,league:1,tournament:1.15,official:1.5}
 const factor44=(v:number)=>'× '+v.toFixed(2).replace('.',',')
-type Match39={factor134?:number|null;rival134?:number|null;origin:Kind44;weight:number;sport:string;league:string;at:string;home:string;away:string;mine:boolean;won:boolean;score:string;before:number;after:number;ready:boolean;share:number;size:number;ownAvg:number;otherAvg:number}
+type Match39={factor139?:number|null;factor134?:number|null;rival134?:number|null;origin:Kind44;weight:number;sport:string;league:string;at:string;home:string;away:string;mine:boolean;won:boolean;score:string;before:number;after:number;ready:boolean;share:number;size:number;ownAvg:number;otherAvg:number}
 const sports39:Record<string,string>={tennis:'Tenis',padel:'Pádel',pickleball:'Pickleball',squash:'Squash',badminton:'Bádminton',beach_tennis:'Tenis playa',table_tennis:'Tenis de mesa'}
 const signed39=(n:number)=>(n>0?'+':'')+String(Math.round(n*1000)/1000).replace('.',',')
 function Score41({m}:{m:Match39}){
@@ -29,6 +29,7 @@ function Score41({m}:{m:Match39}){
  <div className="flow41"><div><small>Antes</small><b>{show(m.before,m.sport)}</b></div><span>⟶</span><div><small>Después</small><b>{show(m.after,m.sport)}</b></div></div>
  <div className="why41">{m.ownAvg===m.otherAvg?'Nivel inicial igualado.':m.ownAvg<m.otherAvg?'Rival con mayor rating.':'Rival con menor rating.'} {m.size===2?'Medias de pareja':'Rating previo'} · {show(m.ownAvg,m.sport)} frente a {show(m.otherAvg,m.sport)}.</div>
  {m.sport==='tennis'&&m.size===1&&diff!==0&&m.won!==(diff>0)&&<div style={{background:'#edf5f5',color:'#113b39',padding:14,borderRadius:12,overflowWrap:'anywhere'}}><strong>{m.won?'¿Por qué baja tu rating si ganaste?':'¿Por qué sube tu rating si perdiste?'}</strong><p style={{margin:'6px 0 0'}}>Ganaste el {m.share} % de los juegos. Con los niveles previos, el modelo esperaba que consiguieras {m.won?'más':'menos'} juegos. En estos casos el ajuste se limita a 0,12 puntos.</p></div>}
+ {m.factor139!=null&&<div style={{background:'#edf5f5',color:'#113b39',borderRadius:12,padding:14,overflowWrap:'anywhere'}}><strong>Tu ajuste en dobles</strong><p>El marcador es compartido. Tu experiencia determina cuánto se mueve tu nivel.</p><b>Factor del grupo · × {m.factor139.toFixed(2).replace('.',',')}</b><p style={{marginBottom:0}}>Cuenta la experiencia de los otros tres en partidos sin ti. Repetir compañero o rivales reduce el peso del encuentro.</p></div>}
  {m.factor134!=null&&<div className="why41"><strong>Factor del rival · × {m.factor134.toFixed(2).replace('.',',')}</strong><br/>Cuenta su experiencia contra otros jugadores y cuántas veces os habéis enfrentado.</div>}
  <details><summary>Ver cálculo <ChevronDown size={16}/></summary><p>{kinds44[m.origin]} · {factor44(m.weight)} sobre el ajuste base.</p><p>Tu parte del marcador · {m.share} % de los {['tennis','padel','beach_tennis'].includes(m.sport)?'juegos':'puntos'}. Comparamos el resultado y ese porcentaje con lo esperado según el nivel rival.</p></details></>}</div>
  </article>
@@ -212,14 +213,14 @@ function Simulator({base,sport,n,pair,total,distinct}:{distinct:number;total:num
  const x=shift*boost, magnitude=Math.abs(x)
  const adjusted=(won===1)!==(x>0)?x/(1+magnitude/.12):magnitude>.35?Math.sign(x)*(.35+.30*(magnitude-.35)/(magnitude-.05)):x
  const movement=single?adjusted:shift
- return show(Math.min(hi,Math.max(lo,base+movement/Math.sqrt(1+(single?n:Math.min(n,30))/10))),sport)
+ return show(Math.min(hi,Math.max(lo,base+movement/Math.sqrt(1+(single?n:sport==='tennis'?n/(1+n/50):Math.min(n,30))/10))),sport)
  }
  return <details className="card40"><summary><Calculator/> Simular {pair?'dobles':'individual'} <ChevronDown/></summary><select style={{width:'100%',marginTop:14}} aria-label="Tipo de partido" value={kind} onChange={e=>K(e.target.value as Kind44)}>{(Object.keys(kinds44) as Kind44[]).map(o=><option key={o} value={o}>{kinds44[o]} · {factor44(weights44[o])}</option>)}</select><div className="fields40">{pair&&<><label>Tu nivel<input type="number" readOnly value={base}/></label><label>Tu compañero/a<input type="number" min={lo} max={hi} step="0.001" value={mate} onChange={e=>A(e.target.value)}/></label></>}
  <label>{pair?'Rival 1':'Nivel rival'}<input type="number" step="0.001" min={lo} max={hi} value={opp} onChange={e=>set(e.target.value)}/></label>
  {pair&&<label>Rival 2<input type="number" min={lo} max={hi} step="0.001" value={second} onChange={e=>C(e.target.value)}/></label>}
  {pair&&valid&&<div className="avg45"><span>Tu pareja <b>{show(own,sport)}</b></span><span>Rivales <b>{show(other,sport)}</b></span></div>}
  <label style={{gridColumn:'1/-1'}}>{['tennis','padel','beach_tennis'].includes(sport)?'Juegos':'Puntos'} ganados · {share}%<input type="range" min="0" max="100" value={share} onChange={e=>H(Number(e.target.value))}/></label></div>
- <p>{valid?'Victoria · '+calc(1)+' / Derrota · '+calc(0):'Introduce niveles entre '+lo+' y '+hi+'.'}</p><small>{sport==='tennis'&&!pair?'Escenario de impacto máximo frente a un rival nuevo con amplia experiencia.':'Estimación con datos redondeados.'} No guarda resultados.</small></details>
+ <p>{valid?'Victoria · '+calc(1)+' / Derrota · '+calc(0):'Introduce niveles entre '+lo+' y '+hi+'.'}</p><small>{sport==='tennis'&&!pair?'Escenario de impacto máximo frente a un rival nuevo con amplia experiencia.':sport==='tennis'?'Cambio máximo estimado con tres jugadores experimentados con los que no has coincidido.':'Estimación con datos redondeados.'} No guarda resultados.</small></details>
 }
 function ratingEvidence125(rows:Match39[]){
  const valid=rows.filter(m=>m.ready&&Number.isFinite(m.after))
