@@ -1,0 +1,71 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RACKETON · Calibración de tenis</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#17233c;font:16px/1.5 system-ui}main{max-width:950px;margin:auto;padding:16px}header,section,article{background:white;border-radius:18px;padding:clamp(15px,3vw,26px);margin:12px 0}header{background:linear-gradient(115deg,#10192f 50%,#97142d);color:white}header b{letter-spacing:2px}header span{color:#ff7287}h1,h2,p{margin:6px 0}h1{font-size:clamp(24px,4vw,36px)}h2{font-size:19px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}article{margin:0;border-top:4px solid #8791a3}article:last-child{border-color:#007461}strong{display:block;font-size:30px}label,small{display:block;font-weight:600;font-size:14px}input,button{padding:10px;font:inherit;border:1px solid #bec9d8;border-radius:10px;min-height:44px;background:white;color:#14243c;max-width:100%}input{width:100%;margin-top:5px}button{cursor:pointer;font-weight:650}button[type=submit]{background:#ae1231;color:white;border:0}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));align-items:end;gap:12px;margin:16px 0}div.line{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;border-top:1px solid #dde4ee;padding:10px 0;gap:10px;overflow-wrap:anywhere}button:focus-visible,input:focus-visible{outline:3px solid #1672be}#msg{color:#a01333}.tag{color:#a01333;font-weight:bold}details{margin-top:12px}summary{cursor:pointer;font-weight:bold}</style>
+<main><header><b>RACKET<span>ON</span> / LAB</b><h1>¿Qué dicen tus resultados?</h1>Tenis individual · Comparación experimental</header>
+<section><h2>Partidos de referencia</h2><p>Usa un alias y el nivel contrastado del rival en la fecha del partido. Introduce los sets desde tu lado, aunque hayas perdido. Solo partidos de liga completos al mejor de tres sets.</p>
+<form id="f"><label>Fecha<input type="date" id="day" required></label><label>Rival<input id="rival" placeholder="Rival A" required maxlength="35"></label><label>Nivel rival<input id="rating" type="number" step="0.01" min="1" max="16.5" required></label><label>Marcador<input id="score" placeholder="6-4 3-6 10-8" required></label><button type="submit">Añadir partido</button></form>
+<div role="alert" id="msg"></div><div id="list"></div><button id="sample">Probar ejemplo ficticio</button> <button id="clear">Borrar todo</button></section>
+<div class="grid" aria-live="polite"><article>Modelo anterior · Ejemplo LAB<strong id="old"></strong>Parte del 12 del cuestionario.</article><article>Prototipo por resultados<strong id="new"></strong><div id="note"></div></article></div>
+<section><h2>Cómo interpretar la comparación</h2><p>El prototipo busca el nivel que mejor explica los juegos ganados frente a rivales con nivel conocido. No usa el 12. Una sola referencia puede dar una estimación muy inestable.</p>
+<details><summary>Supuestos y límites</summary><p>Usa hasta 30 partidos en 12 meses. Pondera por antigüedad y número de juegos. Un superdesempate cuenta como un juego. El cálculo anterior se simula con los partidos introducidos en orden cronológico y el nivel indicado de cada rival. El prototipo usa una curva experimental, con un juego añadido a cada lado para suavizar marcadores extremos. Los coeficientes aún necesitan validación independiente. No es un UTR oficial.</p></details>
+<p class="tag">Solo en este navegador. Al recargar se borran los datos.</p></section></main>
+<script>
+// Prototipo de investigación RACKETON. Solo individuales. No conectado a producción.
+// opponentLevel debe proceder de una referencia externa contrastada, nunca de la autoevaluación.
+// Pendiente ajustar los coeficientes con resultados independientes.
+function estimate(matches, asOf){
+ const cutoff=new Date(asOf);cutoff.setUTCFullYear(cutoff.getUTCFullYear()-1)
+ const ids=new Set()
+ const rows=matches.filter(m=>m.id&&m.opponent&&m.verified&&m.anchored&&m.singles&&m.completed&&
+ m.time>=+cutoff&&m.time<=asOf&&Number.isFinite(m.opponentLevel)&&m.opponentLevel>=1&&m.opponentLevel<=16.5&&
+ Number.isInteger(m.won)&&Number.isInteger(m.lost)&&m.won>=0&&m.lost>=0&&m.won+m.lost>0)
+ .sort((a,b)=>b.time-a.time).filter(m=>!ids.has(m.id)&&ids.add(m.id)).slice(0,30)
+ if(!rows.length)return null
+ let low=1,high=16.5
+ for(let i=0;i<48;i++){
+ const x=(low+high)/2
+ let residual=0
+ for(const m of rows){
+ const n=m.won+m.lost
+ const expected=1/(1+10**((m.opponentLevel-x)/3))
+ const weight=2**(-(asOf-m.time)/15552000000)*Math.min(n,30)
+ residual+=weight*((m.won+1)/(n+2)-expected)
+ }
+ if(residual>0)low=x;else high=x
+ }
+ return {level:+((low+high)/2).toFixed(2),matches:rows.length,opponents:new Set(rows.map(m=>m.opponent)).size,provisional:true}
+}
+const el=x=>document.getElementById(x),now=new Date(),date=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10),asOf=Date.parse(date)
+el('day').max=el('day').value=date
+let rows=[],id=0
+function parse(s){
+ let won=0,lost=0,w=0,l=0
+ for(const [i,t] of s.trim().split(/\s+/).entries()){
+ if(w===2||l===2||!/^\d{1,2}-\d{1,2}$/.test(t))return
+ let [a,b]=t.split('-').map(Number),x=Math.max(a,b),y=Math.min(a,b)
+ if(i===2&&((x===10&&y<=8)||(x>10&&x-y===2))){a=+(a>b);b=1-a}
+ else if(!((x===6&&y<=4)||(x===7&&(y===5||y===6))))return
+ won+=a;lost+=b;if(a>b)w++;else l++
+ }
+ if(w===2||l===2)return {won,lost,win:+(w===2)}
+}
+function draw(){
+ const list=el('list');list.replaceChildren();el('msg').textContent=''
+ let old=12
+ rows.sort((a,b)=>a.time-b.time).forEach((m,i)=>{
+ old=Math.min(16.5,Math.max(1,old+.65*(.2*m.win+.8*m.won/(m.won+m.lost)-1/(1+10**((m.opponentLevel-old)/3)))/Math.sqrt(1+Math.min(i,30)/10)))
+ const div=document.createElement('div'),b=document.createElement('button');div.className='line';div.textContent=[m.date,m.opponent,m.opponentLevel,m.score].join(' · ');b.textContent='Quitar';b.onclick=()=>{rows=rows.filter(x=>x!==m);draw()};div.append(b);list.append(div)
+ })
+ const r=estimate(rows,asOf),fmt=n=>n.toFixed(2).replace('.',',')
+ el('old').textContent=fmt(old);el('new').textContent=r?fmt(r.level):'Sin estimación'
+ el('note').textContent=r?'Provisional · Partidos: '+r.matches+' · Rivales: '+r.opponents:'Faltan resultados contrastados.'
+}
+function add(date,opponent,opponentLevel,score){
+ const result=parse(score)
+ if(!opponent||!result){el('msg').textContent='Revisa el alias y los sets. Ejemplo válido: 6-4 3-6 10-8.';return}
+ if(rows.some(m=>m.date===date&&m.opponent===opponent&&m.score===score)){el('msg').textContent='Este partido ya figura en la lista.';return}
+ rows.push({date,time:Date.parse(date),opponent,opponentLevel,score,...result,id:++id,verified:true,anchored:true,singles:true,completed:true});draw()
+}
+el('f').onsubmit=e=>{e.preventDefault();add(el('day').value,el('rival').value.trim().toLowerCase(),+el('rating').value,el('score').value.trim().replace(/\s+/g,' '))}
+el('sample').onclick=()=>{if(!rows.length||confirm('¿Sustituir la lista por un ejemplo ficticio?')){rows=[];add(date,'Ejemplo ficticio',8,'0-6 0-6')}}
+el('clear').onclick=()=>{rows=[];draw()};draw()
+</script></html>
