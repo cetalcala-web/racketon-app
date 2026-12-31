@@ -1051,6 +1051,105 @@ function Draw150({eventId,organizer=false,mine}:{eventId:string;organizer?:boole
  </div>:<small>El cuadro estará disponible cuando el organizador lo publique.</small>}</section>;
 }
 
+type Notice119={id:string;title:string;kind:string;body:string}
+async function tournaments119(uid:string){
+ const db=supabase
+ if(!db)throw Error()
+ const out:Notice119[]=[]
+ const get=(r:any)=>{if(r.error)throw Error();return r.data||[]}
+ const entries:EventEntry136[]=get(await db.from('racketon_event_entries').select('id,event_id,player_id,partner_id,status').or('player_id.eq.'+uid+',partner_id.eq.'+uid).eq('status','confirmed'))
+ if(!entries.length)return out
+ const events:CompetitionEvent133[]=get(await db.from('racketon_competition_events').select('id,category,discipline,competition_id,status').in('id',entries.map(x=>x.event_id)))
+ if(!events.length)return out
+ const comps:RacketonCompetition130[]=get(await db.from('racketon_competitions').select('id,title,ends_on,status').in('id',Array.from(new Set(events.map(e=>e.competition_id)))))
+ const cutoff=new Date(Date.now()-14*86400000).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
+ let partial=false
+ for(const c of comps){
+ if(c.status==='cancelled'||(c.ends_on&&c.ends_on<cutoff))continue
+ const evs=events.filter(e=>e.competition_id===c.id&&['draw_published','in_progress','completed'].includes(e.status))
+ if(!evs.length)continue
+ const ids=entries.filter(x=>evs.some(e=>e.id===x.event_id)).map(x=>x.id)
+ try{
+ const s=get(await db.rpc('racketon_schedule_153_rpc',{p_comp:c.id,p_action:'read',p_rows:[],p_settings:{}}))
+ for(const row of (s.rows||[]) as Time118[]){
+ const m:Match118|undefined=s.matches?.find((v:Match118)=>v.id===row.id)
+ if(!m||!Array.isArray(m.players)||!m.players.some(p=>p===uid||ids.includes(p)))continue
+ const at=clock118(row.start_at)
+ if(!at||at.slice(0,10)<today23())continue
+ out.push({id:'s:'+c.id+':'+m.id,title:c.title,kind:'Horario',body:at.slice(0,10).split('-').reverse().join('/')+' · '+at.slice(11)+' (Madrid) · '+(row.court||'Pista por confirmar')+' · '+[m.label,m.a,m.b].filter(Boolean).join(' · ')})
+ }
+ }catch{partial=true}
+ for(const e of evs){
+ const id=entries.find(x=>x.event_id===e.id)?.id
+ if(!id)continue
+ const title=[c.title,e.category,e.discipline].join(' · ')
+ const add=(key:string,win:string,rival:string,score:string,ref=key)=>{if(win&&score)out.push({id:e.id+':'+ref,title,kind:win===id?'Victoria':'Derrota',body:key+' · Rival: '+rival+' · '+score+' (marcador del ganador)'})}
+ try{
+ const g=get(await db.rpc('racketon_groups_rpc_157',{p_event:e.id,p_action:'read'}))
+ if(g.published)g.groups.forEach((group:Side117[],i:number)=>{
+ if(!group.some(p=>p.id===id))return
+ for(const b of group.filter(p=>p.id!==id)){
+ const r=g.results?.[[id,b.id].sort().join(':')]
+ if(r&&[id,b.id].includes(r.winner))add('Grupo '+(i+1),r.winner,b.name,r.score,'g:'+b.id)
+ }
+ })
+ if(g.published){const mixed=await db.rpc('racketon_mixed_158_rpc',{p_event:e.id});if(mixed.error)throw mixed.error;if(!mixed.data)continue}
+ }catch{partial=true}
+ try{
+ const draw=get(await db.rpc('racketon_draw_read_150',{p_event:e.id}))
+ if(!draw.published)continue
+ const results=get(await db.rpc('racketon_results_154_rpc',{p_event:e.id}))
+ for(const game of bracket117(draw.slots,results)){
+ if(!game.a||!game.b||!game.win||!game.score||![game.a.id,game.b.id].includes(id))continue
+ add(game.stage,game.win,game.a.id===id?game.b.name:game.a.name,game.score)
+ }
+ }catch{partial=true}
+ }
+ }
+ return {out,partial}
+}
+function useTour119(uid:string,enabled:boolean,review:boolean){
+ const [state,set]=useState<{uid:string;list:Notice119[];failed:boolean;busy:boolean}>({uid:'',list:[],failed:false,busy:false})
+ const [version,V]=useState(0)
+ const [,paint]=useState(0)
+ const [read]=useState(()=>new Map<string,string>())
+ const key=(n:Notice119)=>'rk119:'+uid+':'+n.id
+ const value=(n:Notice119)=>JSON.stringify([n.kind,n.body])
+ const fresh=(n:Notice119)=>{try{return (read.get(key(n))??localStorage.getItem(key(n)))!==value(n)}catch{return read.get(key(n))!==value(n)}}
+ const mark=(list:Notice119[])=>{for(const n of list){read.set(key(n),value(n));try{localStorage.setItem(key(n),value(n))}catch{}}paint(v=>v+1)}
+ useEffect(()=>{
+ if(!enabled)return
+ let live=true,busy=false
+ const load=async()=>{
+ if(busy||document.hidden)return
+ busy=true
+ set(s=>({...s,busy:true}))
+ try{
+ const r=await tournaments119(uid)
+ if(live)set({uid,list:Array.isArray(r)?r:r.out,failed:!Array.isArray(r)&&r.partial,busy:false})
+ }catch{if(live)set(s=>({...s,failed:true,busy:false}))}finally{busy=false}
+ }
+ void load()
+ const t=setInterval(load,180000)
+ document.addEventListener('visibilitychange',load)
+ return()=>{live=false;clearInterval(t);document.removeEventListener('visibilitychange',load)}
+ },[uid,enabled,review,version])
+ const list=state.uid===uid&&enabled?state.list:[]
+ const unread=list.filter(fresh)
+ return {list,unread,mark,fresh,refresh:()=>V(v=>v+1),busy:state.busy,failed:state.failed}
+}
+function Tour119({t}:{t:ReturnType<typeof useTour119>}){
+ return <section aria-label="Avisos de torneos" style={{padding:16,borderRadius:16,background:'#eef3fa',color:'#15243c',marginBottom:16}}>
+ <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:12}}><h3>Torneos · {t.unread.length} sin leer</h3>
+ <button type="button" className="rkt-header-chip" style={{minHeight:44}} disabled={t.busy} onClick={t.refresh}>{t.busy?'Consultando…':'Actualizar'}</button>
+ {!!t.unread.length&&<button type="button" className="rkt-header-chip" style={{minHeight:44}} onClick={()=>t.mark(t.unread)}>Marcar todos como leídos</button>}</div>
+ {t.failed?<p role="status">No se han podido comprobar todos los torneos. Vuelve a actualizar.</p>:!t.busy&&!t.list.length&&<p>Sin horarios próximos ni resultados recientes.</p>}
+ <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,260px),1fr))',gap:12}}>
+ {[...t.unread,...t.list.filter(n=>!t.fresh(n))].map(n=><article key={n.id} style={{padding:16,display:'grid',gap:10,background:'white',borderRadius:14,overflowWrap:'anywhere',borderLeft:'4px solid '+(t.fresh(n)?'#b50c35':'#cbd5e1')}}>
+ <strong style={{color:n.kind==='Victoria'?'#006950':'#97213b'}}>{n.kind}{t.fresh(n)?' · Nuevo':''}</strong>
+ <b>{n.title}</b><span>{n.body}</span>
+ {t.fresh(n)&&<button type="button" aria-label={'Marcar como leído · '+n.title+' · '+n.body} style={{minHeight:44,borderRadius:10,background:'#16243c',color:'white'}} onClick={()=>t.mark([n])}>Marcar como leído</button>}</article>)}</div></section>
+}
 type Match118={id:string;label:string;a:string;b:string;players?:string[]}
 type Time118={id:string;court:string;start_at:string}
 function clock118(raw:string){
@@ -1429,6 +1528,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  }
  const [dataTab,setDataTab]=useState('Datos personales');
  const [actions37,setActions37]=useState(0)
+ const tour119=useTour119(user.id,lab40,sub==='Avisos')
  const social51=useFriends51(user.id,lab40,sub==='Avisos')
  const pending59=useCount59(user.id,lab40)
  const [review59,setReview59]=useState(false)
@@ -1446,7 +1546,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  const league37=Object.values(counts37.rooms).reduce((a,b)=>a+b,0)
  const [directError76,error76]=useState(false)
  useEffect(()=>setUnread(0),[user.id])
- const unread=direct37+league37,total37=unread+actions51+total58
+ const unread=direct37+league37,total37=unread+actions51+total58+tour119.unread.length
 
  useEffect(()=>{const open=(e:Event)=>{const id=(e as CustomEvent).detail;if(typeof id==='string'){setChatPeer(id);setArea('Inicio');setSub('Mensajes')}};window.addEventListener('racketon-chat-open',open);return()=>window.removeEventListener('racketon-chat-open',open)},[]);
  useEffect(()=>{
@@ -1560,6 +1660,7 @@ function PlayerNavigation112({user,opponent,onClearOpponent,onChallenge}:{user:U
  {!!pending59&&<button className="rkt-header-chip" onClick={()=>{go('Competir','Partidos abiertos');setReview59(true)}}>Revisar resultados <Badge37 n={pending59}/> →</button>}
  {!!total58&&<button className="rkt-header-chip" onClick={()=>{go('Competir','Partidos abiertos');setMine57(true)}}>Partidos abiertos <Badge37 n={total58}/> →</button>}
  {(directError76||counts37.failed)&&<small role="status">El total de avisos puede estar desactualizado. Volveremos a comprobarlo automáticamente.</small>}</section>}
+  {lab40&&sub==='Avisos'&&<Tour119 t={tour119}/>}
   {lab40&&sub==='Avisos'&&<FriendAlerts51 state={social51} open={()=>go('Clasificaciones','Clasificaciones RACKETON')}/>}
  {(sub==='Avisos'||sub==='Mi panel')&&(dob88.rows.length>0||dob88.failed)&&<section aria-label="Resultados de dobles pendientes" style={{borderRadius:18,background:'#101e36',padding:16,marginBottom:16,color:'white',display:'grid',gap:10,minWidth:0}}>
  <strong role="status">Dobles · {dob88.failed?'Sin actualizar':dob88.rows.length===1?'1 acción pendiente':dob88.rows.length+' acciones pendientes'}</strong>
