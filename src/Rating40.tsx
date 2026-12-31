@@ -132,7 +132,7 @@ function Initial42({sport,done}:{sport:string;done:()=>void}){
  {current?<><h3 aria-live="polite">{current}</h3>
  <div className="options43">{choices.map((c,i)=><button type="button" key={i} onClick={()=>A([...a,i])}>{c}</button>)}</div></>:<>
  {questions.map((question,i)=><div key={i} className="review43"><span>{question}</span><select disabled={busy} aria-label={question} value={a[i]} onChange={e=>A(a.map((x,j)=>i===j?Number(e.target.value):x))}>{choices.map((c,j)=><option key={j} value={j}>{c}</option>)}</select></div>)}
- <p>Al confirmar, el nivel inicial de {sports39[sport]} quedará bloqueado para las dos modalidades.</p></>}
+ <p>Al confirmar, la autoevaluación de {sports39[sport]} quedará bloqueada para las dos modalidades. Sirve de punto de partida. Para mostrar una estimación deportiva hacen falta resultados.</p></>}
  <div className="row41">{a.length>0?<button type="button" disabled={busy} onClick={()=>A(a.slice(0,-1))}>Volver</button>:<small>Al final podrás revisar las cuatro respuestas.</small>}
  {!current&&<button type="button" aria-pressed="true" disabled={busy} onClick={save}>{busy?'Guardando…':'Confirmar nivel inicial'}</button>}</div>
  {error&&<p role="alert">{error}</p>}</div>
@@ -152,6 +152,11 @@ function Simulator({base,sport,n,pair}:{pair:boolean;base:number;sport:string;n:
  {pair&&valid&&<div className="avg45"><span>Tu pareja <b>{show(own,sport)}</b></span><span>Rivales <b>{show(other,sport)}</b></span></div>}
  <label style={{gridColumn:'1/-1'}}>{['tennis','padel','beach_tennis'].includes(sport)?'Juegos':'Puntos'} ganados · {share}%<input type="range" min="0" max="100" value={share} onChange={e=>H(Number(e.target.value))}/></label></div>
  <p>{valid?'Victoria · '+calc(1)+' / Derrota · '+calc(0):'Introduce niveles entre '+lo+' y '+hi+'.'}</p><small>Estimación con datos redondeados. No guarda resultados.</small></details>
+}
+function ratingEvidence125(rows:Match39[]){
+ const valid=rows.filter(m=>m.ready&&Number.isFinite(m.after))
+ 
+ return {count:valid.length,stage:!valid.length?'Sin rating':valid.length===1?'Primera estimación':'Estimación provisional'}
 }
 export function Rating40({user}:{user:string}){
  const [levels,L]=useState<Record<string,number|null>>({}),[mode,M]=useState(0)
@@ -175,7 +180,8 @@ export function Rating40({user}:{user:string}){
  const data=matches.filter(r=>r.size===size),last=data.at(-1),wins=data.filter(r=>r.won).length
  const rated=data.filter(r=>r.ready)
  const raw=levels[selected]
- const value=rated.at(-1)?.after??(raw==null?null:Math.round((raw+Number.EPSILON*raw)*(selected==='pickleball'?1000:100))/(selected==='pickleball'?1000:100))
+ const value=rated.filter(m=>Number.isFinite(m.after)).at(-1)?.after??null
+ const evidence=ratingEvidence125(data)
  const pending=data.length-rated.length
  const [lo,hi]=bounds(selected)
  const prior=data.slice(0,-1).reverse()
@@ -193,10 +199,15 @@ export function Rating40({user}:{user:string}){
  {rows&&<><div className="duo41"><div className="hero41">
  <svg className="court41" viewBox="0 0 300 200" aria-hidden="true"><g transform="rotate(-28 150 100)" stroke="#ffffff55" fill="none" strokeWidth="2"><rect x="30" y="24" width="300" height="152"/><path d="M30 41H330M30 159H330M180 24V176M97 41V159M263 41V159M97 100H263"/></g><g transform="translate(165 91) rotate(30)"><circle cy="10" r="26" fill="#10092844"/><circle r="26" fill="#e1f860"/><path d="M-19 -18Q4 0 -19 18M19 -18Q-4 0 19 18" fill="none" stroke="white" strokeWidth="3"/></g></svg>
  <div className="cap41">{sports39[selected]||selected||'Ligas'} · {size===2?'Dobles':'Individual'} · LAB</div>
- <div><b>{value==null?"—":show(value,selected)}</b>{last?.ready&&value!=null&&<span className={'chip41 '+(value>=last.before?'yes41':'no41')}>{signed39(value-last.before)}</span>}</div>
- <small>{'Escala '+lo+' – '+hi+' · RACKETON'}</small></div>
+ <div><b style={value==null?{fontSize:'clamp(23px,5vw,34px)',lineHeight:1.2}:undefined}>{value==null?evidence.stage:show(value,selected)}</b>{last?.ready&&value!=null&&<span className={'chip41 '+(value>=last.before?'yes41':'no41')}>{signed39(value-last.before)}</span>}</div>
+ <small>{value==null?'Esperando resultados':evidence.stage+' · RACKETON · '+lo+' – '+hi}</small></div>
  <div className="balance41"><div className="circle41" style={{background:'conic-gradient(#0e997a '+pct+'%, #e8edf5 0)'}}><div><b>{last?pct+' %':'—'}</b><small>Victorias</small></div></div>
  <div>{['Partidos','Victorias','Derrotas'].map((name,i)=><div key={name} className="row41"><span>{name}</span><strong>{[data.length,wins,data.length-wins][i]}</strong></div>)}</div></div></div>
+ <section className="card40" aria-label="Calibración del nivel" style={{borderLeft:'4px solid #b91036',overflowWrap:'anywhere'}}>
+ <div className="row41"><strong>Calibración · {size===2?'Dobles':'Individual'}</strong><span>{evidence.count} {evidence.count===1?'resultado calculado':'resultados calculados'}</span></div>
+ <p>{!evidence.count?(raw==null?'Completa el cuestionario para empezar.':pending?'Falta calcular los partidos pendientes.':'Tu nivel inicial está guardado. Juega y confirma un partido para obtener la primera estimación.'):'El cálculo todavía parte del nivel inicial. Contrasta tu evolución jugando contra rivales de distintos niveles.'}</p>
+ <small>{selected==='tennis'?'La autoevaluación no acredita un nivel UTR ni una categoría profesional.':selected==='padel'?'Estimación de RACKETON independiente de Playtomic.':selected==='pickleball'?'Estimación de RACKETON independiente de DUPR.':'Estimación propia de RACKETON.'}</small>
+ </section>
  {last?<><h3>Último partido</h3><Score41 m={last}/>
  {data.length>1&&<>{rated.length>1&&<details className="chart41"><summary>Evolución · {rated.length} partidos <ChevronDown/></summary><Trend39 rows={rated}/></details>}
  <h3>Partidos anteriores</h3>{sources.length>1&&<div className="banner44">{['all',...sources].map(o=><button type="button" key={o} aria-pressed={active===o} onClick={()=>{filter(o);more(5)}}>{o==='all'?'Todos':kinds44[o as Kind44]}</button>)}</div>}{visible44.slice(0,limit).map((m,i)=><details className="card40" key={selected+m.at+i}><summary><span className={'origin44 '+m.origin}>{kinds44[m.origin]}</span>{m.mine?m.away:m.home} · {m.won?'Victoria':'Derrota'} · {m.ready?signed39(m.after-m.before):'Pendiente'} <ChevronDown/></summary><Score41 m={m}/></details>)}
