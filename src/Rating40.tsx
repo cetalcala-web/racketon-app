@@ -292,11 +292,18 @@ function trial131(history:Match39[],ref:Ref129|null,now=Date.now()){
  total+=w
  }
  const influence=u===null?0:Math.min(.35,2**(-age/180)*({'0':.15,'1-3':.3,'4-9':.45,'10+':.6}[ref?.activity||'']||.15)/total)
- return {level:sum/total*(1-influence)+(u??0)*influence,n:rows.length,influence}
+ const opponents=new Set(rows.map(m=>(m.mine?m.away:m.home)?.trim().toLowerCase()).filter(x=>x&&x!=='jugador')).size
+ return {opponents,level:sum/total*(1-influence)+(u??0)*influence,n:rows.length,influence}
 }
 function Trial131({history,profile}:{history:Match39[];profile:Ref129|null}){
  const result=trial131(history,profile)
- if(!result)return null
+ const n=result?.n??0, rivals=result?.opponents??0
+ if(!result||n<3||rivals<2)return <section className="card40" aria-label="Comparación experimental" style={{borderLeft:'4px solid #16655b',display:'grid',gap:12}}>
+ <strong>Comparar con mi rendimiento · LAB</strong>
+ <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,165px),1fr))',gap:12}}>
+ {([['Partidos calculados',n,3],['Rivales por nombre',rivals,2]] as const).map(([name,value,target])=><div key={name} style={{padding:14,background:'#edf5f5',borderRadius:12,color:'#103747'}}>
+ {name}<strong style={{display:'block',fontSize:22}}>{value} / {target}</strong><progress style={{width:'100%',accentColor:'#16655b'}} aria-label={name} max={target} value={Math.min(target,value)}/></div>)}</div>
+ <small>Para comparar necesitas al menos tres partidos de tenis individual contra dos rivales distintos en los últimos 12 meses. Los nombres iguales cuentan como un solo rival.</small></section>
  return <details className="card40" style={{borderLeft:'4px solid #16655b'}}>
  <summary>Comparar con mi rendimiento · LAB <ChevronDown size={16}/></summary>
  <div style={{display:'grid',gap:12,paddingTop:14,overflowWrap:'anywhere'}}>
