@@ -857,10 +857,10 @@ function Ladder103({id,ranking,reload}:{id:string;ranking:boolean;reload:()=>Pro
  </section>}</>}
  <button type="button" disabled={busy||state==='loading'} style={{minHeight:44}} onClick={()=>A(x=>x+1)}>Actualizar posiciones</button></section>
 }
-type Day111={date:string;games:string[][]}
+type Day111={extra?:boolean;date:string;games:string[][]}
 type Plan111={team:number;days:Day111[];rev?:string}
 type Result112={stage:string;score:string;winner:number;mine:boolean;revision:string}
-type View112=Plan111&{closing?:{block:string|null;draw:boolean;mode:string};final?:{at:string;draw:boolean;mode:string;rows:{key:string;pos:number|null;drawn:boolean}[]};scores:Record<string,Result112>;me:string;rules:string|null}
+type View112=Plan111&{closing?:{leaders?:number;block:string|null;draw:boolean;mode:string};final?:{at:string;draw:boolean;mode:string;rows:{key:string;pos:number|null;drawn:boolean}[]};scores:Record<string,Result112>;me:string;rules:string|null}
 function standings112(p:View112,win:number,loss:number,direct:boolean){
  const map=new Map<string,{key:string;ids:string[];w:number;l:number;pts:number;head:number;pos:number}>()
  const matches:string[][]=[]
@@ -930,10 +930,10 @@ function Manual111({l,list,ranking,reload}:{reload:()=>Promise<void>;l:League;li
  if(!supabase||busy)return
  B(true);M('')
  try{
- const {data,error}=await supabase.rpc('rk_manual113',{q:q||{},p_id:l.id,p_plan:edit?{team:edit.team,days:edit.days}:null,p_rev:saved?.rev??null})
+ const {data,error}=await supabase.rpc('rk_manual114',{q:q||{},p_id:l.id,p_plan:edit?{team:edit.team,days:edit.days}:null,p_rev:saved?.rev??null})
  if(error)throw Error(error.message)
- S(data);D(undefined);if(data.final&&l.status!=='finished')void reload().catch(()=>M('Acta guardada. Actualiza la página.'));if(q)M(q.op==='close'?'Liga finalizada.':q.op==='confirm'?'Resultado confirmado. Clasificación actualizada.':q.op==='dispute'?'Resultado rechazado. Podéis corregirlo.':'Resultado enviado. Debe confirmarlo el rival.');if(edit)M('Calendario publicado. Los participantes ya pueden consultarlo.')
- }catch(e){M(e instanceof Error&&/^(Revisa|El calendario|Faltan|Jugador|Las parejas|Solo |Formato|Sobran|Parcial|El partido|Actualiza|El marcador|Acción|Conserva)/.test(e.message)?e.message:'No se pudo completar la operación. Comprueba la conexión y la instalación 113.')}finally{B(false)}
+ S(data);D(undefined);if(data.final&&l.status!=='finished')void reload().catch(()=>M('Acta guardada. Actualiza la página.'));if(q)M(q.op==='extra'?'Desempate publicado. Abre Calendario para ver los cruces.':q.op==='close'?'Liga finalizada.':q.op==='confirm'?'Resultado confirmado. Clasificación actualizada.':q.op==='dispute'?'Resultado rechazado. Podéis corregirlo.':'Resultado enviado. Debe confirmarlo el rival.');if(edit)M('Calendario publicado. Los participantes ya pueden consultarlo.')
+ }catch(e){M(e instanceof Error&&/^(Revisa|El calendario|Faltan|Jugador|Las parejas|Solo |Formato|Sobran|Parcial|El partido|Actualiza|El marcador|Acción|Conserva)/.test(e.message)?e.message:'No se pudo completar la operación. Comprueba la conexión y la instalación 114.')}finally{B(false)}
  }
  useEffect(()=>{void request()},[l.id])
  function update(patch:Partial<Day111>){if(draft)D({...draft,days:days.map((d,i)=>i===idx?{...d,...patch}:d)})}
@@ -982,7 +982,10 @@ function Manual111({l,list,ranking,reload}:{reload:()=>Promise<void>;l:League;li
  if(ranking)return <div style={{...card,minWidth:0}}><button type="button" disabled={busy} style={{minHeight:44}} onClick={()=>void request()}>Actualizar clasificación</button><div role="status">{busy?'Cargando…':msg}</div> {saved&&<Table112 p={saved} names={names}/>}
  {owner&&saved?.closing&&<section style={{padding:16,borderRadius:14,background:'#eef3fc',overflowWrap:'anywhere'}}>
  <strong>Cierre de la liga</strong>
- {saved.closing.block?<p role="status">{saved.closing.block}</p>:<>
+ {saved.closing.block?<><p role="status">{saved.closing.block}</p>{!!saved.closing.leaders&&<div style={{borderLeft:'4px solid #ac1232',paddingLeft:14}}>
+ <strong>{saved.closing.leaders} {t===2?'parejas empatadas':'jugadores empatados'}</strong>
+ <p>Todos contra todos entre los líderes. Se suman los puntos del reglamento. Los cruces aparecerán al final del calendario, con fecha por acordar.</p>
+ <button type="button" disabled={busy} style={{padding:14,minHeight:46,background:'#ac1232',color:'white',borderRadius:12,whiteSpace:'normal'}} onClick={()=>{if(window.confirm('¿Publicar el desempate? Se conservarán todos los resultados anteriores.'))void request(undefined,{op:'extra',scores:saved.scores})}}>Publicar desempate</button></div>}</>:<>
  <p>{saved.closing.mode==='free'?'Se archivará el balance sin asignar puntos ni campeón.':saved.closing.draw?'El cierre sorteará una sola vez los puestos que siguen empatados tras las victorias directas.':'Revisa los puestos antes de cerrar.'} El cierre es definitivo.</p>
  <button type="button" disabled={busy} style={{padding:14,minHeight:46,background:'#ac1232',color:'white',whiteSpace:'normal',maxWidth:'100%'}} onClick={()=>{
  const c=saved.closing
@@ -999,7 +1002,7 @@ function Manual111({l,list,ranking,reload}:{reload:()=>Promise<void>;l:League;li
  <small style={{color:'#ffd5dd'}}>{draft?'BORRADOR LOCAL':'CALENDARIO'} · {t===2?'PAREJAS FIJAS':'INDIVIDUAL'}</small>
  <div style={{fontWeight:800,fontSize:22,marginTop:8}}>{days.length} {days.length===1?'jornada':'jornadas'} · {days.reduce((a,d)=>a+d.games.length,0)} partidos</div></div>
  <div role="status">{busy?'Guardando o consultando el calendario…':msg}</div>
- {!draft&&<div className="bar111">{owner&&saved&&!saved.final&&<button type="button" className="main111" onClick={start} disabled={busy}>{days.length?'Editar calendario':'Crear jornadas'}</button>}<button type="button" disabled={busy} onClick={()=>{J(0);void request()}}>Actualizar</button></div>}
+ {!draft&&<div className="bar111">{owner&&saved&&!saved.final&&!days.some(d=>d.extra)&&<button type="button" className="main111" onClick={start} disabled={busy}>{days.length?'Editar calendario':'Crear jornadas'}</button>}<button type="button" disabled={busy} onClick={()=>{J(0);void request()}}>Actualizar</button></div>}
  {saved&&!days.length&&!draft&&<p>No hay jornadas publicadas.</p>}
  <fieldset disabled={busy} style={{display:'grid',gap:12,minWidth:0,padding:0,border:0,margin:0}}>
  {draft&&<>
@@ -1008,7 +1011,7 @@ function Manual111({l,list,ranking,reload}:{reload:()=>Promise<void>;l:League;li
  {ids.length<2*t?<p>Necesitas al menos {2*t} jugadores activos.</p>:<div className="bar111"><button type="button" onClick={()=>suggest(true)}>Generar todos contra todos</button><button type="button" onClick={()=>suggest(false)}>Sortear esta jornada</button></div>}
  </>}
  {day&&<>
- <div className="bar111"><select aria-label="Jornada" value={idx} onChange={e=>J(Number(e.target.value))}>{days.map((d,i)=><option key={i} value={i}>Jornada {i+1} · {d.games.length} partidos</option>)}</select>
+ <div className="bar111"><select aria-label="Jornada" value={idx} onChange={e=>J(Number(e.target.value))}>{days.map((d,i)=><option key={i} value={i}>{d.extra?'Desempate':'Jornada'} {i+1} · {d.games.length} {d.games.length===1?'partido':'partidos'}</option>)}</select>
  {draft?<><label>Fecha <input type="date" value={day.date} onChange={e=>update({date:e.target.value})}/></label>
  {days.length<max&&<button type="button" onClick={()=>{J(days.length);D({...draft,days:[...days,{date:'',games:[]}]})}}>+ Jornada</button>}
  {days.length>1&&<button type="button" onClick={()=>{if(confirm('¿Quitar esta jornada del borrador?')){D({...draft,days:days.filter((_,i)=>i!==idx)});J(Math.max(0,idx-1))}}}>Quitar jornada</button>}</>:<strong>{day.date?day.date.split('-').reverse().join('/'):'Fecha por acordar'}</strong>}</div>
