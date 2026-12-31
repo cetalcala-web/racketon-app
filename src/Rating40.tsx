@@ -205,14 +205,14 @@ function Simulator({base,sport,n,pair,total,distinct}:{distinct:number;total:num
  const own=pair?(base+Number(mate))/2:base,other=pair?(Number(opp)+Number(second))/2:Number(opp)
  const valid=(pair?[mate,opp,second]:[opp]).every(v=>v.trim()!==''&&Number(v)>=lo&&Number(v)<=hi)
  const expected=1/(1+10**((other-own)/d))
- const calc=(won:number)=>{
+ const calc=(won:number,factor=1)=>{
  const single=sport==='tennis'&&!pair
  const shift=k*weights44[kind]*(won*(1-w)+share/100*w-expected)
  const extra=total>=2&&total<30&&distinct>=2?12*Math.min(1,Math.max(0,Math.abs(own-other)-.35))*Math.exp(-total/22)*Math.min(1,(30-total)/10):0
  const boost=1+extra+6*Math.min(1,Math.max(0,Math.abs(own-other)-.5))*Math.exp(-total/15)
  const x=shift*boost, magnitude=Math.abs(x)
  const adjusted=(won===1)!==(x>0)?x/(1+magnitude/.12):magnitude>.35?Math.sign(x)*(.35+.30*(magnitude-.35)/(magnitude-.05)):x
- const movement=single?adjusted:shift
+ const movement=single?adjusted:shift*factor
  return show(Math.min(hi,Math.max(lo,base+movement/Math.sqrt(1+(single?n:sport==='tennis'?n/(1+n/50):sport==='padel'&&pair?n/(1+n/40):Math.min(n,30))/10))),sport)
  }
  return <details className="card40"><summary><Calculator/> Simular {pair?'dobles':'individual'} <ChevronDown/></summary><select style={{width:'100%',marginTop:14}} aria-label="Tipo de partido" value={kind} onChange={e=>K(e.target.value as Kind44)}>{(Object.keys(kinds44) as Kind44[]).map(o=><option key={o} value={o}>{kinds44[o]} · {factor44(weights44[o])}</option>)}</select><div className="fields40">{pair&&<><label>Tu nivel<input type="number" readOnly value={base}/></label><label>Tu compañero/a<input type="number" min={lo} max={hi} step="0.001" value={mate} onChange={e=>A(e.target.value)}/></label></>}
@@ -220,7 +220,7 @@ function Simulator({base,sport,n,pair,total,distinct}:{distinct:number;total:num
  {pair&&<label>Rival 2<input type="number" min={lo} max={hi} step="0.001" value={second} onChange={e=>C(e.target.value)}/></label>}
  {pair&&valid&&<div className="avg45"><span>Tu pareja <b>{show(own,sport)}</b></span><span>Rivales <b>{show(other,sport)}</b></span></div>}
  <label style={{gridColumn:'1/-1'}}>{['tennis','padel','beach_tennis'].includes(sport)?'Juegos':'Puntos'} ganados · {share}%<input type="range" min="0" max="100" value={share} onChange={e=>H(Number(e.target.value))}/></label></div>
- <p>{valid?'Victoria · '+calc(1)+' / Derrota · '+calc(0):'Introduce niveles entre '+lo+' y '+hi+'.'}</p><small>{sport==='tennis'&&!pair?'Escenario de impacto máximo frente a un rival nuevo con amplia experiencia.':sport==='tennis'?'Cambio máximo estimado con tres jugadores experimentados con los que no has coincidido.':sport==='padel'&&pair?'Estimación máxima con tres jugadores experimentados, sin cruces anteriores contigo.':'Estimación con datos redondeados.'} No guarda resultados.</small></details>
+ {sport==='padel'&&pair&&valid?<Compare142 calc={calc}/>:<> <p>{valid?'Victoria · '+calc(1)+' / Derrota · '+calc(0):'Introduce niveles entre '+lo+' y '+hi+'.'}</p><small>{sport==='tennis'&&!pair?'Escenario de impacto máximo frente a un rival nuevo con amplia experiencia.':sport==='tennis'?'Cambio máximo estimado con tres jugadores experimentados con los que no has coincidido.':sport==='padel'&&pair?'Estimación máxima con tres jugadores experimentados, sin cruces anteriores contigo.':'Estimación con datos redondeados.'} No guarda resultados.</small></>}</details>
 }
 function ratingEvidence125(rows:Match39[]){
  const valid=rows.filter(m=>m.ready&&Number.isFinite(m.after))
@@ -360,4 +360,29 @@ function Rotation140({base,sport}:{base:number|null;sport:string}){
  })}</div>
  <p>Dos parejas pueden tener la misma media y niveles internos muy distintos. El marcador del equipo no permite saber qué aportó cada jugador.</p>
  </details>
+}
+
+function group142(external:number[],repeat:number[]){
+ const confidence=external.reduce((v,g,i)=>v+(1-Math.exp(-g/8))*(i===0?.30:.35),0)
+ const r=repeat.reduce((v,g,i)=>v+g*(i===0?.20:.40),0)
+ return (.55+.45*confidence)/Math.sqrt(1+.20*r/(1+r/10))
+}
+function Compare142({calc}:{calc:(won:number,factor:number)=>string}){
+ const options:[string,number[],number[]][]=[
+ ['Primer encuentro',[0,0,0],[0,0,0]],
+ ['Mismos cuatro y mismas parejas',[0,0,0],[9,9,9]],
+ ['Mismos cuatro con rotación',[0,0,0],[3,6,6]],
+ ['Tres jugadores con experiencia externa',[12,12,12],[0,0,0]]]
+ return <section aria-label="Comparar escenarios de pádel" style={{marginTop:16}}>
+ <h3>¿Cómo influye el grupo?</h3>
+ <p>Tu nivel y los juegos ganados se mantienen. Solo cambiamos el historial del grupo.</p>
+ <div style={{display:'grid',gap:10,gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,230px),1fr))'}}>
+ {options.map(([title,other,repeated])=>{
+ const factor=group142(other,repeated)
+ return <div key={title} style={{padding:14,borderRadius:14,background:'#eef4fa',color:'#11243b',overflowWrap:'anywhere'}}>
+ <strong>{title}</strong><p>Factor × {factor.toFixed(2).replace('.',',')}</p>
+ <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
+ {[1,0].map(w=><span key={w}>{w?'Victoria':'Derrota'}<b style={{display:'block',fontSize:21,color:'#12243a'}}>{calc(w,factor)}</b></span>)}</div></div>})}</div>
+ <p>Los dos ejemplos con los mismos cuatro jugadores suponen nueve partidos anteriores entre ellos. En la rotación, cada uno ha sido tu compañero tres veces. En el último ejemplo, cada jugador ha disputado doce partidos sin ti.</p>
+ <small>Niveles estimados con tus datos actuales y escenarios ficticios. No se guarda ningún resultado.</small></section>
 }
