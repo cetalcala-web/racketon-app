@@ -285,7 +285,7 @@ function Rating131({user}:{user:string}){
  {data.length>1&&<>{rated.length>1&&<details className="chart41"><summary>Evolución · {rated.length} partidos <ChevronDown/></summary><Trend39 rows={rated}/></details>}
  <h3>Partidos anteriores</h3>{sources.length>1&&<div className="banner44">{['all',...sources].map(o=><button type="button" key={o} aria-pressed={active===o} onClick={()=>{filter(o);more(5)}}>{o==='all'?'Todos':kinds44[o as Kind44]}</button>)}</div>}{visible44.slice(0,limit).map((m,i)=><details className="card40" key={selected+m.at+i}><summary><span className={'origin44 '+m.origin}>{kinds44[m.origin]}</span>{m.mine?m.away:m.home} · {m.won?'Victoria':'Derrota'} · {m.ready?signed39(m.after-m.before):'Pendiente'} <ChevronDown/></summary><Score41 m={m}/></details>)}
  {visible44.length>limit&&<button type="button" onClick={()=>more(limit+5)}>Ver más partidos</button>}</>}</>:<div className="card40">Aún no tienes partidos de {size===2?'dobles':'individual'} en {sports39[selected]}.</div>}
- <div className="tools41">{value!=null&&<Simulator distinct={new Set(rated.map(m=>m.rival134).filter(Boolean)).size} total={rated.length} pair={size===2} key={selected+size+String(value)} sport={selected} base={value} n={selected==='tennis'&&size===1?recent135/(1+recent135/50):rated.length}/>}<details className="card40"><summary><Info/>Cómo se calcula<ChevronDown/></summary><p>Modelo experimental de RACKETON. Resultados confirmados y actas válidas. La estimación inicial es común y la evolución se separa por modalidad. En dobles se usa la media de la pareja.</p><div>{(Object.keys(kinds44) as Kind44[]).map(o=><div key={o} className="factor44"><span>{kinds44[o]}</span><b>{factor44(weights44[o])}</b></div>)}</div><p>Estos pesos son de prueba. Solo los torneos verificados reciben el factor oficial.</p><p>El marcador pesa un {Math.round(bounds(selected)[4]*100)} % y el resto depende de la victoria. Con más partidos se reduce el ajuste. Un súper tie-break cuenta como un juego.</p><small>Sin conexión con ratings oficiales.</small></details></div></>}
+ {selected==='tennis'&&size===2&&<Rotation140 key={String(value)} base={value}/>}<div className="tools41">{value!=null&&<Simulator distinct={new Set(rated.map(m=>m.rival134).filter(Boolean)).size} total={rated.length} pair={size===2} key={selected+size+String(value)} sport={selected} base={value} n={selected==='tennis'&&size===1?recent135/(1+recent135/50):rated.length}/>}<details className="card40"><summary><Info/>Cómo se calcula<ChevronDown/></summary><p>Modelo experimental de RACKETON. Resultados confirmados y actas válidas. La estimación inicial es común y la evolución se separa por modalidad. En dobles se usa la media de la pareja.</p><div>{(Object.keys(kinds44) as Kind44[]).map(o=><div key={o} className="factor44"><span>{kinds44[o]}</span><b>{factor44(weights44[o])}</b></div>)}</div><p>Estos pesos son de prueba. Solo los torneos verificados reciben el factor oficial.</p><p>El marcador pesa un {Math.round(bounds(selected)[4]*100)} % y el resto depende de la victoria. Con más partidos se reduce el ajuste. Un súper tie-break cuenta como un juego.</p><small>Sin conexión con ratings oficiales.</small></details></div></>}
  </section>
 }
 function trial131(history:Match39[],ref:Ref129|null,now=Date.now()){
@@ -330,4 +330,32 @@ function Trial131({history,profile}:{history:Match39[];profile:Ref129|null}){
  <span>{result.influence?'Peso del UTR declarado según su antigüedad y tu actividad al responder'+ ' · '+(result.influence*100).toLocaleString('es-ES',{maximumFractionDigits:2})+' %':'Solo se han usado resultados. No hay un UTR declarado en los últimos 12 meses disponible para este cálculo.'}</span>
  <small>Los niveles de los rivales pueden ser provisionales. Tu mejor ranking se conserva como trayectoria, sin sumar puntos. Esta prueba no modifica tu rating ni acredita un UTR.</small>
  </div></details>
+}
+function Rotation140({base}:{base:number|null}){
+ const defaults=()=>base==null?['10','5','7.5','7.5']:Array(4).fill(String(base)) as string[]
+ const [values,setValues]=useState<string[]>(defaults)
+ const levels=values.map(x=>Number(x.trim().replace(',','.')))
+ const valid=values.map((x,i)=>/^\d{1,2}([.,]\d{1,3})?$/.test(x.trim())&&levels[i]>=1&&levels[i]<=16.5)
+ const names=['A','B','C','D']
+ const pairs=[[0,1,2,3],[0,2,1,3],[0,3,1,2]].map(([a,b,c,d])=>{
+ const left=(levels[a]+levels[b])/2,right=(levels[c]+levels[d])/2
+ return {left,right,l:names[a]+' + '+names[b],r:names[c]+' + '+names[d],gap:Math.abs(left-right),spread:Math.max(Math.abs(levels[a]-levels[b]),Math.abs(levels[c]-levels[d]))}
+ })
+ const best=Math.min(...pairs.map(p=>p.gap))
+ const fmt=(n:number)=>n.toLocaleString('es-ES',{maximumFractionDigits:4,minimumFractionDigits:2})
+ return <details className="card40 rot140">
+ <summary>Comparar parejas de tenis <ChevronDown size={16}/></summary>
+ <style>{`.r41 .rot140 .inputs140{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr));gap:10px}.rot140 label{min-width:0;font-weight:600}.r41 .rot140 input{width:100%;box-sizing:border-box;font-size:16px;min-height:44px;background:white;color:#10203a;border:1px solid #8696ac;border-radius:10px;padding:8px}.rot140 :focus-visible{outline:3px solid #146ac6;outline-offset:2px}.rot140 .pair140{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;gap:6px;margin:12px 0}.rot140 .pair140 b{display:block;font-size:20px}`}</style>
+ <p>{base==null?'Ejemplo editable.':'A comienza con tu rating de dobles.'} Cambia los cuatro niveles para comparar los cruces. Nada se guarda.</p>
+ <div className="inputs140">{values.map((x,i)=><label key={i}>Jugador {names[i]}<input inputMode="decimal" value={x} aria-invalid={!valid[i]} onChange={e=>setValues(values.map((v,j)=>j===i?e.target.value:v))}/></label>)}</div>
+ <button type="button" style={{margin:'12px 0',minHeight:44}} onClick={()=>setValues(['10','5','7.5','7.5'])}>Probar ejemplo</button>
+ <div aria-live="polite">{!valid.every(Boolean)?<p>Introduce niveles de 1 a 16,50 con un máximo de tres decimales.</p>:pairs.map(p=>{
+ const first=p.gap-best<1e-8
+ return <div key={p.l} style={{padding:14,marginBottom:10,borderRadius:14,background:first?'#12223e':'#f0f4f9',color:first?'white':'#132440',overflowWrap:'anywhere'}}>
+ <span style={{fontWeight:700}}>{first?'Menor diferencia de medias':'Diferencia de medias'} · {fmt(p.gap)}</span>
+ <div className="pair140"><div>{p.l}<b style={{color:'inherit'}}>{fmt(p.left)}</b></div><span>vs.</span><div>{p.r}<b style={{color:'inherit'}}>{fmt(p.right)}</b></div></div>
+ <span>Mayor diferencia entre compañeros · {fmt(p.spread)}</span></div>
+ })}</div>
+ <p>Dos parejas pueden tener la misma media y niveles internos muy distintos. El marcador del equipo no permite saber qué aportó cada jugador.</p>
+ </details>
 }
