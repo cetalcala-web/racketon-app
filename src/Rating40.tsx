@@ -6,7 +6,7 @@ const kinds44={friendly:'Amistoso',challenge:'Desafío',league:'Liga',tournament
 type Kind44=keyof typeof kinds44
 const weights44:Record<Kind44,number>={friendly:.6,challenge:.85,league:1,tournament:1.15,official:1.5}
 const factor44=(v:number)=>'× '+v.toFixed(2).replace('.',',')
-type Match39={origin:Kind44;weight:number;sport:string;league:string;at:string;home:string;away:string;mine:boolean;won:boolean;score:string;before:number;after:number;ready:boolean;share:number;size:number;ownAvg:number;otherAvg:number}
+type Match39={factor134?:number|null;rival134?:number|null;origin:Kind44;weight:number;sport:string;league:string;at:string;home:string;away:string;mine:boolean;won:boolean;score:string;before:number;after:number;ready:boolean;share:number;size:number;ownAvg:number;otherAvg:number}
 const sports39:Record<string,string>={tennis:'Tenis',padel:'Pádel',pickleball:'Pickleball',squash:'Squash',badminton:'Bádminton',beach_tennis:'Tenis playa',table_tennis:'Tenis de mesa'}
 const signed39=(n:number)=>(n>0?'+':'')+String(Math.round(n*1000)/1000).replace('.',',')
 function Score41({m}:{m:Match39}){
@@ -28,6 +28,7 @@ function Score41({m}:{m:Match39}){
  <div className="impact41">{!m.ready?<strong>Rating pendiente</strong>:<><div className="row41"><strong>Cambio de rating</strong><span className={'chip41 '+(diff>=0?'yes41':'no41')}>{signed39(diff)}</span></div>
  <div className="flow41"><div><small>Antes</small><b>{show(m.before,m.sport)}</b></div><span>⟶</span><div><small>Después</small><b>{show(m.after,m.sport)}</b></div></div>
  <div className="why41">{m.ownAvg===m.otherAvg?'Nivel inicial igualado.':m.ownAvg<m.otherAvg?'Rival con mayor rating.':'Rival con menor rating.'} {m.size===2?'Medias de pareja':'Rating previo'} · {show(m.ownAvg,m.sport)} frente a {show(m.otherAvg,m.sport)}.</div>
+ {m.factor134!=null&&<div className="why41"><strong>Factor del rival · × {m.factor134.toFixed(2).replace('.',',')}</strong><br/>Cuenta su experiencia contra otros jugadores y cuántas veces os habéis enfrentado.</div>}
  <details><summary>Ver cálculo <ChevronDown size={16}/></summary><p>{kinds44[m.origin]} · {factor44(m.weight)} sobre el ajuste base.</p><p>Tu parte del marcador · {m.share} % de los {['tennis','padel','beach_tennis'].includes(m.sport)?'juegos':'puntos'}. Comparamos el resultado y ese porcentaje con lo esperado según el nivel rival.</p></details></>}</div>
  </article>
 }
@@ -202,13 +203,13 @@ function Simulator({base,sport,n,pair}:{pair:boolean;base:number;sport:string;n:
  const own=pair?(base+Number(mate))/2:base,other=pair?(Number(opp)+Number(second))/2:Number(opp)
  const valid=(pair?[mate,opp,second]:[opp]).every(v=>v.trim()!==''&&Number(v)>=lo&&Number(v)<=hi)
  const expected=1/(1+10**((other-own)/d))
- const calc=(won:number)=>show(Math.min(hi,Math.max(lo,base+k*weights44[kind]*(won*(1-w)+share/100*w-expected)/Math.sqrt(1+Math.min(n,30)/10))),sport)
+ const calc=(won:number)=>show(Math.min(hi,Math.max(lo,base+k*weights44[kind]*(won*(1-w)+share/100*w-expected)/Math.sqrt(1+(sport==='tennis'&&!pair?n:Math.min(n,30))/10))),sport)
  return <details className="card40"><summary><Calculator/> Simular {pair?'dobles':'individual'} <ChevronDown/></summary><select style={{width:'100%',marginTop:14}} aria-label="Tipo de partido" value={kind} onChange={e=>K(e.target.value as Kind44)}>{(Object.keys(kinds44) as Kind44[]).map(o=><option key={o} value={o}>{kinds44[o]} · {factor44(weights44[o])}</option>)}</select><div className="fields40">{pair&&<><label>Tu nivel<input type="number" readOnly value={base}/></label><label>Tu compañero/a<input type="number" min={lo} max={hi} step="0.001" value={mate} onChange={e=>A(e.target.value)}/></label></>}
  <label>{pair?'Rival 1':'Nivel rival'}<input type="number" step="0.001" min={lo} max={hi} value={opp} onChange={e=>set(e.target.value)}/></label>
  {pair&&<label>Rival 2<input type="number" min={lo} max={hi} step="0.001" value={second} onChange={e=>C(e.target.value)}/></label>}
  {pair&&valid&&<div className="avg45"><span>Tu pareja <b>{show(own,sport)}</b></span><span>Rivales <b>{show(other,sport)}</b></span></div>}
  <label style={{gridColumn:'1/-1'}}>{['tennis','padel','beach_tennis'].includes(sport)?'Juegos':'Puntos'} ganados · {share}%<input type="range" min="0" max="100" value={share} onChange={e=>H(Number(e.target.value))}/></label></div>
- <p>{valid?'Victoria · '+calc(1)+' / Derrota · '+calc(0):'Introduce niveles entre '+lo+' y '+hi+'.'}</p><small>Estimación con datos redondeados. No guarda resultados.</small></details>
+ <p>{valid?'Victoria · '+calc(1)+' / Derrota · '+calc(0):'Introduce niveles entre '+lo+' y '+hi+'.'}</p><small>{sport==='tennis'&&!pair?'Escenario de impacto máximo frente a un rival nuevo con amplia experiencia.':'Estimación con datos redondeados.'} No guarda resultados.</small></details>
 }
 function ratingEvidence125(rows:Match39[]){
  const valid=rows.filter(m=>m.ready&&Number.isFinite(m.after))
@@ -278,7 +279,7 @@ function trial131(history:Match39[],ref:Ref129|null,now=Date.now()){
  const seen=new Set<string>()
  const rows=history.filter(m=>m.sport==='tennis'&&m.size===1&&m.ready&&m.otherAvg>=1&&m.otherAvg<=16.5&&Number.isFinite(m.otherAvg)&&Number.isFinite(m.share)&&m.share>=0&&m.share<=100&&Date.parse(m.at)<=now&&now-Date.parse(m.at)<=365*86400000)
  .sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).filter(m=>{
- const key=JSON.stringify([m.at,m.home,m.away,m.score,m.league])
+ const key=JSON.stringify([m.at,m.rival134,m.home,m.away,m.score,m.league])
  if(seen.has(key))return false
  seen.add(key);return true}).slice(0,30)
  if(!rows.length)return null
@@ -286,30 +287,32 @@ function trial131(history:Match39[],ref:Ref129|null,now=Date.now()){
  const u=ref?.utrMode==='known'&&typeof ref.utr==='number'&&ref.utr>=1&&ref.utr<=16.5&&age>=0&&age<=365?ref.utr:null
  let total=0,sum=0
  for(const m of rows){
- const w=(weights44[m.origin]||1)*2**(-(now-Date.parse(m.at))/15552000000)
+ const w=(m.factor134??1)*(weights44[m.origin]||1)*2**(-(now-Date.parse(m.at))/15552000000)
  const p=Math.max(.1,Math.min(.9,m.share/100))
  sum+=w*Math.max(1,Math.min(16.5,m.otherAvg+3*Math.log10(p/(1-p))))
  total+=w
  }
  const influence=u===null?0:Math.min(.35,2**(-age/180)*({'0':.15,'1-3':.3,'4-9':.45,'10+':.6}[ref?.activity||'']||.15)/total)
- const opponents=new Set(rows.map(m=>(m.mine?m.away:m.home)?.trim().toLowerCase()).filter(x=>x&&x!=='jugador')).size
+ const opponents=new Set(rows.map(m=>m.rival134??(m.mine?m.away:m.home)?.trim().toLowerCase()).filter(x=>x&&x!=='jugador')).size
  return {opponents,level:sum/total*(1-influence)+(u??0)*influence,n:rows.length,influence}
 }
 function Trial131({history,profile}:{history:Match39[];profile:Ref129|null}){
+ if(history.some(m=>m.ready&&m.rival134==null))return <div className="card40" role="status">Comparación pendiente de actualizar el motor de tenis en LAB.</div>
  const result=trial131(history,profile)
  const n=result?.n??0, rivals=result?.opponents??0
  if(!result||n<3||rivals<2)return <section className="card40" aria-label="Comparación experimental" style={{borderLeft:'4px solid #16655b',display:'grid',gap:12}}>
  <strong>Comparar con mi rendimiento · LAB</strong>
  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,165px),1fr))',gap:12}}>
- {([['Partidos calculados',n,3],['Rivales por nombre',rivals,2]] as const).map(([name,value,target])=><div key={name} style={{padding:14,background:'#edf5f5',borderRadius:12,color:'#103747'}}>
+ {([['Partidos calculados',n,3],['Rivales distintos',rivals,2]] as const).map(([name,value,target])=><div key={name} style={{padding:14,background:'#edf5f5',borderRadius:12,color:'#103747'}}>
  {name}<strong style={{display:'block',fontSize:22}}>{value} / {target}</strong><progress style={{width:'100%',accentColor:'#16655b'}} aria-label={name} max={target} value={Math.min(target,value)}/></div>)}</div>
- <small>Para comparar necesitas al menos tres partidos de tenis individual contra dos rivales distintos en los últimos 12 meses. Los nombres iguales cuentan como un solo rival.</small></section>
+ <small>Para comparar necesitas al menos tres partidos de tenis individual contra dos rivales distintos en los últimos 12 meses. La comparación se actualiza con cada nuevo resultado calculado.</small></section>
  return <details className="card40" style={{borderLeft:'4px solid #16655b'}}>
  <summary>Comparar con mi rendimiento · LAB <ChevronDown size={16}/></summary>
  <div style={{display:'grid',gap:12,paddingTop:14,overflowWrap:'anywhere'}}>
  <strong>Estimación experimental de tenis individual</strong>
  <div style={{background:'#11213d',color:'white',padding:18,borderRadius:14}}>
  <span style={{fontWeight:800,fontSize:30}}>{show(result.level,'tennis')}</span> · {result.n} {result.n===1?'partido':'partidos'} en los últimos 12 meses</div>
+ <span>{result.opponents} rivales distintos · Los cruces repetidos tienen menos peso.</span>
  <span>El cálculo usa el nivel previo de tus rivales y tu porcentaje de juegos. Los partidos recientes y oficiales pesan más.</span>
  <span>{result.influence?'Peso del UTR declarado según su antigüedad y tu actividad al responder'+ ' · '+(result.influence*100).toLocaleString('es-ES',{maximumFractionDigits:2})+' %':'Solo se han usado resultados. No hay un UTR declarado en los últimos 12 meses disponible para este cálculo.'}</span>
  <small>Los niveles de los rivales pueden ser provisionales. Tu mejor ranking se conserva como trayectoria, sin sumar puntos. Esta prueba no modifica tu rating ni acredita un UTR.</small>
