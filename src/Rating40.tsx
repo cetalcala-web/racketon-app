@@ -120,7 +120,7 @@ function Trend39({rows}:{rows:Match39[]}){
 const bounds=(s:string)=>s==='tennis'?[1,16.5,3,.65,.8]:s==='padel'?[0,7,1.8,.21,.25]:s==='pickleball'?[2,8,1.3,.18,.45]:[1,10,2.4,.32,({badminton:.35,squash:.55,table_tennis:.15,beach_tennis:.4} as Record<string,number>)[s]??.4]
 const show=(n:number,s:string)=>n.toFixed(s==='pickleball'?3:2).replace('.',',')
 type Ref129={utrMode:string;utr?:number;date?:string;circuit:string;ranking?:number;year?:number;activity:string}
-function References130({existing,sport,size}:{existing:boolean;sport:string;size:number}){
+function References130({existing,sport,size,history}:{history:Match39[];existing:boolean;sport:string;size:number}){
  const singles=sport==='tennis'&&size===1
  const label=({tennis:'UTR',padel:'Playtomic',pickleball:'DUPR'} as Record<string,string>)[sport]
  const circuits:Record<string,string[]>={tennis:['ATP','WTA','ITF Junior','ITF World Tennis Tour','ITF Masters'],padel:['FIP'],pickleball:['PPA','APP'],badminton:['BWF'],squash:['PSA','WSF'],table_tennis:['ITTF'],beach_tennis:['ITF Beach Tennis']}
@@ -147,7 +147,7 @@ function References130({existing,sport,size}:{existing:boolean;sport:string;size
  {label&&<div>{label}<b>{v.utrMode==='known'?Number(v.utr).toFixed(2).replace('.',',')+' · '+v.date?.split('-').reverse().join('/') :v.utrMode==='none'?'Sin referencia':'Desconocido'}</b></div>}
  <div>Mejor ranking<b>{v.circuit==='none'?'Sin ranking':v.circuit==='unknown'?'Desconocido':v.circuit+' · Nº '+v.ranking+' · '+v.year}</b></div>
  <div>Partidos al responder<b>{v.activity} en 90 días</b></div></div>}
- return <section className="card40 ref129" aria-label={"Referencias de "+sports39[sport]}>
+ return <><section className="card40 ref129" aria-label={"Referencias de "+sports39[sport]}>
  <style>{`.r41 .ref129{display:grid;gap:14px;min-width:0;overflow-wrap:anywhere}
  .ref129 .head129{background:linear-gradient(115deg,#11213d,#55182e);color:white;padding:16px;border-radius:14px;display:grid;gap:6px}
  .ref129 .head129 b{font-size:20px;color:white}
@@ -174,7 +174,7 @@ function References130({existing,sport,size}:{existing:boolean;sport:string;size
  {page===3&&<>{summary({utrMode:mode,utr:+val,date,circuit,ranking:+rank,year:+year,activity})}<strong>Al guardar, tus respuestas quedarán bloqueadas.</strong></>}
  <div className="row41"><button type="button" onClick={()=>P(page===first?-1:page-1)}>{page>first?'Volver':'Ahora no'}</button>
  <button type="button" className="next129" disabled={page===3?!good.every(Boolean):!good[page]} onClick={()=>page===3?void load(true):P(page+1)}>{page===3?'Guardar referencias':'Continuar'}</button></div></>}
- <small>Estos datos son opcionales. Se guardan por separado y no modifican tu rating ni los datos de otras modalidades.</small></section>
+ <small>Estos datos son opcionales. Se guardan por separado y no modifican tu rating ni los datos de otras modalidades.</small></section>{singles&&!busy&&!error&&<Trial131 history={history} profile={saved}/>}</>
 }
 function Initial42({sport,done}:{sport:string;done:()=>void}){
  const [a,A]=useState<number[]>([]),[busy,B]=useState(false),[error,E]=useState('')
@@ -215,7 +215,8 @@ function ratingEvidence125(rows:Match39[]){
  
  return {count:valid.length,stage:!valid.length?'Sin rating':valid.length===1?'Primera estimación':'Estimación provisional'}
 }
-export function Rating40({user}:{user:string}){
+export function Rating40({user}:{user:string}){return <Rating131 key={user} user={user}/> }
+function Rating131({user}:{user:string}){
  const [levels,L]=useState<Record<string,number|null>>({}),[mode,M]=useState(0)
  const [rows,set]=useState<Match39[]>(),[failed,F]=useState(false),[sport,S]=useState(''),[refresh,R]=useState(0),[busy,B]=useState(false)
  useEffect(()=>{if(!lab40||!supabase)return
@@ -251,7 +252,7 @@ export function Rating40({user}:{user:string}){
  {failed&&<div role="alert">No se pudo actualizar el historial. Pulsa Actualizar para reintentar.</div>}
  <div className="row41"><select style={{maxWidth:'100%'}} aria-label="Deporte" value={selected} onChange={e=>{S(e.target.value);M(0);more(5);filter("all")}}>{keys.map(s=><option key={s} value={s}>{sports39[s]}</option>)}</select>
  <div className="mode43">{(selected==='padel'?[2,1]:[1,2]).map(n=><button type="button" key={n} aria-pressed={size===n} onClick={()=>{M(n);more(5);filter("all")}}>{n===1?'Individual':'Dobles'} · {matches.filter(x=>x.size===n).length}</button>)}</div></div>
- {rows&&sports39[selected]&&<References130 key={user+selected+size} sport={selected} size={size} existing={raw!=null}/>}
+ {rows&&sports39[selected]&&<References130 history={data} key={JSON.stringify([user,selected,size])} sport={selected} size={size} existing={raw!=null}/>}
  {rows&&levels[selected]==null&&<Initial42 key={selected} sport={selected} done={()=>{S(selected);R(refresh+1)}}/>}
  {rows&&pending>0&&<div className="status43" role="status"><strong>{pending===1?'1 partido pendiente de cálculo':pending+' partidos pendientes de cálculo'}</strong><br/>{raw==null?'Completa el cuestionario de este deporte.':'Falta el nivel de otro participante. Cuando lo complete, pulsa Actualizar.'} El marcador ya está guardado.</div>}
  {rows&&<><div className="duo41"><div className="hero41">
@@ -272,4 +273,38 @@ export function Rating40({user}:{user:string}){
  {visible44.length>limit&&<button type="button" onClick={()=>more(limit+5)}>Ver más partidos</button>}</>}</>:<div className="card40">Aún no tienes partidos de {size===2?'dobles':'individual'} en {sports39[selected]}.</div>}
  <div className="tools41">{value!=null&&<Simulator pair={size===2} key={selected+size+String(value)} sport={selected} base={value} n={rated.length}/>}<details className="card40"><summary><Info/>Cómo se calcula<ChevronDown/></summary><p>Modelo experimental de RACKETON. Resultados confirmados y actas válidas. La estimación inicial es común y la evolución se separa por modalidad. En dobles se usa la media de la pareja.</p><div>{(Object.keys(kinds44) as Kind44[]).map(o=><div key={o} className="factor44"><span>{kinds44[o]}</span><b>{factor44(weights44[o])}</b></div>)}</div><p>Estos pesos son de prueba. Solo los torneos verificados reciben el factor oficial.</p><p>El marcador pesa un {Math.round(bounds(selected)[4]*100)} % y el resto depende de la victoria. Con más partidos se reduce el ajuste. Un súper tie-break cuenta como un juego.</p><small>Sin conexión con ratings oficiales.</small></details></div></>}
  </section>
+}
+function trial131(history:Match39[],ref:Ref129|null,now=Date.now()){
+ const seen=new Set<string>()
+ const rows=history.filter(m=>m.sport==='tennis'&&m.size===1&&m.ready&&m.otherAvg>=1&&m.otherAvg<=16.5&&Number.isFinite(m.otherAvg)&&Number.isFinite(m.share)&&m.share>=0&&m.share<=100&&Date.parse(m.at)<=now&&now-Date.parse(m.at)<=365*86400000)
+ .sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).filter(m=>{
+ const key=JSON.stringify([m.at,m.home,m.away,m.score,m.league])
+ if(seen.has(key))return false
+ seen.add(key);return true}).slice(0,30)
+ if(!rows.length)return null
+ const age=(now-Date.parse(ref?.date||''))/86400000
+ const u=ref?.utrMode==='known'&&typeof ref.utr==='number'&&ref.utr>=1&&ref.utr<=16.5&&age>=0&&age<=365?ref.utr:null
+ let total=0,sum=0
+ for(const m of rows){
+ const w=(weights44[m.origin]||1)*2**(-(now-Date.parse(m.at))/15552000000)
+ const p=Math.max(.1,Math.min(.9,m.share/100))
+ sum+=w*Math.max(1,Math.min(16.5,m.otherAvg+3*Math.log10(p/(1-p))))
+ total+=w
+ }
+ const influence=u===null?0:Math.min(.35,2**(-age/180)*({'0':.15,'1-3':.3,'4-9':.45,'10+':.6}[ref?.activity||'']||.15)/total)
+ return {level:sum/total*(1-influence)+(u??0)*influence,n:rows.length,influence}
+}
+function Trial131({history,profile}:{history:Match39[];profile:Ref129|null}){
+ const result=trial131(history,profile)
+ if(!result)return null
+ return <details className="card40" style={{borderLeft:'4px solid #16655b'}}>
+ <summary>Comparar con mi rendimiento · LAB <ChevronDown size={16}/></summary>
+ <div style={{display:'grid',gap:12,paddingTop:14,overflowWrap:'anywhere'}}>
+ <strong>Estimación experimental de tenis individual</strong>
+ <div style={{background:'#11213d',color:'white',padding:18,borderRadius:14}}>
+ <span style={{fontWeight:800,fontSize:30}}>{show(result.level,'tennis')}</span> · {result.n} {result.n===1?'partido':'partidos'} en los últimos 12 meses</div>
+ <span>El cálculo usa el nivel previo de tus rivales y tu porcentaje de juegos. Los partidos recientes y oficiales pesan más.</span>
+ <span>{result.influence?'Peso del UTR declarado según su antigüedad y tu actividad al responder'+ ' · '+(result.influence*100).toLocaleString('es-ES',{maximumFractionDigits:2})+' %':'Solo se han usado resultados. No hay un UTR declarado en los últimos 12 meses disponible para este cálculo.'}</span>
+ <small>Los niveles de los rivales pueden ser provisionales. Tu mejor ranking se conserva como trayectoria, sin sumar puntos. Esta prueba no modifica tu rating ni acredita un UTR.</small>
+ </div></details>
 }
