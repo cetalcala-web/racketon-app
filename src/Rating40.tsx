@@ -120,28 +120,34 @@ function Trend39({rows}:{rows:Match39[]}){
 const bounds=(s:string)=>s==='tennis'?[1,16.5,3,.65,.8]:s==='padel'?[0,7,1.8,.21,.25]:s==='pickleball'?[2,8,1.3,.18,.45]:[1,10,2.4,.32,({badminton:.35,squash:.55,table_tennis:.15,beach_tennis:.4} as Record<string,number>)[s]??.4]
 const show=(n:number,s:string)=>n.toFixed(s==='pickleball'?3:2).replace('.',',')
 type Ref129={utrMode:string;utr?:number;date?:string;circuit:string;ranking?:number;year?:number;activity:string}
-function Tennis129({existing}:{existing:boolean}){
- const [saved,S]=useState<Ref129|null>(null),[busy,B]=useState(true),[error,E]=useState(''),[page,P]=useState(existing?-1:0)
- const [mode,M]=useState(''),[utr,U]=useState(''),[date,D]=useState(''),[circuit,C]=useState(''),[rank,R]=useState(''),[year,Y]=useState(''),[activity,A]=useState('')
+function References130({existing,sport,size}:{existing:boolean;sport:string;size:number}){
+ const singles=sport==='tennis'&&size===1
+ const label=({tennis:'UTR',padel:'Playtomic',pickleball:'DUPR'} as Record<string,string>)[sport]
+ const circuits:Record<string,string[]>={tennis:['ATP','WTA','ITF Junior','ITF World Tennis Tour','ITF Masters'],padel:['FIP'],pickleball:['PPA','APP'],badminton:['BWF'],squash:['PSA','WSF'],table_tennis:['ITTF'],beach_tennis:['ITF Beach Tennis']}
+ const modality=size===1?'individual':'de dobles'
+ const first=label?0:1
+ const max=sport==='tennis'?16.5:10
+ const [saved,S]=useState<Ref129|null>(null),[busy,B]=useState(true),[error,E]=useState(''),[page,P]=useState(existing?-1:first)
+ const [mode,M]=useState(label?'':'none'),[utr,U]=useState(''),[date,D]=useState(''),[circuit,C]=useState(''),[rank,R]=useState(''),[year,Y]=useState(''),[activity,A]=useState('')
  const today=new Date().toISOString().slice(0,10)
  const known=mode==='known',ranked=!!circuit&&!['none','unknown'].includes(circuit)
  const val=utr.trim().replace(',','.')
- const good=[!!mode&&(!known||(/^\d{1,2}([.]\d{1,2})?$/.test(val)&&+val>=1&&+val<=16.5&&!!date&&date<=today)),!!circuit&&(!ranked||(/^[1-9]\d{0,6}$/.test(rank)&&/^\d{4}$/.test(year)&&+year>=1900&&+year<=+today.slice(0,4))),!!activity]
+ const good=[!!mode&&(!known||(/^\d{1,2}([.]\d{1,2})?$/.test(val)&&+val>=(sport==="tennis"?1:0)&&+val<=max&&!!date&&date<=today)),!!circuit&&(!ranked||(/^[1-9]\d{0,6}$/.test(rank)&&/^\d{4}$/.test(year)&&+year>=1900&&+year<=+today.slice(0,4))),!!activity]
  async function load(write=false){
  B(true);E('')
  try{
  if(!supabase)throw Error()
- const {data,error}=await supabase.rpc('rk_tennis129',{p:write?{utrMode:mode,...(known?{utr:+val,date}:{}),circuit,...(ranked?{ranking:+rank,year:+year}:{}),activity}:null})
+ const {data,error}=await supabase.rpc(singles?'rk_tennis129':'rk_refs130',{...(singles?{}:{sport,sz:size}),p:write?{utrMode:mode,...(known?{utr:+val,date}:{}),circuit,...(ranked?{ranking:+rank,year:+year}:{}),activity}:null})
  if(error)throw error
  S(data)
- }catch{E('No se pudieron consultar o guardar las referencias. Comprueba la instalación 129 y actualiza.')}finally{B(false)}
+ }catch{E('No se pudieron consultar o guardar las referencias. Inténtalo de nuevo.')}finally{B(false)}
  }
  useEffect(()=>{void load()},[])
  function summary(v:Ref129){return <div className="info129">
- <div>UTR individual<b>{v.utrMode==='known'?Number(v.utr).toFixed(2).replace('.',',')+' · '+v.date?.split('-').reverse().join('/') :v.utrMode==='none'?'Sin UTR':'Desconocido'}</b></div>
- <div>Mejor ranking individual<b>{v.circuit==='none'?'Sin ranking':v.circuit==='unknown'?'Desconocido':v.circuit+' · Nº '+v.ranking+' · '+v.year}</b></div>
+ {label&&<div>{label}<b>{v.utrMode==='known'?Number(v.utr).toFixed(2).replace('.',',')+' · '+v.date?.split('-').reverse().join('/') :v.utrMode==='none'?'Sin referencia':'Desconocido'}</b></div>}
+ <div>Mejor ranking<b>{v.circuit==='none'?'Sin ranking':v.circuit==='unknown'?'Desconocido':v.circuit+' · Nº '+v.ranking+' · '+v.year}</b></div>
  <div>Partidos al responder<b>{v.activity} en 90 días</b></div></div>}
- return <section className="card40 ref129" aria-label="Referencias de tenis">
+ return <section className="card40 ref129" aria-label={"Referencias de "+sports39[sport]}>
  <style>{`.r41 .ref129{display:grid;gap:14px;min-width:0;overflow-wrap:anywhere}
  .ref129 .head129{background:linear-gradient(115deg,#11213d,#55182e);color:white;padding:16px;border-radius:14px;display:grid;gap:6px}
  .ref129 .head129 b{font-size:20px;color:white}
@@ -154,21 +160,21 @@ function Tennis129({existing}:{existing:boolean}){
  .ref129 :is(input,select){box-sizing:border-box;width:100%;border:1px solid #9aa8be;background:white;color:#14243c}
  .r41 .ref129 button.next129{background:#ab1134;color:white}
  .r41 .ref129 :focus-visible{outline:3px solid #1078bd;outline-offset:3px}`}</style>
- <div className="head129"><span>TENIS · INDIVIDUAL</span><b>Referencias deportivas</b>
- {page>=0&&!saved&&<progress aria-label="Progreso" max={4} value={page+1}/>}</div>
- {busy?<span role="status">Consultando referencias…</span>:error?<><span role="alert">{error}</span><button type="button" onClick={()=>void load()}>Actualizar referencias</button></>:saved?<><small>Datos declarados · Sin verificación externa</small>{summary(saved)}</>:page<0?<button type="button" onClick={()=>P(0)}>Añadir UTR y trayectoria</button>:<>
- <strong aria-live="polite">{page<3?'Paso '+(page+1)+' de 3':'Revisa tus respuestas'}</strong>
- {page===0&&<><label>¿Conoces tu último UTR individual?<select value={mode} onChange={e=>M(e.target.value)}><option value="">Elige una opción</option><option value="known">Sí, lo he consultado</option><option value="unknown">No lo recuerdo</option><option value="none">No tengo UTR</option></select></label>
- {known&&<><label>UTR individual<input inputMode="decimal" placeholder="Ej. 8,25" value={utr} onChange={e=>U(e.target.value)}/></label>
+ <div className="head129"><span>{sports39[sport]} · {size===1?"Individual":"Dobles"}</span><b>Referencias deportivas</b>
+ {page>=0&&!saved&&<progress aria-label="Progreso" max={4-first} value={page+1-first}/>}</div>
+ {busy?<span role="status">Consultando referencias…</span>:error?<><span role="alert">{error}</span><button type="button" onClick={()=>void load()}>Actualizar referencias</button></>:saved?<><small>Datos declarados · Sin verificación externa</small>{summary(saved)}</>:page<0?<button type="button" onClick={()=>P(first)}>Añadir referencias deportivas</button>:<>
+ <strong aria-live="polite">{page<3?'Paso '+(page+1-first)+' de '+(3-first):'Revisa tus respuestas'}</strong>
+ {page===0&&<><label>¿Conoces tu último nivel {label} {modality}?<select value={mode} onChange={e=>M(e.target.value)}><option value="">Elige una opción</option><option value="known">Sí, lo he consultado</option><option value="unknown">No lo recuerdo</option><option value="none">No tengo ese dato</option></select></label>
+ {known&&<><label>Nivel {label}<input inputMode="decimal" placeholder="Usa coma o punto" value={utr} onChange={e=>U(e.target.value)}/></label>
  <label>Fecha de consulta<input type="date" max={today} value={date} onChange={e=>D(e.target.value)}/></label>
- <small>Usa el valor consultado, entre 1 y 16,50. Si solo tienes una estimación, selecciona «No lo recuerdo».</small></>}</>}
- {page===1&&<><label>¿Has tenido ranking internacional individual?<select value={circuit} onChange={e=>C(e.target.value)}><option value="">Elige una opción</option><option value="none">Nunca</option><option value="unknown">No recuerdo los datos</option>{['ATP','WTA','ITF Junior','ITF World Tennis Tour','ITF Masters','Otro'].map(x=><option key={x}>{x}</option>)}</select></label>
+ <small>Usa el valor consultado, con hasta dos decimales. Si solo tienes una estimación, selecciona «No lo recuerdo».</small></>}</>}
+ {page===1&&<><label>¿Has tenido ranking internacional {modality}?<select value={circuit} onChange={e=>C(e.target.value)}><option value="">Elige una opción</option><option value="none">Nunca</option><option value="unknown">No recuerdo los datos</option>{[...(circuits[sport]||[]),'Otro'].map(x=><option key={x}>{x}</option>)}</select></label>
  {ranked&&<><label>Mejor puesto<input inputMode="numeric" value={rank} onChange={e=>R(e.target.value)}/></label><label>Año en que lo alcanzaste<input inputMode="numeric" placeholder="AAAA" value={year} onChange={e=>Y(e.target.value)}/></label><small>Si jugaste en varios circuitos, elige el más representativo. Indica un año pasado o el actual.</small></>}</>}
- {page===2&&<label>¿Cuántos partidos individuales has jugado en los últimos 90 días?<select value={activity} onChange={e=>A(e.target.value)}><option value="">Elige una opción</option>{['0','1-3','4-9','10+'].map(x=><option key={x}>{x}</option>)}</select></label>}
+ {page===2&&<label>¿Cuántos partidos {modality} has jugado en los últimos 90 días?<select value={activity} onChange={e=>A(e.target.value)}><option value="">Elige una opción</option>{['0','1-3','4-9','10+'].map(x=><option key={x}>{x}</option>)}</select></label>}
  {page===3&&<>{summary({utrMode:mode,utr:+val,date,circuit,ranking:+rank,year:+year,activity})}<strong>Al guardar, tus respuestas quedarán bloqueadas.</strong></>}
- <div className="row41"><button type="button" onClick={()=>P(page-1)}>{page?'Volver':'Ahora no'}</button>
+ <div className="row41"><button type="button" onClick={()=>P(page===first?-1:page-1)}>{page>first?'Volver':'Ahora no'}</button>
  <button type="button" className="next129" disabled={page===3?!good.every(Boolean):!good[page]} onClick={()=>page===3?void load(true):P(page+1)}>{page===3?'Guardar referencias':'Continuar'}</button></div></>}
- <small>Estos datos son opcionales. Se guardan por separado y no modifican tu rating ni tu nivel de dobles.</small></section>
+ <small>Estos datos son opcionales. Se guardan por separado y no modifican tu rating ni los datos de otras modalidades.</small></section>
 }
 function Initial42({sport,done}:{sport:string;done:()=>void}){
  const [a,A]=useState<number[]>([]),[busy,B]=useState(false),[error,E]=useState('')
@@ -245,7 +251,7 @@ export function Rating40({user}:{user:string}){
  {failed&&<div role="alert">No se pudo actualizar el historial. Pulsa Actualizar para reintentar.</div>}
  <div className="row41"><select style={{maxWidth:'100%'}} aria-label="Deporte" value={selected} onChange={e=>{S(e.target.value);M(0);more(5);filter("all")}}>{keys.map(s=><option key={s} value={s}>{sports39[s]}</option>)}</select>
  <div className="mode43">{(selected==='padel'?[2,1]:[1,2]).map(n=><button type="button" key={n} aria-pressed={size===n} onClick={()=>{M(n);more(5);filter("all")}}>{n===1?'Individual':'Dobles'} · {matches.filter(x=>x.size===n).length}</button>)}</div></div>
- {rows&&selected==="tennis"&&size===1&&<Tennis129 existing={raw!=null}/>}
+ {rows&&sports39[selected]&&<References130 key={user+selected+size} sport={selected} size={size} existing={raw!=null}/>}
  {rows&&levels[selected]==null&&<Initial42 key={selected} sport={selected} done={()=>{S(selected);R(refresh+1)}}/>}
  {rows&&pending>0&&<div className="status43" role="status"><strong>{pending===1?'1 partido pendiente de cálculo':pending+' partidos pendientes de cálculo'}</strong><br/>{raw==null?'Completa el cuestionario de este deporte.':'Falta el nivel de otro participante. Cuando lo complete, pulsa Actualizar.'} El marcador ya está guardado.</div>}
  {rows&&<><div className="duo41"><div className="hero41">
