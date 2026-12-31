@@ -196,7 +196,7 @@ function Initial42({sport,done}:{sport:string;done:()=>void}){
  {!current&&<button type="button" aria-pressed="true" disabled={busy} onClick={save}>{busy?'Guardando…':'Confirmar nivel inicial'}</button>}</div>
  {error&&<p role="alert">{error}</p>}</div>
 }
-function Simulator({base,sport,n,pair,total}:{total:number;pair:boolean;base:number;sport:string;n:number}){
+function Simulator({base,sport,n,pair,total,distinct}:{distinct:number;total:number;pair:boolean;base:number;sport:string;n:number}){
  const [lo,hi,d,k,w]=bounds(sport)
  const [kind,K]=useState<Kind44>('league')
  const [opp,set]=useState(String(base)),[share,H]=useState(55)
@@ -207,7 +207,8 @@ function Simulator({base,sport,n,pair,total}:{total:number;pair:boolean;base:num
  const calc=(won:number)=>{
  const single=sport==='tennis'&&!pair
  const shift=k*weights44[kind]*(won*(1-w)+share/100*w-expected)
- const boost=1+6*Math.min(1,Math.max(0,Math.abs(own-other)-.5))*Math.exp(-total/15)
+ const extra=total>=2&&total<30&&distinct>=2?12*Math.min(1,Math.max(0,Math.abs(own-other)-.35))*Math.exp(-total/22)*Math.min(1,(30-total)/10):0
+ const boost=1+extra+6*Math.min(1,Math.max(0,Math.abs(own-other)-.5))*Math.exp(-total/15)
  const x=shift*boost, magnitude=Math.abs(x)
  const adjusted=(won===1)!==(x>0)?x/(1+magnitude/.12):magnitude>.35?Math.sign(x)*(.35+.30*(magnitude-.35)/(magnitude-.05)):x
  const movement=single?adjusted:shift
@@ -276,14 +277,14 @@ function Rating131({user}:{user:string}){
  <section className="card40" aria-label="Calibración del nivel" style={{borderLeft:'4px solid #b91036',overflowWrap:'anywhere'}}>
  <div className="row41"><strong>Calibración · {size===2?'Dobles':'Individual'}</strong><span>{evidence.count} {evidence.count===1?'resultado calculado':'resultados calculados'}</span></div>
  <p>{!evidence.count?(raw==null?'Completa el cuestionario para empezar.':pending?'Falta calcular los partidos pendientes.':'Tu nivel inicial está guardado. Juega y confirma un partido para obtener la primera estimación.'):'El cálculo todavía parte del nivel inicial. Contrasta tu evolución jugando contra rivales de distintos niveles.'}</p>
- {selected==='tennis'&&size===1&&<div style={{background:'#edf5f5',color:'#123a3a',borderRadius:12,padding:14,marginBottom:12}}><strong>Cómo evoluciona tu nivel</strong><p style={{margin:'6px 0 0'}}>En tus primeros partidos, una diferencia amplia frente a rivales con experiencia puede acelerar el ajuste. Una pausa no te resta puntos. Los resultados nuevos pesan más si llevas tiempo sin jugar. Repetir rival influye menos que enfrentarte a jugadores distintos con experiencia similar.</p></div>}
+ {selected==='tennis'&&size===1&&<div style={{background:'#edf5f5',color:'#123a3a',borderRadius:12,padding:14,marginBottom:12}}><strong>Cómo evoluciona tu nivel</strong><p style={{margin:'6px 0 0'}}>Tras jugar contra dos rivales distintos, el ajuste puede acelerarse hasta el partido 30 si los niveles difieren y tu rival tiene experiencia. Una pausa no te resta puntos. Los resultados nuevos pesan más si llevas tiempo sin jugar. Repetir rival influye menos que enfrentarte a jugadores distintos con experiencia similar.</p></div>}
  <small>{selected==='tennis'?'La autoevaluación no acredita un nivel UTR ni una categoría profesional.':selected==='padel'?'Estimación de RACKETON independiente de Playtomic.':selected==='pickleball'?'Estimación de RACKETON independiente de DUPR.':'Estimación propia de RACKETON.'}</small>
  </section>
  {last?<><h3>Último partido</h3><Score41 m={last}/>
  {data.length>1&&<>{rated.length>1&&<details className="chart41"><summary>Evolución · {rated.length} partidos <ChevronDown/></summary><Trend39 rows={rated}/></details>}
  <h3>Partidos anteriores</h3>{sources.length>1&&<div className="banner44">{['all',...sources].map(o=><button type="button" key={o} aria-pressed={active===o} onClick={()=>{filter(o);more(5)}}>{o==='all'?'Todos':kinds44[o as Kind44]}</button>)}</div>}{visible44.slice(0,limit).map((m,i)=><details className="card40" key={selected+m.at+i}><summary><span className={'origin44 '+m.origin}>{kinds44[m.origin]}</span>{m.mine?m.away:m.home} · {m.won?'Victoria':'Derrota'} · {m.ready?signed39(m.after-m.before):'Pendiente'} <ChevronDown/></summary><Score41 m={m}/></details>)}
  {visible44.length>limit&&<button type="button" onClick={()=>more(limit+5)}>Ver más partidos</button>}</>}</>:<div className="card40">Aún no tienes partidos de {size===2?'dobles':'individual'} en {sports39[selected]}.</div>}
- <div className="tools41">{value!=null&&<Simulator total={rated.length} pair={size===2} key={selected+size+String(value)} sport={selected} base={value} n={selected==='tennis'&&size===1?recent135/(1+recent135/50):rated.length}/>}<details className="card40"><summary><Info/>Cómo se calcula<ChevronDown/></summary><p>Modelo experimental de RACKETON. Resultados confirmados y actas válidas. La estimación inicial es común y la evolución se separa por modalidad. En dobles se usa la media de la pareja.</p><div>{(Object.keys(kinds44) as Kind44[]).map(o=><div key={o} className="factor44"><span>{kinds44[o]}</span><b>{factor44(weights44[o])}</b></div>)}</div><p>Estos pesos son de prueba. Solo los torneos verificados reciben el factor oficial.</p><p>El marcador pesa un {Math.round(bounds(selected)[4]*100)} % y el resto depende de la victoria. Con más partidos se reduce el ajuste. Un súper tie-break cuenta como un juego.</p><small>Sin conexión con ratings oficiales.</small></details></div></>}
+ <div className="tools41">{value!=null&&<Simulator distinct={new Set(rated.map(m=>m.rival134).filter(Boolean)).size} total={rated.length} pair={size===2} key={selected+size+String(value)} sport={selected} base={value} n={selected==='tennis'&&size===1?recent135/(1+recent135/50):rated.length}/>}<details className="card40"><summary><Info/>Cómo se calcula<ChevronDown/></summary><p>Modelo experimental de RACKETON. Resultados confirmados y actas válidas. La estimación inicial es común y la evolución se separa por modalidad. En dobles se usa la media de la pareja.</p><div>{(Object.keys(kinds44) as Kind44[]).map(o=><div key={o} className="factor44"><span>{kinds44[o]}</span><b>{factor44(weights44[o])}</b></div>)}</div><p>Estos pesos son de prueba. Solo los torneos verificados reciben el factor oficial.</p><p>El marcador pesa un {Math.round(bounds(selected)[4]*100)} % y el resto depende de la victoria. Con más partidos se reduce el ajuste. Un súper tie-break cuenta como un juego.</p><small>Sin conexión con ratings oficiales.</small></details></div></>}
  </section>
 }
 function trial131(history:Match39[],ref:Ref129|null,now=Date.now()){
