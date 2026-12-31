@@ -1078,9 +1078,10 @@ async function tournaments119(uid:string){
  const ids=entries.filter(x=>evs.some(e=>e.id===x.event_id)).map(x=>x.id)
  try{
  const s=get(await db.rpc('racketon_schedule_153_rpc',{p_comp:c.id,p_action:'read',p_rows:[],p_settings:{}}))
+ const identified=await identify121(s.matches||[],ids)
  for(const row of (s.rows||[]) as Time118[]){
- const m:Match118|undefined=s.matches?.find((v:Match118)=>v.id===row.id)
- if(!m||!Array.isArray(m.players)||!m.players.some(p=>p===uid||ids.includes(p)))continue
+ const m:Match118|undefined=identified.find((v:Match118)=>v.id===row.id)
+ if(!m||(!m.own121&&!m.players?.some(p=>p===uid||ids.includes(p))))continue
  const at=clock118(row.start_at)
  if(!at||at.slice(0,10)<today23())continue
  out.push({id:'s:'+c.id+':'+m.id,title:c.title,kind:'Horario',body:at.slice(0,10).split('-').reverse().join('/')+' · '+at.slice(11)+' (Madrid) · '+(row.court||'Pista por confirmar')+' · '+[m.label,m.a,m.b].filter(Boolean).join(' · ')})
@@ -1157,7 +1158,21 @@ function Tour119({t}:{t:ReturnType<typeof useTour119>}){
  <b>{n.title}</b><span>{n.body}</span>
  {t.fresh(n)&&<button type="button" aria-label={'Marcar como leído · '+n.title+' · '+n.body} style={{minHeight:44,borderRadius:10,background:'#16243c',color:'white'}} onClick={()=>t.mark([n])}>Marcar como leído</button>}</article>)}</div></section>
 }
-type Match118={id:string;label:string;a:string;b:string;players?:string[]}
+async function identify121(matches:Match118[],ids:string[]){
+ const db=supabase
+ if(!db||!ids.length)return matches
+ const own=new Set<string>()
+ const events=new Set(matches.filter(m=>!m.players?.length&&/^[a-f0-9-]{36}:\d+$/i.test(m.id)).map(m=>m.id.split(':')[0]))
+ for(const event of events){
+ try{
+ const {data:d,error}=await db.rpc('racketon_draw_read_150',{p_event:event})
+ if(error||!d?.published||!Array.isArray(d.slots))continue
+ d.slots.forEach((v:DrawSlot150|null,i:number)=>{if(v&&ids.includes(v.entry_id))own.add(event+':'+Math.floor(i/2))})
+ }catch{continue}
+ }
+ return matches.map(m=>own.has(m.id)?{...m,own121:true}:m)
+}
+type Match118={own121?:boolean;id:string;label:string;a:string;b:string;players?:string[]}
 type Time118={id:string;court:string;start_at:string}
 function clock118(raw:string){
  const v=String(raw||'').trim().replace(' ','T')
@@ -1172,7 +1187,7 @@ function Order118({matches,rows,ids}:{matches:Match118[];rows:Time118[];ids:stri
  const m=byId.get(r.id)
  if(!m)return []
  const at=clock118(r.start_at)
- return [{m,at,date:at.slice(0,10),court:r.court?.trim()||'Pista por confirmar',own:Array.isArray(m.players)&&m.players.some(p=>ids.includes(p))}]
+ return [{m,at,date:at.slice(0,10),court:r.court?.trim()||'Pista por confirmar',own:!!m.own121||Array.isArray(m.players)&&m.players.some(p=>ids.includes(p))}]
  }).sort((a,b)=>(a.at||'~').localeCompare(b.at||'~')||a.court.localeCompare(b.court,'es',{numeric:true}))
  const label=(d:string)=>d?new Date(d+'T12:00:00Z').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Fecha por confirmar'
  const shown=games.filter(g=>(!mine||g.own)&&(!date||date===g.date)&&(!court||court===g.court)&&norm23([g.m.a,g.m.b,g.m.label].join(' ')).includes(norm23(query)))
@@ -1207,7 +1222,7 @@ function Order118({matches,rows,ids}:{matches:Match118[];rows:Time118[];ids:stri
 }
 function Schedule153({competitionId,organizer=false,ids=[]}:{competitionId:string;organizer?:boolean;ids?:string[]}){
  const [open,setOpen]=useState(false),[matches,setMatches]=useState<any[]>([]),[rows,setRows]=useState<any[]>([]),[rest,setRest]=useState(60),[duration,setDuration]=useState(90),[courts,setCourts]=useState('Pista 1, Pista 2'),[day,setDay]=useState(''),[from,setFrom]=useState('09:00'),[until,setUntil]=useState('21:00'),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false);
- const run=async(action:string)=>{if(!supabase){setMsg('Conexión con Supabase no disponible');return;}setBusy(true);setMsg('');try{const {data,error}=await supabase.rpc('racketon_schedule_153_rpc',{p_comp:competitionId,p_action:action,p_rows:rows,p_settings:{rest,duration,courts,day,from,until}});if(error)throw error;setMatches(data.matches||[]);setRows(data.rows||[]);if(action==='read'&&organizer){const s=data.settings||{};setRest(s.rest??60);setDuration(s.duration??90);setCourts(s.courts??'Pista 1, Pista 2');setDay(s.day??'');setFrom(s.from??'09:00');setUntil(s.until??'21:00');}if(action!=='read')setMsg(action==='publish'?'Orden de juego publicado':'Borrador guardado');}catch(e:any){setMsg(e.message||'Error');}finally{setBusy(false);}};
+ const run=async(action:string)=>{if(!supabase){setMsg('Conexión con Supabase no disponible');return;}setBusy(true);setMsg('');try{const {data,error}=await supabase.rpc('racketon_schedule_153_rpc',{p_comp:competitionId,p_action:action,p_rows:rows,p_settings:{rest,duration,courts,day,from,until}});if(error)throw error;setMatches(organizer?data.matches||[]:await identify121(data.matches||[],ids));setRows(data.rows||[]);if(action==='read'&&organizer){const s=data.settings||{};setRest(s.rest??60);setDuration(s.duration??90);setCourts(s.courts??'Pista 1, Pista 2');setDay(s.day??'');setFrom(s.from??'09:00');setUntil(s.until??'21:00');}if(action!=='read')setMsg(action==='publish'?'Orden de juego publicado':'Borrador guardado');}catch(e:any){setMsg(e.message||'Error');}finally{setBusy(false);}};
  const auto=()=>{const cs=Array.from(new Set(courts.split(',').map(x=>x.trim()).filter(Boolean)));const start=new Date(day+'T'+from).getTime(),end=new Date(day+'T'+until).getTime();if(!cs.length||!Number.isFinite(start)||!Number.isFinite(end)||end<=start||duration<10||rest<0){setMsg('Configura fecha, pistas y horario válidos');return;}const out=[...rows];const local=(t:number)=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};for(const m of matches.filter(m=>!out.some(r=>r.id===m.id))){let placed=false;for(let t=start;t+duration*60000<=end&&!placed;t+=5*60000){for(const court of cs){const conflict=out.some(r=>{const rt=new Date(r.start_at).getTime(),other=matches.find(x=>x.id===r.id),same=m.players?.some((p:string)=>other?.players?.includes(p));const gap=same?rest*60000:0;return (same||r.court.toLowerCase()===court.toLowerCase())&&t<rt+r.duration*60000+gap&&rt<t+duration*60000+gap;});if(!conflict){out.push({id:m.id,court,start_at:local(t),duration});placed=true;break;}}}}setRows(out);setMsg(`${out.length} de ${matches.length} partidos programados. Revisa y guarda.`);};
  const edit=(id:string,key:string,value:any)=>setRows(old=>old.map(r=>r.id===id?{...r,[key]:value}:r));
  if(!organizer)return <section style={{display:'grid',minWidth:0,gap:12}}>
